@@ -115,6 +115,18 @@ const SOURCES = {
   },
 };
 
+// Placeholder text bump.js writes into the new RELEASE_NOTES.md entry.
+const STUB_PLACEHOLDER = "TODO: describe the user-facing changes";
+
+// Text of the top release entry: from the first "## ... vX.Y.Z" heading up to the next "## " heading.
+function topReleaseEntry(text) {
+  const m = text.match(/^## [^\r\n]*?\bv\d+\.\d+\.\d+/m);
+  if (!m) return "";
+  const rest = text.slice(m.index + m[0].length);
+  const next = rest.search(/^## /m);
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
 function readVersions(rootDir) {
   const out = {};
   for (const [key, { file, parse }] of Object.entries(SOURCES)) {
@@ -129,4 +141,4 @@ function readVersions(rootDir) {
   return out;
 }
 
-module.exports = { readVersions, SOURCES };
+module.exports = { readVersions, SOURCES, STUB_PLACEHOLDER, topReleaseEntry };

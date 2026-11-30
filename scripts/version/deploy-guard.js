@@ -39,11 +39,11 @@ function evaluate({ versionCode, highestTagCode, sourcesConsistent, ref, dryRun 
   if (highestTagCode != null && versionCode <= highestTagCode) {
     if (dryRun) {
       warnings.push(
-        `versionCode ${versionCode} was already uploaded (tag build-${highestTagCode}); a real publish would be refused. Bump all version sources (npm run bump when available) before publishing`,
+        `versionCode ${versionCode} was already uploaded (tag build-${highestTagCode}); a real publish would be refused. Run npm run bump before publishing`,
       );
     } else {
       failures.push(
-        `versionCode ${versionCode} was already uploaded (tag build-${highestTagCode}); bump all version sources (npm run bump when available) before publishing`,
+        `versionCode ${versionCode} was already uploaded (tag build-${highestTagCode}); run npm run bump before publishing`,
       );
     }
   }

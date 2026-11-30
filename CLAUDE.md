@@ -175,7 +175,7 @@ When reviewing code, verify:
 
 ## 🚀 Release Process
 
-1. Bump version in `package.json` and `android/app/build.gradle`
+1. Bump versions with `npm run bump` (see Version bump below)
 2. Update `RELEASE_NOTES.md` with user-focused changes
 3. Merge to main
 4. Create GitHub release from tag

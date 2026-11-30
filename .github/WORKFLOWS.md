@@ -27,7 +27,7 @@ Real publishes are serialized in the `release-publish` concurrency group and a r
 The first steps of `build` (full-history checkout with tags, then `scripts/version/deploy-guard.js`) fail within seconds, before Node setup, `npm ci` or Gradle. The guard fails when:
 
 - the version sources disagree (same check as `npm run version:check`);
-- a **real** publish uses a `versionCode` <= the highest `build-<N>` tag ("versionCode X was already uploaded (tag build-N); bump all version sources (npm run bump when available) before publishing");
+- a **real** publish uses a `versionCode` <= the highest `build-<N>` tag ("versionCode X was already uploaded (tag build-N); run npm run bump before publishing");
 - a **real** publish is requested from a ref other than `refs/heads/main`.
 
 A dry run never fails on an already used `versionCode` (re-running a dry run of current code is legitimate); it prints a `WARNING:` line and the step summary still builds.
@@ -38,7 +38,7 @@ A dry run never fails on an already used `versionCode` (re-running a dry run of 
 
 **Recommended (repo owner):** protect `build-*` tags with a tag ruleset (restrict deletion and updates) so a used versionCode cannot be erased from the guard's view.
 
-**If the guard fails:** bump all version sources (`npm run bump` once the bump script lands), merge, and dispatch again. If a code was uploaded to Play without a tag, create the tag by hand at the uploaded commit: `git tag -a build-<N> <sha> -m "..." && git push origin build-<N>`.
+**If the guard fails:** run `npm run bump`, merge, and dispatch again. If a code was uploaded to Play without a tag, create the tag by hand at the uploaded commit: `git tag -a build-<N> <sha> -m "..." && git push origin build-<N>`.
 
 **To use:**
 
