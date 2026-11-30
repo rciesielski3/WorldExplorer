@@ -20,9 +20,10 @@
     "test:node": "node --test screens/quiz/quizSession.test.js",
     "postinstall": "patch-package",
     "prepare": "husky || true",
-    "lint": "eslint . --max-warnings=316",
+    "lint": "eslint . --max-warnings=172",
     "lint:fix": "eslint . --fix",
-    "version:check": "node scripts/version/check.js"
+    "version:check": "node scripts/version/check.js",
+    "bump": "node scripts/version/bump.js"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.2.3",

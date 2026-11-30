@@ -6,8 +6,10 @@ import {
   Animated,
   StyleSheet,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../../../context/ThemeContext';
+import { fixedColors } from '../../../theme/tokens';
 
 interface RetryErrorBannerProps {
   visible: boolean;
@@ -31,6 +33,7 @@ export const RetryErrorBanner: React.FC<RetryErrorBannerProps> = ({
   showDismiss = true,
 }) => {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const [animationValue] = React.useState(new Animated.Value(0));
 
   React.useEffect(() => {
@@ -71,7 +74,7 @@ export const RetryErrorBanner: React.FC<RetryErrorBannerProps> = ({
         {
           height: heightInterpolation,
           opacity: opacityInterpolation,
-          backgroundColor: theme.colors.error || '#EF4444',
+          backgroundColor: theme.colors.error || fixedColors.errorBoundary.icon,
         },
       ]}
     >
@@ -99,6 +102,8 @@ export const RetryErrorBanner: React.FC<RetryErrorBannerProps> = ({
           {!isRetrying && (
             <TouchableOpacity
               onPress={onRetry}
+              accessibilityRole="button"
+              accessibilityLabel={t('a11yRetry')}
               style={[styles.button, styles.retryButton]}
               disabled={isRetrying}
             >
@@ -117,15 +122,17 @@ export const RetryErrorBanner: React.FC<RetryErrorBannerProps> = ({
           {showDismiss && onDismiss && !isRetrying && (
             <TouchableOpacity
               onPress={onDismiss}
+              accessibilityRole="button"
+              accessibilityLabel={t('a11yDismiss')}
               style={[styles.button, styles.dismissButton]}
             >
               <MaterialCommunityIcons
                 name="close"
                 size={16}
-                color={theme.colors.text || '#ffffff'}
+                color={theme.colors.text || fixedColors.errorBoundary.title}
                 style={styles.buttonIcon}
               />
-              <Text style={[styles.buttonText, { color: theme.colors.text || '#ffffff' }]}>
+              <Text style={[styles.buttonText, { color: theme.colors.text || fixedColors.errorBoundary.title }]}>
                 Dismiss
               </Text>
             </TouchableOpacity>
