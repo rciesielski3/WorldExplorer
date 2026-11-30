@@ -1,0 +1,60 @@
+version: 2
+updates:
+  # Workflow actions. Dependabot bumps the commit SHA and the trailing
+  # "# vX" comment together. Composite actions under .github/actions are
+  # listed explicitly because "/" only covers .github/workflows.
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/setup-android"
+      - "/.github/actions/build-aab"
+      - "/.github/actions/verify-aab-signature"
+      - "/.github/actions/install-gitleaks"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore"
+      include: scope
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # npm: minor and patch updates grouped; majors arrive as separate PRs,
+  # except the pinned Expo / React Native stack, whose majors are ignored
+  # (upgrade that stack deliberately, together).
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore"
+      include: scope
+    groups:
+      npm-minor-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-test-renderer
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-native
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-native-*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: expo
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "expo-*"
+        update-types: ["version-update:semver-major"]
