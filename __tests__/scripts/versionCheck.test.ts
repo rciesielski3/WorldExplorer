@@ -100,6 +100,51 @@ describe("check.js consistency", () => {
   });
 });
 
+describe("check.js release notes stub placeholder", () => {
+  const TODO = "TODO: describe the user-facing changes";
+  const withTodo = (v: string, older = false) =>
+    older
+      ? `# Release Notes\n\n## Latest Release: v${v}\n\nReal notes.\n\n## v2.1.0\n\n- ${TODO}\n`
+      : `# Release Notes\n\n## Latest Release: v${v}\n\n- ${TODO}\n\n## v2.1.0\n`;
+
+  it("warns but exits 0 when the top entry still has the placeholder", () => {
+    const dir = makeRepo({ "RELEASE_NOTES.md": withTodo(V) });
+    const r = run(dir);
+    expect(r.status).toBe(0);
+    expect(r.out).toMatch(/WARNING/);
+    expect(r.out).toContain(TODO);
+  });
+
+  it("does not warn for a placeholder in an older entry", () => {
+    const dir = makeRepo({ "RELEASE_NOTES.md": withTodo(V, true) });
+    const r = run(dir);
+    expect(r.status).toBe(0);
+    expect(r.out).not.toMatch(/WARNING/);
+  });
+
+  it("--base alone (the PR validate job) does not fail on the placeholder", () => {
+    const dir = makeRepo();
+    git(dir, "init", "-q", "-b", "main");
+    commitAll(dir, "base");
+    git(dir, "checkout", "-q", "-b", "feature");
+    write(dir, { "RELEASE_NOTES.md": withTodo(V) });
+    commitAll(dir, "notes");
+    expect(run(dir, "--base", "main").status).toBe(0);
+  });
+
+  it("fails with --require-bump", () => {
+    const dir = makeRepo();
+    git(dir, "init", "-q", "-b", "main");
+    commitAll(dir, "base");
+    git(dir, "checkout", "-q", "-b", "feature");
+    write(dir, { "RELEASE_NOTES.md": withTodo(V) });
+    commitAll(dir, "notes");
+    const r = run(dir, "--base", "main", "--require-bump");
+    expect(r.status).toBe(1);
+    expect(r.out).toContain(TODO);
+  });
+});
+
 describe("check.js --base", () => {
   const setup = () => {
     const dir = makeRepo();

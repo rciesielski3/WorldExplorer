@@ -80,7 +80,7 @@ describe("evaluate", () => {
   it("fails a real run when the code equals the highest tag", () => {
     const r = evaluate({ ...base, versionCode: 155 });
     expect(r.failures).toEqual([
-      "versionCode 155 was already uploaded (tag build-155); bump all version sources (npm run bump when available) before publishing",
+      "versionCode 155 was already uploaded (tag build-155); run npm run bump before publishing",
     ]);
   });
 
@@ -127,7 +127,7 @@ describe("deploy-guard CLI", () => {
     const r = runGuard(dir, "false", MAIN);
     expect(r.status).toBe(1);
     expect(r.out).toContain(
-      "FAIL: versionCode 155 was already uploaded (tag build-155); bump all version sources (npm run bump when available) before publishing",
+      "FAIL: versionCode 155 was already uploaded (tag build-155); run npm run bump before publishing",
     );
   });
 

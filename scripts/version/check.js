@@ -9,13 +9,16 @@
 //      - if any version field changed, versionCode must be strictly greater;
 //      - with --require-bump, any release-relevant file change also needs a
 //        strictly greater versionCode (used by release tooling, not by PR CI).
+// 3. If the top RELEASE_NOTES.md entry still has the bump.js stub placeholder, print a
+//    WARNING (exit 0); with --require-bump it is a failure.
 // Exit codes: 0 ok, 1 check failed, 2 usage/parse error.
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS script */
 "use strict";
 
 const path = require("path");
 const { execFileSync } = require("child_process");
-const { readVersions, SOURCES } = require("./read.js");
+const fs = require("fs");
+const { readVersions, SOURCES, STUB_PLACEHOLDER, topReleaseEntry } = require("./read.js");
 
 const RELEASE_RELEVANT =
   /^(android\/|src\/|screens\/|components\/|package(-lock)?\.json$|app\.config\.js$)/;
@@ -119,6 +122,11 @@ function checkAgainstBase(cur, { sha, base, changed }, requireBump) {
   return problems;
 }
 
+function hasStubPlaceholder(root) {
+  const text = fs.readFileSync(path.join(root, SOURCES.releaseNotes.file), "utf8");
+  return topReleaseEntry(text).includes(STUB_PLACEHOLDER);
+}
+
 function main(argv) {
   const lines = [];
   try {
@@ -127,8 +135,12 @@ function main(argv) {
     const problems = checkConsistency(cur);
     if (opts.base)
       problems.push(...checkAgainstBase(cur, readBase(opts.root, opts.base), opts.requireBump));
+    const stub = hasStubPlaceholder(opts.root);
+    const stubMessage = `the top RELEASE_NOTES.md entry still contains the placeholder "${STUB_PLACEHOLDER}"; write the real release notes`;
+    if (stub && opts.requireBump) problems.push(stubMessage);
     if (problems.length === 0) {
       lines.push(`Version check passed: ${cur.packageJson} (versionCode ${cur.gradleCode})`);
+      if (stub) lines.push(`WARNING: ${stubMessage}`);
       return { code: 0, out: lines.join("\n") };
     }
     lines.push(table(cur), "", ...problems.map((p) => `FAIL ${p}`));

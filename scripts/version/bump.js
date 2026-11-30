@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Bumps the app version in every place it is recorded, all or nothing.
 //
-//   node scripts/version/bump.js <patch|minor|major> [--to X.Y.Z] [--dry-run] [--root <dir>]
+//   node scripts/version/bump.js <patch|minor|major> [--to X.Y.Z] [--dry-run] [--allow-todo] [--root <dir>]
 //   npm run bump -- patch --dry-run
 //
 // - Refuses to run unless check.js passes first (sources must already agree).
+// - Refuses to run while the top RELEASE_NOTES.md entry still has the stub placeholder
+//   (pass --allow-todo to override, e.g. in tests or emergencies).
 // - versionCode is always current + 1; `--to <current version>` is a no-op (idempotent).
 // - All new file contents are computed before anything is written; if a write or the
 //   final check.js run fails, every file is restored to its original content.
@@ -15,32 +17,45 @@
 
 const fs = require("fs");
 const path = require("path");
-const { readVersions, SOURCES } = require("./read.js");
+const { readVersions, SOURCES, STUB_PLACEHOLDER, topReleaseEntry } = require("./read.js");
 const { main: check } = require("./check.js");
 
 const KINDS = ["patch", "minor", "major"];
-const USAGE = "Usage: npm run bump -- <patch|minor|major> [--to X.Y.Z] [--dry-run]";
-const SEMVER = /^\d+\.\d+\.\d+$/;
-const LATEST_HEADING = /^## 🚀 Latest Release: v(\d+\.\d+\.\d+)[^\n]*$/m;
+const USAGE = "Usage: npm run bump -- <patch|minor|major> [--to X.Y.Z] [--dry-run] [--allow-todo]";
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const LATEST_HEADING = /^## 🚀 Latest Release: v(\d+\.\d+\.\d+)[^\r\n]*$/m;
 
 class UsageError extends Error {}
 
 function parseArgs(argv) {
-  const opts = { kind: null, to: null, dryRun: false, root: process.cwd() };
+  const opts = { kind: null, to: null, dryRun: false, allowTodo: false, root: process.cwd() };
+  let rootGiven = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--dry-run") opts.dryRun = true;
+    else if (a === "--allow-todo") opts.allowTodo = true;
     else if (a === "--to" || a === "--root") {
       const v = argv[++i];
-      if (!v) throw new UsageError(`${a} needs a value\n${USAGE}`);
-      if (a === "--to") opts.to = v;
-      else opts.root = path.resolve(v);
-    } else if (KINDS.includes(a)) opts.kind = a;
-    else throw new UsageError(`Unknown argument: ${a}\n${USAGE}`);
+      if (!v || v.startsWith("--")) throw new UsageError(`${a} needs a value\n${USAGE}`);
+      if (a === "--to") {
+        if (opts.to) throw new UsageError(`--to given more than once\n${USAGE}`);
+        opts.to = v;
+      } else {
+        if (rootGiven) throw new UsageError(`--root given more than once\n${USAGE}`);
+        rootGiven = true;
+        opts.root = path.resolve(v);
+      }
+    } else if (KINDS.includes(a)) {
+      if (opts.kind) throw new UsageError(`Only one of patch/minor/major allowed\n${USAGE}`);
+      opts.kind = a;
+    } else throw new UsageError(`Unknown argument: ${a}\n${USAGE}`);
   }
   if (!opts.kind && !opts.to) throw new UsageError(`Nothing to do.\n${USAGE}`);
+  if (opts.kind && opts.to) {
+    throw new UsageError(`Use either ${opts.kind} or --to ${opts.to}, not both.\n${USAGE}`);
+  }
   if (opts.to && !SEMVER.test(opts.to)) {
-    throw new UsageError(`--to must look like X.Y.Z (got "${opts.to}")`);
+    throw new UsageError(`--to must look like X.Y.Z without leading zeros (got "${opts.to}")`);
   }
   return opts;
 }
@@ -60,7 +75,7 @@ function nextVersion(current, kind) {
   return `${major}.${minor}.${patch + 1}`;
 }
 
-function releaseNotesStub(version, code, now) {
+function releaseNotesStub(version, code, now, eol) {
   const date = now.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   return [
     `## 🚀 Latest Release: v${version}`,
@@ -70,20 +85,21 @@ function releaseNotesStub(version, code, now) {
     "**Platform:** Android (Google Play Store)",
     "",
     "**What's New:**",
-    "- TODO: describe the user-facing changes in this release",
+    `- ${STUB_PLACEHOLDER} in this release`,
     "",
     "---",
     "",
     "",
-  ].join("\n");
+  ].join(eol);
 }
 
 function updateReleaseNotes(text, version, code, now) {
   // Demote the previous "Latest Release" heading, then insert the stub above the first entry.
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const demoted = text.replace(LATEST_HEADING, (_m, v) => `## v${v}`);
   const first = demoted.search(/^## /m);
   if (first === -1) throw new Error("RELEASE_NOTES.md has no '## ' entry to insert before");
-  return demoted.slice(0, first) + releaseNotesStub(version, code, now) + demoted.slice(first);
+  return demoted.slice(0, first) + releaseNotesStub(version, code, now, eol) + demoted.slice(first);
 }
 
 // Returns the new text per file plus a change list for display. Nothing is written.
@@ -132,11 +148,12 @@ function table(changes) {
 }
 
 // Restoring always uses the real fs, never the injectable writer.
-function restore(originals, root) {
+// Only files a write was attempted on are restored; untouched files are left alone.
+function restore(originals, written, root) {
   const failed = [];
-  for (const [file, text] of originals) {
+  for (const file of written) {
     try {
-      fs.writeFileSync(path.join(root, file), text);
+      fs.writeFileSync(path.join(root, file), originals.get(file));
     } catch (e) {
       failed.push(`${file}: ${e.message}`);
     }
@@ -175,6 +192,16 @@ function main(argv, io = {}) {
       };
     }
 
+    if (!opts.allowTodo) {
+      const notes = fs.readFileSync(path.join(root, SOURCES.releaseNotes.file), "utf8");
+      if (topReleaseEntry(notes).includes(STUB_PLACEHOLDER)) {
+        return {
+          code: 1,
+          out: `Refusing to bump: the top RELEASE_NOTES.md entry (v${from}) still contains "${STUB_PLACEHOLDER}".\nWrite the real release notes first, or pass --allow-todo to bump anyway.`,
+        };
+      }
+    }
+
     const newCode = current.gradleCode + 1;
     const { texts, changes } = plan(root, current, target, newCode, now);
     const summary = `${from} (${current.gradleCode}) -> ${target} (${newCode})`;
@@ -186,12 +213,16 @@ function main(argv, io = {}) {
     const originals = new Map(
       [...texts.keys()].map((f) => [f, fs.readFileSync(path.join(root, f), "utf8")]),
     );
+    const written = [];
     try {
-      for (const [file, text] of texts) writeFile(path.join(root, file), text);
+      for (const [file, text] of texts) {
+        written.push(file); // before the write: a failed write may still have changed the file
+        writeFile(path.join(root, file), text);
+      }
       const post = check(["--root", root]);
       if (post.code !== 0) throw new Error(`post-write check failed:\n${post.out}`);
     } catch (e) {
-      const failed = restore(originals, root);
+      const failed = restore(originals, written, root);
       const tail = failed.length
         ? `\nWARNING: could not restore: ${failed.join("; ")}. Run git checkout on the version files.`
         : "\nAll files restored; nothing was changed.";
