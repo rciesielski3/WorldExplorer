@@ -52,8 +52,8 @@ function regexSource(file, regex, label, convert = String, opts) {
 
 // package.json / package-lock.json are npm-formatted (2-space indent); parse() uses
 // JSON, replace() edits only the value so the rest of the file stays byte-identical.
-const PKG_VERSION = /^(  "version":\s*")(\d+\.\d+\.\d+)(")/;
-const LOCK_ROOT_VERSION = /^(    "": \{[\s\S]*?^      "version":\s*")(\d+\.\d+\.\d+)(")/;
+const PKG_VERSION = /^( {2}"version":\s*")(\d+\.\d+\.\d+)(")/;
+const LOCK_ROOT_VERSION = /^( {4}"": \{[\s\S]*?^ {6}"version":\s*")(\d+\.\d+\.\d+)(")/;
 
 // key -> { file, parse(text), replace(text, newValue) }
 const SOURCES = {
