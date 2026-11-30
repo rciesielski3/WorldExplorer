@@ -98,6 +98,14 @@ export default tseslint.config(
     rules: { "no-restricted-syntax": ["warn", missingA11yLabel] },
   },
   {
+    // Build-time Node config for the native splash / adaptive icon background; it
+    // cannot import theme/tokens.ts. Only the hex selector is exempt.
+    files: ["app.config.js"],
+    rules: {
+      "no-restricted-syntax": ["warn", ...noColorLiterals.slice(1), missingA11yLabel],
+    },
+  },
+  {
     files: [
       "**/__tests__/**",
       "**/*.test.{ts,tsx,js,jsx}",
