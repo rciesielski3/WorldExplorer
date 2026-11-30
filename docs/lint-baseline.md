@@ -1,23 +1,25 @@
 # ESLint baseline
 
-Warnings present when ESLint was introduced. `npm run lint` fails if the total exceeds
-`--max-warnings` in the `lint` script of `package.json`, the single source of truth for the total (316, measured 2026-11-25 on main e2c3c44 plus this PR). Lower it as warnings are fixed; never raise it. The table below is informational.
+Current warning count. `npm run lint` fails if the total exceeds
+`--max-warnings` in the `lint` script of `package.json`, the single source of truth for the total (172, measured 2026-11-30 on main ff4c61c plus this PR). Lower it as warnings are fixed; never raise it. The table below is informational.
+
+History: 316 (introduced with ESLint, PR #72) -> 172. PRs #77, #78 (hex colors to theme tokens) and #79 (accessibility labels) fixed warnings; this PR exempts `app.config.js` from the hex selector (2 hits) and lowers the limit.
 
 | Rule | Warnings |
 | --- | ---: |
-| `no-restricted-syntax`: hardcoded hex color | 68 |
+| `no-restricted-syntax`: hardcoded hex color | 0 |
 | `no-restricted-syntax`: hardcoded rgb/hsl color | 34 |
-| `no-restricted-syntax`: interactive element missing `accessibilityLabel` | 40 |
-| `@typescript-eslint/no-unused-vars` | 43 |
-| `react-native-a11y/has-valid-accessibility-descriptors` | 35 |
+| `no-restricted-syntax`: interactive element missing `accessibilityLabel` | 0 |
+| `@typescript-eslint/no-unused-vars` | 42 |
+| `react-native-a11y/has-valid-accessibility-descriptors` | 0 |
 | `@typescript-eslint/no-floating-promises` | 35 |
 | `@typescript-eslint/no-explicit-any` | 18 |
 | `@typescript-eslint/no-require-imports` | 27 |
 | `no-console` | 11 |
 | `no-case-declarations` | 2 |
 | `react-hooks/exhaustive-deps` | 3 |
-| `prefer-const` | 0 (4 autofixed in `src/__tests__/i18n.test.ts`) |
-| **Total** | **316** |
+| `prefer-const` | 0 |
+| **Total** | **172** |
 
 Rules at `error` (zero hits): `no-empty`, `react-hooks/rules-of-hooks`, all `eslint-plugin-react-native-a11y`
 rules except `has-valid-accessibility-descriptors`, and all remaining `@eslint/js` / `typescript-eslint` recommended rules.
@@ -25,6 +27,7 @@ rules except `has-valid-accessibility-descriptors`, and all remaining `@eslint/j
 Notes:
 
 - Color literals and the missing-label check are `no-restricted-syntax` selectors; tests, `jest.*` setup and `scripts/` are exempt from color/console/any rules.
+- `app.config.js` is exempt from the hex-color selector only: it is build-time Node config (native splash / adaptive icon background) and cannot import `theme/tokens.ts`.
 - Known false positive: the missing-label selector also flags `<Pressable {...props} />` (label passed via spread props).
 - `utils/flagAssets.ts` and root config files (`*.config.*`, `jest.setup.js`, `jest.mocks/`) are exempt from `no-require-imports` (static `require()` asset map, 250 hits, idiomatic in React Native).
 - `eslint-plugin-react-native-a11y` 3.5.1 declares ESLint ^3-^8 peers but its rules work under ESLint 9 flat config; `package.json` has an npm `overrides` entry so `npm ci` resolves. Revisit it when upgrading ESLint (the plugin has an ESLint 8 peer and low maintenance).
