@@ -66,11 +66,15 @@ export const AdsConsentProvider = ({ children }: { children: ReactNode }) => {
       } catch (error) {
         // App continues without ads if initialization fails.
         warn("AdMob initialization failed", error);
-        initPromiseRef.current = null;
         return false;
       }
     })();
     initPromiseRef.current = promise;
+    // Reset after assignment (the IIFE may settle before the ref is set); the
+    // identity guard avoids clearing a newer attempt.
+    void promise.then((ok) => {
+      if (!ok && initPromiseRef.current === promise) initPromiseRef.current = null;
+    });
     return promise;
   }, []);
 

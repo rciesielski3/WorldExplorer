@@ -340,4 +340,23 @@ describe("AdsConsentProvider", () => {
     });
     expect(getByTestId("can").props.children).toBe("false");
   });
+
+  it("retries after a synchronous initialize throw when a later privacy form grants consent", async () => {
+    mockGatherConsent.mockResolvedValue(info(true, "REQUIRED"));
+    mockShowPrivacyOptionsForm.mockResolvedValue(info(true, "REQUIRED"));
+    mockInitialize
+      .mockImplementationOnce(() => {
+        throw new Error("sync failure");
+      })
+      .mockResolvedValueOnce([]);
+    const { getByTestId } = mount();
+    await act(async () => {});
+    expect(getByTestId("can").props.children).toBe("false");
+
+    await act(async () => {
+      fireEvent.press(getByTestId("open"));
+    });
+    expect(mockInitialize).toHaveBeenCalledTimes(2);
+    expect(getByTestId("can").props.children).toBe("true");
+  });
 });
