@@ -1,5 +1,13 @@
 import React from "react";
-import { View, ScrollView, Text, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
+import {
+  View,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+  AccessibilityInfo,
+} from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -8,6 +16,7 @@ import packageJson from "../package.json";
 
 import { useTheme } from "../context/ThemeContext";
 import { usePremium } from "../context/PremiumContext";
+import { useAdsConsent } from "../context/AdsConsentContext";
 import { useQuizHistory } from "../context/QuizHistoryContext";
 import { Card } from "../src/components/ui/Card";
 import { ToggleSwitch } from "../src/components/ui/ToggleSwitch";
@@ -81,10 +90,24 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
     purchasePremium,
     restorePurchases,
   } = usePremium();
+  const { privacyOptionsRequired, showPrivacyOptions } = useAdsConsent();
 
   const isPremiumBusy = isPremiumLoading || isPurchasing || isRestoring;
   const canBuyPremium = isPremiumConfigured && Boolean(premiumPackage) && !isPremiumBusy;
   const canRestorePremium = isPremiumConfigured && !isPremiumBusy;
+
+  const handleRestorePurchases = async () => {
+    const result = await restorePurchases();
+    const messageKey =
+      result === "restored"
+        ? "restorePurchasesSuccess"
+        : result === "nothing"
+          ? "restorePurchasesNothing"
+          : "restorePurchasesFailed";
+    const message = t(messageKey);
+    AccessibilityInfo.announceForAccessibility(message);
+    Alert.alert(t("restorePurchases"), message);
+  };
 
   const handleLanguageChange = (value: string) => {
     setLanguage(value);
@@ -560,6 +583,34 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
                 marginTop: commonTokens.spacing.md,
               }}
             >
+              {privacyOptionsRequired && (
+                <TouchableOpacity
+                  onPress={() => void showPrivacyOptions()}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("privacyOptions")}
+                  style={{
+                    minHeight: 48,
+                    justifyContent: "center",
+                    paddingVertical: commonTokens.spacing.md,
+                    paddingHorizontal: commonTokens.spacing.md,
+                    backgroundColor: theme.colors.surface,
+                    borderRadius: commonTokens.borderRadius.md,
+                    borderLeftWidth: 3,
+                    borderLeftColor: theme.colors.primary,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: commonTokens.typography.bodyLg.fontSize,
+                      fontFamily: commonTokens.typography.bodyLg.fontFamily,
+                      color: theme.colors.text,
+                      fontWeight: "600",
+                    }}
+                  >
+                    {t("privacyOptions")}
+                  </Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity
                 onPress={handleResetData}
                 accessibilityRole="button"
@@ -684,7 +735,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
 
                   <TouchableOpacity
                     disabled={!canRestorePremium}
-                    onPress={restorePurchases}
+                    onPress={handleRestorePurchases}
                     accessibilityRole="button"
                     accessibilityLabel={isRestoring ? t("loading") : t("restorePurchases")}
                     accessibilityState={{ disabled: !canRestorePremium }}

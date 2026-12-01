@@ -8,6 +8,7 @@ const mockMount = jest.fn();
 const mockUsePremium = jest.fn();
 const mockUnitId = jest.fn<string | undefined, []>();
 const mockLastUnitId = jest.fn();
+const mockUseAdsConsent = jest.fn();
 
 jest.mock("../../../utils/adConfig", () => ({
   get ADMOB_BANNER_ID() {
@@ -17,6 +18,10 @@ jest.mock("../../../utils/adConfig", () => ({
 
 jest.mock("../../../utils/logger", () => ({
   logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() },
+}));
+
+jest.mock("../../../context/AdsConsentContext", () => ({
+  useAdsConsent: () => mockUseAdsConsent(),
 }));
 
 jest.mock("../../../context/PremiumContext", () => ({
@@ -65,6 +70,16 @@ describe("AdBanner", () => {
     setDev(false);
     mockUnitId.mockReturnValue("ca-app-pub-0000000000000000/0000000000");
     mockUsePremium.mockReturnValue({ isPremium: false, isLoading: false });
+    mockUseAdsConsent.mockReturnValue({ canRequestAds: true });
+  });
+
+  it("renders nothing and does not request ads until canRequestAds", () => {
+    setWidth(400);
+    mockUseAdsConsent.mockReturnValue({ canRequestAds: false });
+    const { toJSON, queryByTestId } = render(<AdBanner />);
+    expect(queryByTestId("banner-ad")).toBeNull();
+    expect(toJSON()).toBeNull();
+    expect(mockMount).not.toHaveBeenCalled();
   });
 
   it("requests the ad once on mount", () => {

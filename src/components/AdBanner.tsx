@@ -5,6 +5,7 @@ import { ADMOB_BANNER_ID } from "../../utils/adConfig";
 import { logger } from "../../utils/logger";
 import { commonTokens } from "../../theme/tokens";
 import { usePremium } from "../../context/PremiumContext";
+import { useAdsConsent } from "../../context/AdsConsentContext";
 
 let missingIdWarned = false;
 
@@ -41,12 +42,14 @@ export const getAdWidthBucket = (windowWidth: number) => {
 
 const AdBanner = () => {
   const { isPremium, isLoading } = usePremium();
+  const { canRequestAds } = useAdsConsent();
   const { width } = useWindowDimensions();
   const widthBucket = getAdWidthBucket(width);
 
   // Premium users never see ads. Render nothing while premium state is still
-  // resolving so they don't get a flash of banner on startup.
-  if (isPremium || isLoading) {
+  // resolving so they don't get a flash of banner on startup. No ad request
+  // is made until UMP consent allows it.
+  if (isPremium || isLoading || !canRequestAds) {
     return null;
   }
 

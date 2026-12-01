@@ -47,11 +47,20 @@ export const makeRepo = (overrides: Record<string, string> = {}): string => {
   return dir;
 };
 
+// Environment without any GIT_* variable. Git hooks (pre-push) export GIT_DIR, GIT_WORK_TREE,
+// GIT_INDEX_FILE etc.; if they leak into the git commands below they act on the REAL repository.
+export const cleanEnv = (
+  base: Record<string, string | undefined> = process.env,
+): NodeJS.ProcessEnv =>
+  Object.fromEntries(
+    Object.entries(base).filter(([k]) => !k.toUpperCase().startsWith("GIT_")),
+  ) as NodeJS.ProcessEnv;
+
 export const git = (dir: string, ...args: string[]): Buffer =>
   execFileSync(
     "git",
     ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args],
-    { cwd: dir, stdio: "pipe" },
+    { cwd: dir, stdio: "pipe", env: cleanEnv() },
   );
 
 export const commitAll = (dir: string, msg: string): void => {
