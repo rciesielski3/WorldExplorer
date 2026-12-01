@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert, AccessibilityInfo } from 'react-native';
 import { render, fireEvent, act } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -18,6 +19,7 @@ const TEST_SAFE_AREA_METRICS = {
 // "en" language) so `useTranslation()` inside SettingsScreen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
 import i18n from '../../i18n';
+import en from '../../locales/en.json';
 
 // SettingsScreen renders a native <Picker> for language selection. The real
 // @react-native-picker/picker ships a native module that isn't available
@@ -33,18 +35,20 @@ jest.mock('@react-native-picker/picker', () => {
 // module unavailable under Jest. SettingsScreen only reads `isEnabled` to
 // decide whether to render the Premium card, so a disabled default is enough
 // to exercise the toggle logic under test here.
+const mockRestorePurchases = jest.fn();
+let mockPremiumEnabled = false;
 jest.mock('../../context/PremiumContext', () => ({
   usePremium: () => ({
     error: null,
-    isConfigured: false,
-    isEnabled: false,
+    isConfigured: mockPremiumEnabled,
+    isEnabled: mockPremiumEnabled,
     isLoading: false,
     isPremium: false,
     isPurchasing: false,
     isRestoring: false,
     premiumPackage: null,
     purchasePremium: jest.fn(),
-    restorePurchases: jest.fn(),
+    restorePurchases: (...args: unknown[]) => mockRestorePurchases(...args),
   }),
 }));
 
@@ -54,9 +58,7 @@ jest.mock('../../context/PremiumContext', () => ({
 // the same rationale). SettingsScreen only calls loadNotificationSettings
 // and updateNotificationSettings, so a lightweight mock keeps this test
 // file from ever touching the real expo-notifications import chain.
-const mockLoadNotificationSettings = jest
-  .fn()
-  .mockResolvedValue({ enabled: false, time: '09:00' });
+const mockLoadNotificationSettings = jest.fn().mockResolvedValue({ enabled: false, time: '09:00' });
 const mockUpdateNotificationSettings = jest.fn().mockResolvedValue(undefined);
 jest.mock('../../src/components/NotificationService', () => ({
   loadNotificationSettings: (...args: unknown[]) => mockLoadNotificationSettings(...args),
@@ -81,7 +83,7 @@ const renderSettingsScreen = () =>
       <ThemeProvider>
         <SettingsScreen navigation={{ navigate: jest.fn() } as any} />
       </ThemeProvider>
-    </SafeAreaProvider>
+    </SafeAreaProvider>,
   );
 
 describe('SettingsScreen - Toggle Icons', () => {
@@ -419,7 +421,7 @@ describe('SettingsScreen - Notifications', () => {
     await act(async () => {});
 
     expect(getByTestId('notification-toggle').props.accessibilityLabel).toBe(
-      'Daily Challenge Reminder'
+      'Daily Challenge Reminder',
     );
   });
 
@@ -454,7 +456,7 @@ describe('SettingsScreen - Notifications', () => {
     expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(
       expect.any(Boolean),
       expect.any(String),
-      'Japan'
+      'Japan',
     );
   });
 
@@ -516,7 +518,7 @@ describe('SettingsScreen - Notifications', () => {
     expect(mockUpdateNotificationSettings).toHaveBeenCalledTimes(2);
   });
 
-  it('includes today\'s challenge country name in notification message', async () => {
+  it("includes today's challenge country name in notification message", async () => {
     const { getByTestId } = renderSettingsScreen();
     await act(async () => {});
 
@@ -556,5 +558,49 @@ describe('SettingsScreen - Notifications', () => {
     expect(() => {
       unmount();
     }).not.toThrow();
+  });
+});
+
+describe('SettingsScreen - Restore purchases feedback', () => {
+  const copy: Record<string, string> = en;
+  let alertSpy: jest.SpyInstance;
+  let announceSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    mockPremiumEnabled = true;
+    mockRestorePurchases.mockReset();
+    alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    announceSpy = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    mockPremiumEnabled = false;
+    alertSpy.mockRestore();
+    announceSpy.mockRestore();
+  });
+
+  const pressRestore = async () => {
+    const view = renderSettingsScreen();
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(en.restorePurchases));
+    });
+  };
+
+  it.each([
+    ['restored', 'restorePurchasesSuccess'],
+    ['nothing', 'restorePurchasesNothing'],
+    ['failed', 'restorePurchasesFailed'],
+  ])('shows and announces the %s message', async (result, key) => {
+    mockRestorePurchases.mockResolvedValue(result);
+
+    await pressRestore();
+
+    expect(mockRestorePurchases).toHaveBeenCalledTimes(1);
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(alertSpy).toHaveBeenCalledWith(en.restorePurchases, copy[key]);
+    expect(announceSpy).toHaveBeenCalledWith(copy[key]);
   });
 });
