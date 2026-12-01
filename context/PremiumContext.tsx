@@ -16,7 +16,9 @@ const PREMIUM_PRODUCT_ID =
   process.env.EXPO_PUBLIC_REVENUECAT_PREMIUM_PRODUCT_ID || "worldexplorer_premium_lifetime";
 
 // Max wait for the first customer info before the app stops treating premium
-// state as "loading" (ads wait for it). A late response still applies.
+// state as "loading" (ads wait for it). A late response still applies. Note:
+// once this elapses, a premium user may still be shown ads consent before the
+// late customer info arrives.
 export const CUSTOMER_INFO_TIMEOUT_MS = 8000;
 
 const CUSTOMER_INFO_TIMED_OUT = Symbol("customerInfoTimedOut");

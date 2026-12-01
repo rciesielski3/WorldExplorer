@@ -8,7 +8,6 @@ import {
 } from "@expo-google-fonts/inter";
 import { ActivityIndicator } from "react-native";
 import { useTranslation } from "react-i18next";
-import mobileAds from "react-native-google-mobile-ads";
 import * as Font from "expo-font";
 import "./i18n";
 import { logger } from "./utils/logger";
@@ -21,6 +20,7 @@ import { ErrorBoundary } from "./src/components/ErrorBoundary";
 import { ThemedStatusBar } from "./src/components/ThemedStatusBar";
 import { ThemeProvider } from "./context/ThemeContext";
 import { PremiumProvider } from "./context/PremiumContext";
+import { AdsConsentProvider } from "./context/AdsConsentContext";
 import { FavoritesProvider } from "./context/FavoritesContext";
 import { QuizHistoryProvider } from "./context/QuizHistoryContext";
 import HomeScreen from "./screens/HomeScreen";
@@ -72,19 +72,6 @@ export default function App() {
     }
   }, [fontError]);
 
-  React.useEffect(() => {
-    mobileAds()
-      .initialize()
-      .catch((error) => {
-        logger.warn("AdMob initialization failed", {
-          context: "App",
-          timestamp: new Date().toISOString(),
-          metadata: { error: error?.message },
-        });
-        // App continues without ads if initialization fails
-      });
-  }, []);
-
   if (!fontsLoaded && !fontError) {
     return (
       <ActivityIndicator
@@ -99,64 +86,70 @@ export default function App() {
     <SafeAreaProvider>
       <ErrorBoundary>
         <PremiumProvider>
-          <ThemeProvider>
-            <ThemedStatusBar />
-            <FavoritesProvider>
-              <QuizHistoryProvider>
-                <NavigationContainer>
-                  <Stack.Navigator initialRouteName="Home" screenOptions={{ headerShown: false }}>
-                    <Stack.Screen
-                      name="Home"
-                      component={HomeScreen}
-                      options={{ title: "World Explorer" }}
-                    />
-                    <Stack.Screen
-                      name="Explore"
-                      component={ExploreScreen}
-                      options={{ title: t("explore") }}
-                    />
-                    <Stack.Screen name="Map" component={MapScreen} options={{ title: t("map") }} />
-                    <Stack.Screen
-                      name="Quiz"
-                      component={QuizScreen}
-                      options={{ title: t("quiz") }}
-                    />
-                    <Stack.Screen
-                      name="QuizResults"
-                      component={QuizResultsScreen}
-                      options={{ title: t("yourScore") }}
-                    />
-                    <Stack.Screen
-                      name="Settings"
-                      component={SettingsScreen}
-                      options={{ title: t("settings") }}
-                    />
-                    <Stack.Screen
-                      name="CountryDetails"
-                      component={CountryDetailsScreen}
-                      options={{ title: t("countryDetails") }}
-                    />
-                    <Stack.Screen
-                      name="Comparison"
-                      component={ComparisonScreen}
-                      options={{ title: t("compareCountries") }}
-                    />
-                    <Stack.Screen
-                      name="Favorites"
-                      component={FavoritesScreen}
-                      options={{ title: t("favorites") }}
-                    />
-                    <Stack.Screen
-                      name="QuizStats"
-                      component={QuizStatsScreenWrapper}
-                      options={{ title: t("quizStatistics") }}
-                    />
-                  </Stack.Navigator>
-                  <Toast />
-                </NavigationContainer>
-              </QuizHistoryProvider>
-            </FavoritesProvider>
-          </ThemeProvider>
+          <AdsConsentProvider>
+            <ThemeProvider>
+              <ThemedStatusBar />
+              <FavoritesProvider>
+                <QuizHistoryProvider>
+                  <NavigationContainer>
+                    <Stack.Navigator initialRouteName="Home" screenOptions={{ headerShown: false }}>
+                      <Stack.Screen
+                        name="Home"
+                        component={HomeScreen}
+                        options={{ title: "World Explorer" }}
+                      />
+                      <Stack.Screen
+                        name="Explore"
+                        component={ExploreScreen}
+                        options={{ title: t("explore") }}
+                      />
+                      <Stack.Screen
+                        name="Map"
+                        component={MapScreen}
+                        options={{ title: t("map") }}
+                      />
+                      <Stack.Screen
+                        name="Quiz"
+                        component={QuizScreen}
+                        options={{ title: t("quiz") }}
+                      />
+                      <Stack.Screen
+                        name="QuizResults"
+                        component={QuizResultsScreen}
+                        options={{ title: t("yourScore") }}
+                      />
+                      <Stack.Screen
+                        name="Settings"
+                        component={SettingsScreen}
+                        options={{ title: t("settings") }}
+                      />
+                      <Stack.Screen
+                        name="CountryDetails"
+                        component={CountryDetailsScreen}
+                        options={{ title: t("countryDetails") }}
+                      />
+                      <Stack.Screen
+                        name="Comparison"
+                        component={ComparisonScreen}
+                        options={{ title: t("compareCountries") }}
+                      />
+                      <Stack.Screen
+                        name="Favorites"
+                        component={FavoritesScreen}
+                        options={{ title: t("favorites") }}
+                      />
+                      <Stack.Screen
+                        name="QuizStats"
+                        component={QuizStatsScreenWrapper}
+                        options={{ title: t("quizStatistics") }}
+                      />
+                    </Stack.Navigator>
+                    <Toast />
+                  </NavigationContainer>
+                </QuizHistoryProvider>
+              </FavoritesProvider>
+            </ThemeProvider>
+          </AdsConsentProvider>
         </PremiumProvider>
       </ErrorBoundary>
     </SafeAreaProvider>

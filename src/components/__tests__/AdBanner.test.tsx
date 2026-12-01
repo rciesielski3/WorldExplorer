@@ -5,6 +5,11 @@ import { commonTokens } from "../../../theme/tokens";
 
 const mockMount = jest.fn();
 const mockUsePremium = jest.fn();
+const mockUseAdsConsent = jest.fn();
+
+jest.mock("../../../context/AdsConsentContext", () => ({
+  useAdsConsent: () => mockUseAdsConsent(),
+}));
 
 jest.mock("../../../context/PremiumContext", () => ({
   usePremium: () => mockUsePremium(),
@@ -39,6 +44,16 @@ describe("AdBanner", () => {
   beforeEach(() => {
     mockMount.mockClear();
     mockUsePremium.mockReturnValue({ isPremium: false, isLoading: false });
+    mockUseAdsConsent.mockReturnValue({ canRequestAds: true });
+  });
+
+  it("renders nothing and does not request ads until canRequestAds", () => {
+    setWidth(400);
+    mockUseAdsConsent.mockReturnValue({ canRequestAds: false });
+    const { toJSON, queryByTestId } = render(<AdBanner />);
+    expect(queryByTestId("banner-ad")).toBeNull();
+    expect(toJSON()).toBeNull();
+    expect(mockMount).not.toHaveBeenCalled();
   });
 
   it("requests the ad once on mount", () => {
