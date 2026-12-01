@@ -106,6 +106,24 @@ Custom GitHub Actions used by workflows:
 
 ---
 
+## Action pinning and Dependabot
+
+Every external `uses:` is pinned to a full commit SHA with the tag in a trailing comment, e.g. `uses: actions/checkout@<40-char sha> # v4`. A tag can be moved or hijacked; a SHA cannot. Local composite actions (`./.github/actions/...`) are not pinned.
+
+**Updating a pin by hand** (normally Dependabot does it):
+
+1. Resolve the tag: `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`. If `object.type` is `tag` (annotated), follow `gh api repos/<owner>/<repo>/git/tags/<sha>` until `object.type` is `commit`.
+2. Verify it exists: `gh api repos/<owner>/<repo>/commits/<sha> --jq .sha`.
+3. Replace the SHA and the trailing comment together, in every workflow and composite action that uses it.
+
+**Dependabot** (`.github/dependabot.yml`) runs weekly on Monday:
+
+- `github-actions`: one grouped PR for all actions in the workflows and the composite actions; it rewrites the SHA and the `# vX` comment.
+- `npm`: minor and patch updates in one grouped PR; majors come as separate PRs, except `react`, `react-dom`, `react-test-renderer`, `react-native`, `react-native-*`, `expo` and `expo-*`, whose major bumps are ignored (upgrade the stack deliberately).
+- Titles use the prefix `chore(deps)` so the `pr-title` commitlint check passes. A package with a very long name can exceed the 100 character header limit and fail `pr-title`; shorten the title manually.
+
+---
+
 ## Troubleshooting
 
 ### Build fails with "Certificate not found"
