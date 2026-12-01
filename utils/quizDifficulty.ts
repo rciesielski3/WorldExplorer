@@ -1,9 +1,9 @@
-import { Country } from './countries';
+import { Country } from "./countries";
 
-export type Difficulty = 'easy' | 'medium' | 'hard';
+export type Difficulty = "easy" | "medium" | "hard";
 
 export interface Question {
-  type: 'capital' | 'country' | 'flag';
+  type: "capital" | "country" | "flag";
   question: string;
   options: string[];
   answer: string;
@@ -27,11 +27,11 @@ function shuffleArray<T>(array: T[]): T[] {
  */
 function getOptionCount(difficulty: Difficulty): number {
   switch (difficulty) {
-    case 'easy':
+    case "easy":
       return 5;
-    case 'medium':
+    case "medium":
       return 4;
-    case 'hard':
+    case "hard":
       return 3;
     default:
       return 4;
@@ -41,24 +41,19 @@ function getOptionCount(difficulty: Difficulty): number {
 /**
  * Filter countries based on difficulty level
  */
-function filterCountriesByDifficulty(
-  countries: Country[],
-  difficulty: Difficulty
-): Country[] {
+function filterCountriesByDifficulty(countries: Country[], difficulty: Difficulty): Country[] {
   switch (difficulty) {
-    case 'easy':
+    case "easy":
       // Easy: All countries
       return countries;
 
-    case 'medium':
+    case "medium":
       // Medium: Exclude countries with population <= 1,000,000
       return countries.filter((country) => country.population > 1000000);
 
-    case 'hard':
+    case "hard":
       // Hard: Exclude top 20 most populous countries
-      const sortedByPopulation = [...countries].sort(
-        (a, b) => b.population - a.population
-      );
+      const sortedByPopulation = [...countries].sort((a, b) => b.population - a.population);
       const topPopulous = new Set(sortedByPopulation.slice(0, 20).map((c) => c.code));
       return countries.filter((country) => !topPopulous.has(country.code));
 
@@ -73,7 +68,7 @@ function filterCountriesByDifficulty(
 function generateQuestion(
   country: Country,
   allCapitals: string[],
-  difficulty: Difficulty
+  difficulty: Difficulty,
 ): Question {
   const countryName = country.translations?.en?.name || country.code;
   const correctAnswer = country.capital;
@@ -88,7 +83,7 @@ function generateQuestion(
   const options = shuffleArray([correctAnswer, ...wrongOptions]);
 
   return {
-    type: 'capital',
+    type: "capital",
     question: `What is the capital of ${countryName}?`,
     options,
     answer: correctAnswer,
@@ -106,7 +101,7 @@ function generateQuestion(
 export function generateQuestionsByDifficulty(
   countries: Country[],
   difficulty: Difficulty,
-  count: number
+  count: number,
 ): Question[] {
   if (count <= 0) {
     return [];
@@ -115,15 +110,10 @@ export function generateQuestionsByDifficulty(
   // Territories without a capital (e.g. Antarctica, Bouvet Island) have an
   // empty capital string. They can't be asked about and an empty string must
   // never show up as an answer option, so drop them before anything else.
-  const countriesWithCapital = countries.filter(
-    (country) => !!country.capital?.trim()
-  );
+  const countriesWithCapital = countries.filter((country) => !!country.capital?.trim());
 
   // Filter countries based on difficulty
-  const filteredCountries = filterCountriesByDifficulty(
-    countriesWithCapital,
-    difficulty
-  );
+  const filteredCountries = filterCountriesByDifficulty(countriesWithCapital, difficulty);
 
   // If we don't have enough countries, return what we can
   const questionsToGenerate = Math.min(count, filteredCountries.length);
@@ -136,7 +126,5 @@ export function generateQuestionsByDifficulty(
   const allCapitals = filteredCountries.map((c) => c.capital);
 
   // Generate questions
-  return selectedCountries.map((country) =>
-    generateQuestion(country, allCapitals, difficulty)
-  );
+  return selectedCountries.map((country) => generateQuestion(country, allCapitals, difficulty));
 }
