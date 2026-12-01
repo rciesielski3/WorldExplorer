@@ -1,13 +1,26 @@
 import { spawnSync } from "child_process";
 import path from "path";
-import { CODE, V, cleanupTempDirs, commitAll, files, git, makeRepo, write } from "./helpers";
+import {
+  CODE,
+  cleanEnv,
+  V,
+  cleanupTempDirs,
+  commitAll,
+  files,
+  git,
+  makeRepo,
+  write,
+} from "./helpers";
 
 const checkScript = path.resolve(__dirname, "../../scripts/version/check.js");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { readVersions } = require("../../scripts/version/read.js");
 
 const run = (dir: string, ...args: string[]) => {
-  const r = spawnSync("node", [checkScript, "--root", dir, ...args], { encoding: "utf8" });
+  const r = spawnSync("node", [checkScript, "--root", dir, ...args], {
+    encoding: "utf8",
+    env: cleanEnv(),
+  });
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 };
 

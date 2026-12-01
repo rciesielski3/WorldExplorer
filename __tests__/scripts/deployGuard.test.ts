@@ -1,7 +1,8 @@
-import { execFileSync, spawnSync } from "child_process";
+import { spawnSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { cleanEnv, git } from "./helpers";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { evaluate } = require("../../scripts/version/deploy-guard.js");
@@ -26,12 +27,6 @@ const files = (code = 155, appConfigCode = code) => ({
 });
 
 const tmpDirs: string[] = [];
-const git = (dir: string, ...args: string[]) =>
-  execFileSync(
-    "git",
-    ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args],
-    { cwd: dir, stdio: "pipe" },
-  );
 
 const makeRepo = (code: number, tags: string[], appConfigCode = code): string => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deployguard-"));
@@ -49,7 +44,7 @@ const makeRepo = (code: number, tags: string[], appConfigCode = code): string =>
 };
 
 const runGuard = (dir: string, dryRun: string | undefined, ref: string) => {
-  const env: NodeJS.ProcessEnv = { ...process.env, REF: ref };
+  const env: NodeJS.ProcessEnv = { ...cleanEnv(), REF: ref };
   delete env.DRY_RUN;
   if (dryRun !== undefined) env.DRY_RUN = dryRun;
   const r = spawnSync("node", [guardScript, "--root", dir], { encoding: "utf8", env });
