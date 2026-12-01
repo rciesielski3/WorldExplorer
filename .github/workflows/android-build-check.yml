@@ -1,0 +1,65 @@
+name: Android Build Check
+
+# Builds the release bundle without any secret to catch Gradle/native/R8 breakage
+# before merge. The artifact is signed with a throwaway keystore and never published.
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'app.config.js'
+      - '.github/actions/setup-android/**'
+      - '.github/actions/build-aab/**'
+      - '.github/workflows/android-build-check.yml'
+
+concurrency:
+  group: android-build-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Android
+        uses: ./.github/actions/setup-android
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      # android/app/debug.keystore is gitignored and the release signingConfig falls back
+      # to it when no upload key is injected, so generate a throwaway one.
+      - name: Create throwaway debug keystore
+        run: |
+          keytool -genkeypair -v -keystore android/app/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build release bundle (unsigned-equivalent, no secrets)
+        working-directory: ./android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon -x lint
+
+      - name: Verify bundle output
+        run: |
+          AAB_FILE="android/app/build/outputs/bundle/release/app-release.aab"
+          test -f "$AAB_FILE"
+          ls -lh "$AAB_FILE"

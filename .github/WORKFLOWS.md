@@ -72,6 +72,18 @@ Automated checks on pull requests.
 
 ---
 
+#### **Android Build Check** (`android-build-check.yml`)
+
+Compiles the Android release bundle on pull requests to catch Gradle, native and R8 breakage before merge. Uses no secrets and never publishes.
+
+**Trigger:** `pull_request`, only when a PR touches `android/**`, `package.json`, `package-lock.json`, `app.config.js`, `.github/actions/setup-android/**`, `.github/actions/build-aab/**` or the workflow file itself. Docs-only or JS/TS-only PRs skip it.
+**Job name (stable): `android-build`**
+**Steps:** `npm ci`, `setup-android`, Gradle setup, throwaway `android/app/debug.keystore` (gitignored; the release signingConfig falls back to it), `./gradlew bundleRelease -x lint`. It does not use `build-aab` because that action requires the production keystore and Maps secrets; the bundle is signed with the throwaway key and is not uploaded. Concurrency: one run per PR, newer pushes cancel older ones. Timeout: 40 minutes.
+
+**Branch protection caveat:** a path-filtered workflow that is skipped never reports a status, so a required check named `android-build` stays "Expected, waiting" forever on PRs that do not touch those paths and blocks merging. Recommended: do NOT make it required (the owner decides); use it as an advisory check and look at it on PRs that touch Android or dependencies.
+
+---
+
 #### **Update Countries** (`update-countries.yml`)
 
 Scheduled monthly country dataset updates.
