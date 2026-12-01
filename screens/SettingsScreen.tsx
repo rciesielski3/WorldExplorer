@@ -1,5 +1,13 @@
 import React from "react";
-import { View, ScrollView, Text, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
+import {
+  View,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+  AccessibilityInfo,
+} from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -87,6 +95,19 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
   const isPremiumBusy = isPremiumLoading || isPurchasing || isRestoring;
   const canBuyPremium = isPremiumConfigured && Boolean(premiumPackage) && !isPremiumBusy;
   const canRestorePremium = isPremiumConfigured && !isPremiumBusy;
+
+  const handleRestorePurchases = async () => {
+    const result = await restorePurchases();
+    const messageKey =
+      result === "restored"
+        ? "restorePurchasesSuccess"
+        : result === "nothing"
+          ? "restorePurchasesNothing"
+          : "restorePurchasesFailed";
+    const message = t(messageKey);
+    AccessibilityInfo.announceForAccessibility(message);
+    Alert.alert(t("restorePurchases"), message);
+  };
 
   const handleLanguageChange = (value: string) => {
     setLanguage(value);
@@ -714,7 +735,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
 
                   <TouchableOpacity
                     disabled={!canRestorePremium}
-                    onPress={restorePurchases}
+                    onPress={handleRestorePurchases}
                     accessibilityRole="button"
                     accessibilityLabel={isRestoring ? t("loading") : t("restorePurchases")}
                     accessibilityState={{ disabled: !canRestorePremium }}

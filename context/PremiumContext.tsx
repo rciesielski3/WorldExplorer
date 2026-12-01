@@ -7,6 +7,7 @@ import Purchases, {
   PurchasesOfferings,
   PurchasesError,
 } from "react-native-purchases";
+import i18n from "../i18n";
 import { logger } from "../utils/logger";
 
 const PREMIUM_ENABLED = process.env.EXPO_PUBLIC_PREMIUM_ENABLED === "true";
@@ -27,6 +28,8 @@ const REVENUECAT_API_KEYS: Record<string, string | undefined> = {
   ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
 };
 
+export type RestoreResult = "restored" | "nothing" | "failed";
+
 interface PremiumContextType {
   isPremium: boolean;
   isConfigured: boolean;
@@ -39,7 +42,7 @@ interface PremiumContextType {
   purchasePremium: () => Promise<boolean>;
   refreshCustomerInfo: () => Promise<void>;
   refreshOfferings?: () => Promise<void>;
-  restorePurchases: () => Promise<boolean>;
+  restorePurchases: () => Promise<RestoreResult>;
 }
 
 const PremiumContext = React.createContext<PremiumContextType>({
@@ -53,7 +56,7 @@ const PremiumContext = React.createContext<PremiumContextType>({
   premiumPackage: null,
   purchasePremium: async () => false,
   refreshCustomerInfo: async () => {},
-  restorePurchases: async () => false,
+  restorePurchases: async () => "failed",
 });
 
 const hasPremiumEntitlement = (customerInfo: CustomerInfo): boolean =>
@@ -122,7 +125,7 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
       applyCustomerInfo(customerInfo);
       setError(null);
     } catch (refreshError: unknown) {
-      setError(getErrorMessage(refreshError, "RevenueCat customer info refresh failed."));
+      setError(getErrorMessage(refreshError, i18n.t("premiumRefreshFailed")));
     }
   }, [applyCustomerInfo, isConfigured]);
 
@@ -137,7 +140,7 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
       setError(null);
     } catch (offeringsError: unknown) {
       setPremiumPackage(null);
-      setError(getErrorMessage(offeringsError, "RevenueCat offerings load failed."));
+      setError(getErrorMessage(offeringsError, i18n.t("premiumOfferingsFailed")));
     }
   }, [isConfigured]);
 
@@ -145,12 +148,12 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
     setError(null);
 
     if (!isConfigured) {
-      setError("RevenueCat is not configured.");
+      setError(i18n.t("premiumNotConfigured"));
       return false;
     }
 
     if (!premiumPackage) {
-      setError("Premium product is not available.");
+      setError(i18n.t("premiumUnavailable"));
       return false;
     }
 
@@ -163,7 +166,7 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
       return hasPremiumEntitlement(customerInfo);
     } catch (purchaseError: unknown) {
       if (!isUserCancelledError(purchaseError)) {
-        setError(getErrorMessage(purchaseError, "Premium purchase failed."));
+        setError(getErrorMessage(purchaseError, i18n.t("premiumPurchaseFailed")));
       }
 
       return false;
@@ -172,12 +175,12 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
     }
   }, [applyCustomerInfo, isConfigured, premiumPackage]);
 
-  const restorePurchases = React.useCallback(async () => {
+  const restorePurchases = React.useCallback(async (): Promise<RestoreResult> => {
     setError(null);
 
     if (!isConfigured) {
-      setError("RevenueCat is not configured.");
-      return false;
+      setError(i18n.t("premiumNotConfigured"));
+      return "failed";
     }
 
     setIsRestoring(true);
@@ -186,10 +189,10 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
       const customerInfo = await Purchases.restorePurchases();
       applyCustomerInfo(customerInfo);
       setError(null);
-      return hasPremiumEntitlement(customerInfo);
+      return hasPremiumEntitlement(customerInfo) ? "restored" : "nothing";
     } catch (restoreError: unknown) {
-      setError(getErrorMessage(restoreError, "Premium restore failed."));
-      return false;
+      setError(getErrorMessage(restoreError, i18n.t("premiumRestoreFailed")));
+      return "failed";
     } finally {
       setIsRestoring(false);
     }
@@ -207,7 +210,7 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
 
     if (!apiKey) {
       setIsLoading(false);
-      setError("RevenueCat API key is missing.");
+      setError(i18n.t("premiumKeyMissing"));
       return undefined;
     }
 
@@ -229,7 +232,7 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
       } catch (offeringsError: unknown) {
         if (isMounted) {
           setPremiumPackage(null);
-          setError(getErrorMessage(offeringsError, "RevenueCat offerings load failed."));
+          setError(getErrorMessage(offeringsError, i18n.t("premiumOfferingsFailed")));
         }
       }
     };
