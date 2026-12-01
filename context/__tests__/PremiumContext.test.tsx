@@ -1,6 +1,7 @@
 import React from "react";
 import { Text } from "react-native";
 import { act, render } from "@testing-library/react-native";
+import en from "../../locales/en.json";
 import type { CustomerInfo, PurchasesOfferings } from "react-native-purchases";
 
 jest.mock("react-native-purchases", () => ({
@@ -74,7 +75,7 @@ const renderProvider = (premium: PremiumModule) => {
   const utils = render(
     <premium.PremiumProvider>
       <Probe />
-    </premium.PremiumProvider>
+    </premium.PremiumProvider>,
   );
   return {
     ...utils,
@@ -206,9 +207,7 @@ describe("PremiumContext loading", () => {
     const view = renderProvider(premium);
     const listener = purchases.addCustomerInfoUpdateListener.mock.calls[0][0];
     view.unmount();
-    expect(purchases.removeCustomerInfoUpdateListener).toHaveBeenCalledWith(
-      listener
-    );
+    expect(purchases.removeCustomerInfoUpdateListener).toHaveBeenCalledWith(listener);
 
     await act(async () => {
       jest.advanceTimersByTime(premium.CUSTOMER_INFO_TIMEOUT_MS * 2);
@@ -305,12 +304,12 @@ describe("PremiumContext loading", () => {
     });
     expect(view.latest.current?.isConfigured).toBe(true);
 
-    let restored = false;
+    let restored: string | undefined;
     await act(async () => {
-      restored = (await view.latest.current?.restorePurchases()) ?? false;
+      restored = await view.latest.current?.restorePurchases();
     });
 
-    expect(restored).toBe(true);
+    expect(restored).toBe("restored");
     expect(purchases.restorePurchases).toHaveBeenCalledTimes(1);
     expect(view.latest.current?.error).toBeNull();
     expect(view.state()).toBe("premium|ready");
@@ -335,5 +334,118 @@ describe("PremiumContext loading", () => {
 
     expect(view.state()).toBe("premium|ready");
     expect(view.latest.current?.error).toBe("offerings down");
+  });
+});
+
+describe("PremiumContext restore and purchase outcomes", () => {
+  let errorSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    process.env.EXPO_PUBLIC_PREMIUM_ENABLED = "true";
+    process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY = "android-key";
+    process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY = "ios-key";
+  });
+
+  afterEach(() => {
+    errorSpy.mockRestore();
+  });
+
+  const setup = async () => {
+    const { premium, purchases } = loadModules({});
+    purchases.getCustomerInfo.mockResolvedValue(freeInfo);
+    purchases.getOfferings.mockResolvedValue({
+      current: {
+        availablePackages: [{ product: { identifier: "worldexplorer_premium_lifetime" } }],
+        lifetime: null,
+      },
+    });
+    const view = renderProvider(premium);
+    await flush();
+    await flush();
+    return { purchases, view };
+  };
+
+  it("returns restored when the restore grants the entitlement", async () => {
+    const { purchases, view } = await setup();
+    purchases.restorePurchases.mockResolvedValue(premiumInfo);
+
+    let result: string | undefined;
+    await act(async () => {
+      result = await view.latest.current?.restorePurchases();
+    });
+
+    expect(result).toBe("restored");
+    expect(view.state()).toBe("premium|ready");
+    expect(view.latest.current?.error).toBeNull();
+  });
+
+  it("returns nothing, without an error, when restore finds no entitlement", async () => {
+    const { purchases, view } = await setup();
+    purchases.restorePurchases.mockResolvedValue(freeInfo);
+
+    let result: string | undefined;
+    await act(async () => {
+      result = await view.latest.current?.restorePurchases();
+    });
+
+    expect(result).toBe("nothing");
+    expect(view.state()).toBe("free|ready");
+    expect(view.latest.current?.error).toBeNull();
+  });
+
+  it("returns failed and sets the error when restore rejects", async () => {
+    const { purchases, view } = await setup();
+    purchases.restorePurchases.mockRejectedValue(new Error("store unavailable"));
+
+    let result: string | undefined;
+    await act(async () => {
+      result = await view.latest.current?.restorePurchases();
+    });
+
+    expect(result).toBe("failed");
+    expect(view.latest.current?.error).toBe("store unavailable");
+    expect(view.latest.current?.isRestoring).toBe(false);
+  });
+
+  it("uses a localized fallback error when the restore failure has no message", async () => {
+    const { purchases, view } = await setup();
+    purchases.restorePurchases.mockRejectedValue({});
+
+    await act(async () => {
+      await view.latest.current?.restorePurchases();
+    });
+
+    expect(view.latest.current?.error).toBe(en.premiumRestoreFailed);
+  });
+
+  it("does not set an error when the purchase is cancelled by the user", async () => {
+    const { purchases, view } = await setup();
+    purchases.purchasePackage.mockRejectedValue({
+      userCancelled: true,
+      message: "Purchase was cancelled.",
+    });
+
+    let result: boolean | undefined;
+    await act(async () => {
+      result = await view.latest.current?.purchasePremium();
+    });
+
+    expect(result).toBe(false);
+    expect(view.latest.current?.error).toBeNull();
+    expect(view.latest.current?.isPurchasing).toBe(false);
+  });
+
+  it("sets the error when the purchase fails for another reason", async () => {
+    const { purchases, view } = await setup();
+    purchases.purchasePackage.mockRejectedValue({ message: "billing unavailable" });
+
+    let result: boolean | undefined;
+    await act(async () => {
+      result = await view.latest.current?.purchasePremium();
+    });
+
+    expect(result).toBe(false);
+    expect(view.latest.current?.error).toBe("billing unavailable");
   });
 });
