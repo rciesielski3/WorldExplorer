@@ -1,9 +1,9 @@
-import React from 'react';
-import { render, fireEvent, act } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { SettingsScreen } from '../SettingsScreen';
-import { ThemeProvider } from '../../context/ThemeContext';
+import React from "react";
+import { render, fireEvent, act } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { SettingsScreen } from "../SettingsScreen";
+import { ThemeProvider } from "../../context/ThemeContext";
 
 // react-native-safe-area-context reads device metrics from a native module
 // that isn't available under Jest, so `initialWindowMetrics` resolves to
@@ -17,14 +17,14 @@ const TEST_SAFE_AREA_METRICS = {
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside SettingsScreen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
-import i18n from '../../i18n';
+import i18n from "../../i18n";
 
 // SettingsScreen renders a native <Picker> for language selection. The real
 // @react-native-picker/picker ships a native module that isn't available
 // under Jest, so swap it for a inert stand-in.
-jest.mock('@react-native-picker/picker', () => {
-  const ReactActual = require('react');
-  const PickerMock = ({ children }: any) => ReactActual.createElement('Picker', null, children);
+jest.mock("@react-native-picker/picker", () => {
+  const ReactActual = require("react");
+  const PickerMock = ({ children }: any) => ReactActual.createElement("Picker", null, children);
   PickerMock.Item = () => null;
   return { Picker: PickerMock };
 });
@@ -33,7 +33,7 @@ jest.mock('@react-native-picker/picker', () => {
 // module unavailable under Jest. SettingsScreen only reads `isEnabled` to
 // decide whether to render the Premium card, so a disabled default is enough
 // to exercise the toggle logic under test here.
-jest.mock('../../context/PremiumContext', () => ({
+jest.mock("../../context/PremiumContext", () => ({
   usePremium: () => ({
     error: null,
     isConfigured: false,
@@ -54,11 +54,9 @@ jest.mock('../../context/PremiumContext', () => ({
 // the same rationale). SettingsScreen only calls loadNotificationSettings
 // and updateNotificationSettings, so a lightweight mock keeps this test
 // file from ever touching the real expo-notifications import chain.
-const mockLoadNotificationSettings = jest
-  .fn()
-  .mockResolvedValue({ enabled: false, time: '09:00' });
+const mockLoadNotificationSettings = jest.fn().mockResolvedValue({ enabled: false, time: "09:00" });
 const mockUpdateNotificationSettings = jest.fn().mockResolvedValue(undefined);
-jest.mock('../../src/components/NotificationService', () => ({
+jest.mock("../../src/components/NotificationService", () => ({
   loadNotificationSettings: (...args: unknown[]) => mockLoadNotificationSettings(...args),
   updateNotificationSettings: (...args: unknown[]) => mockUpdateNotificationSettings(...args),
 }));
@@ -67,11 +65,11 @@ jest.mock('../../src/components/NotificationService', () => ({
 // SettingsScreen only needs the resolved country name to build the
 // notification message, so a fixed resolved value keeps notification tests
 // deterministic without depending on the full countries dataset.
-jest.mock('../../utils/dailyChallenge', () => ({
+jest.mock("../../utils/dailyChallenge", () => ({
   getTodayChallenge: jest.fn().mockResolvedValue({
-    countryCode: 'JP',
-    dateKey: '2026-07-14',
-    countryName: 'Japan',
+    countryCode: "JP",
+    dateKey: "2026-07-14",
+    countryName: "Japan",
   }),
 }));
 
@@ -80,20 +78,20 @@ const mockUseAdsConsent = jest.fn(() => ({
   privacyOptionsRequired: false,
   showPrivacyOptions: jest.fn(),
 }));
-jest.mock('../../context/AdsConsentContext', () => ({
+jest.mock("../../context/AdsConsentContext", () => ({
   useAdsConsent: () => mockUseAdsConsent(),
 }));
 
-const renderSettingsScreen =() =>
+const renderSettingsScreen = () =>
   render(
     <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
       <ThemeProvider>
         <SettingsScreen navigation={{ navigate: jest.fn() } as any} />
       </ThemeProvider>
-    </SafeAreaProvider>
+    </SafeAreaProvider>,
   );
 
-describe('SettingsScreen - Toggle Icons', () => {
+describe("SettingsScreen - Toggle Icons", () => {
   beforeEach(async () => {
     // ThemeProvider persists the dark-mode preference to AsyncStorage on
     // toggle; the mock store in jest.setup.js is shared module state that
@@ -101,126 +99,126 @@ describe('SettingsScreen - Toggle Icons', () => {
     await AsyncStorage.clear();
   });
 
-  describe('Sound Effects Toggle', () => {
-    it('displays an icon (not a question mark) while OFF', async () => {
+  describe("Sound Effects Toggle", () => {
+    it("displays an icon (not a question mark) while OFF", async () => {
       const { getByTestId } = renderSettingsScreen();
       await act(async () => {});
 
-      const icon = getByTestId('toggle-sound-effects-icon');
+      const icon = getByTestId("toggle-sound-effects-icon");
       expect(icon.props.name).toBeTruthy();
-      expect(icon.props.name).not.toBe('?');
+      expect(icon.props.name).not.toBe("?");
     });
 
-    it('displays an icon (not a question mark) while ON', async () => {
+    it("displays an icon (not a question mark) while ON", async () => {
       const { getByTestId } = renderSettingsScreen();
       await act(async () => {});
 
-      fireEvent.press(getByTestId('toggle-sound-effects'));
+      fireEvent.press(getByTestId("toggle-sound-effects"));
 
-      const icon = getByTestId('toggle-sound-effects-icon');
+      const icon = getByTestId("toggle-sound-effects-icon");
       expect(icon.props.name).toBeTruthy();
-      expect(icon.props.name).not.toBe('?');
+      expect(icon.props.name).not.toBe("?");
     });
 
-    it('swaps between volume-off and volume-high as the toggle is switched', async () => {
+    it("swaps between volume-off and volume-high as the toggle is switched", async () => {
       const { getByTestId } = renderSettingsScreen();
       await act(async () => {});
 
       // Sound starts enabled (ON) in SettingsScreen's default state.
-      expect(getByTestId('toggle-sound-effects-icon').props.name).toBe('volume-high');
+      expect(getByTestId("toggle-sound-effects-icon").props.name).toBe("volume-high");
 
-      fireEvent.press(getByTestId('toggle-sound-effects'));
+      fireEvent.press(getByTestId("toggle-sound-effects"));
 
-      expect(getByTestId('toggle-sound-effects-icon').props.name).toBe('volume-off');
+      expect(getByTestId("toggle-sound-effects-icon").props.name).toBe("volume-off");
     });
   });
 
-  describe('Haptics Toggle', () => {
-    it('displays an icon (not a question mark) while OFF', async () => {
+  describe("Haptics Toggle", () => {
+    it("displays an icon (not a question mark) while OFF", async () => {
       const { getByTestId } = renderSettingsScreen();
       await act(async () => {});
 
-      fireEvent.press(getByTestId('toggle-haptics')); // start ON -> turn OFF
+      fireEvent.press(getByTestId("toggle-haptics")); // start ON -> turn OFF
 
-      const icon = getByTestId('toggle-haptics-icon');
+      const icon = getByTestId("toggle-haptics-icon");
       expect(icon.props.name).toBeTruthy();
-      expect(icon.props.name).not.toBe('?');
+      expect(icon.props.name).not.toBe("?");
     });
 
-    it('displays an icon (not a question mark) while ON', async () => {
+    it("displays an icon (not a question mark) while ON", async () => {
       const { getByTestId } = renderSettingsScreen();
       await act(async () => {});
 
-      const icon = getByTestId('toggle-haptics-icon');
+      const icon = getByTestId("toggle-haptics-icon");
       expect(icon.props.name).toBeTruthy();
-      expect(icon.props.name).not.toBe('?');
+      expect(icon.props.name).not.toBe("?");
     });
 
-    it('swaps between vibrate-off and vibrate as the toggle is switched', async () => {
+    it("swaps between vibrate-off and vibrate as the toggle is switched", async () => {
       const { getByTestId } = renderSettingsScreen();
       await act(async () => {});
 
       // Haptics starts enabled (ON) in SettingsScreen's default state.
-      expect(getByTestId('toggle-haptics-icon').props.name).toBe('vibrate');
+      expect(getByTestId("toggle-haptics-icon").props.name).toBe("vibrate");
 
-      fireEvent.press(getByTestId('toggle-haptics'));
+      fireEvent.press(getByTestId("toggle-haptics"));
 
-      expect(getByTestId('toggle-haptics-icon').props.name).toBe('vibrate-off');
+      expect(getByTestId("toggle-haptics-icon").props.name).toBe("vibrate-off");
     });
   });
 
-  describe('Dark Mode Toggle', () => {
-    it('displays an icon (not a question mark) while OFF', async () => {
+  describe("Dark Mode Toggle", () => {
+    it("displays an icon (not a question mark) while OFF", async () => {
       const { getByTestId } = renderSettingsScreen();
       await act(async () => {});
 
-      const icon = getByTestId('toggle-dark-mode-icon');
+      const icon = getByTestId("toggle-dark-mode-icon");
       expect(icon.props.name).toBeTruthy();
-      expect(icon.props.name).not.toBe('?');
+      expect(icon.props.name).not.toBe("?");
     });
 
-    it('displays an icon (not a question mark) while ON', async () => {
+    it("displays an icon (not a question mark) while ON", async () => {
       const { getByTestId } = renderSettingsScreen();
       await act(async () => {});
 
-      fireEvent.press(getByTestId('toggle-dark-mode'));
+      fireEvent.press(getByTestId("toggle-dark-mode"));
 
-      const icon = getByTestId('toggle-dark-mode-icon');
+      const icon = getByTestId("toggle-dark-mode-icon");
       expect(icon.props.name).toBeTruthy();
-      expect(icon.props.name).not.toBe('?');
+      expect(icon.props.name).not.toBe("?");
     });
 
-    it('swaps between white-balance-sunny and moon as the toggle is switched', async () => {
+    it("swaps between white-balance-sunny and moon as the toggle is switched", async () => {
       const { getByTestId } = renderSettingsScreen();
       await act(async () => {});
 
-      expect(getByTestId('toggle-dark-mode-icon').props.name).toBe('white-balance-sunny');
+      expect(getByTestId("toggle-dark-mode-icon").props.name).toBe("white-balance-sunny");
 
       // handleThemeToggle awaits a haptic trigger before flipping the theme,
       // so the state update lands in a microtask after the press event.
       await act(async () => {
-        fireEvent.press(getByTestId('toggle-dark-mode'));
+        fireEvent.press(getByTestId("toggle-dark-mode"));
       });
 
-      expect(getByTestId('toggle-dark-mode-icon').props.name).toBe('weather-night');
+      expect(getByTestId("toggle-dark-mode-icon").props.name).toBe("weather-night");
     });
   });
 
-  describe('No question marks anywhere on the screen', () => {
+  describe("No question marks anywhere on the screen", () => {
     it('never renders a literal "?" as icon content in either toggle state', async () => {
       const { getByTestId, queryByText } = renderSettingsScreen();
       await act(async () => {});
 
       // Flip every toggle ON, then verify no bare "?" text node exists and
       // every icon still resolves to a real icon name.
-      fireEvent.press(getByTestId('toggle-sound-effects'));
-      fireEvent.press(getByTestId('toggle-haptics'));
-      fireEvent.press(getByTestId('toggle-dark-mode'));
+      fireEvent.press(getByTestId("toggle-sound-effects"));
+      fireEvent.press(getByTestId("toggle-haptics"));
+      fireEvent.press(getByTestId("toggle-dark-mode"));
 
-      expect(queryByText('?')).toBeNull();
-      expect(getByTestId('toggle-sound-effects-icon').props.name).not.toBe('?');
-      expect(getByTestId('toggle-haptics-icon').props.name).not.toBe('?');
-      expect(getByTestId('toggle-dark-mode-icon').props.name).not.toBe('?');
+      expect(queryByText("?")).toBeNull();
+      expect(getByTestId("toggle-sound-effects-icon").props.name).not.toBe("?");
+      expect(getByTestId("toggle-haptics-icon").props.name).not.toBe("?");
+      expect(getByTestId("toggle-dark-mode-icon").props.name).not.toBe("?");
     });
   });
 });
@@ -232,18 +230,18 @@ describe('SettingsScreen - Toggle Icons', () => {
 // of a single accessibilityLabel (still readable by screen readers) plus the
 // icon that already lives inside the switch thumb, so the toggle name is no
 // longer duplicated on screen.
-describe('SettingsScreen - No redundant text next to toggles', () => {
+describe("SettingsScreen - No redundant text next to toggles", () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
   });
 
-  it('keeps the section containers for each toggle group (via testID)', async () => {
+  it("keeps the section containers for each toggle group (via testID)", async () => {
     const { getByTestId } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByTestId('section-sound-effects')).toBeTruthy();
-    expect(getByTestId('section-haptics')).toBeTruthy();
-    expect(getByTestId('section-dark-mode')).toBeTruthy();
+    expect(getByTestId("section-sound-effects")).toBeTruthy();
+    expect(getByTestId("section-haptics")).toBeTruthy();
+    expect(getByTestId("section-dark-mode")).toBeTruthy();
   });
 
   it('renders "Sound Effects" name label next to the toggle', async () => {
@@ -251,314 +249,314 @@ describe('SettingsScreen - No redundant text next to toggles', () => {
     await act(async () => {});
 
     // Sound Effects label now shows the toggle's function clearly
-    expect(getByText('Sound Effects')).toBeTruthy();
+    expect(getByText("Sound Effects")).toBeTruthy();
   });
 
   it('renders "Haptic Feedback" name label next to the toggle', async () => {
     const { getByText } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByText('Haptic Feedback')).toBeTruthy();
+    expect(getByText("Haptic Feedback")).toBeTruthy();
   });
 
-  it('renders proper styling for Dark Mode toggle', async () => {
+  it("renders proper styling for Dark Mode toggle", async () => {
     const { getByTestId } = renderSettingsScreen();
     await act(async () => {});
 
     // Dark Mode toggle should be accessible and functional
-    expect(getByTestId('toggle-dark-mode')).toBeTruthy();
+    expect(getByTestId("toggle-dark-mode")).toBeTruthy();
   });
 
-  it('renders Polish labels correctly', async () => {
+  it("renders Polish labels correctly", async () => {
     await act(async () => {
-      await i18n.changeLanguage('pl');
+      await i18n.changeLanguage("pl");
     });
 
     const { getByText } = renderSettingsScreen();
     await act(async () => {});
 
     // Polish translations should render properly
-    expect(getByText('Efekty Dźwiękowe')).toBeTruthy();
-    expect(getByText('Sprzężenie Zwrotne Haptyczne')).toBeTruthy();
+    expect(getByText("Efekty Dźwiękowe")).toBeTruthy();
+    expect(getByText("Sprzężenie Zwrotne Haptyczne")).toBeTruthy();
 
     // Restore default language so later tests in this file aren't affected.
     await act(async () => {
-      await i18n.changeLanguage('en');
+      await i18n.changeLanguage("en");
     });
   });
 
-  it('still exposes the toggle name to assistive tech via accessibilityLabel', async () => {
+  it("still exposes the toggle name to assistive tech via accessibilityLabel", async () => {
     const { getByTestId } = renderSettingsScreen();
     await act(async () => {});
 
     // getByTestId targets the Pressable rendered by ToggleSwitch; its
     // accessibilityLabel prop carries the name for screen readers even
     // though no visible <Text> duplicates it.
-    expect(getByTestId('toggle-sound-effects').props.accessibilityLabel).toBe('Sound Effects');
-    expect(getByTestId('toggle-haptics').props.accessibilityLabel).toBe('Haptic Feedback');
-    expect(getByTestId('toggle-dark-mode').props.accessibilityLabel).toBe('Dark Mode');
+    expect(getByTestId("toggle-sound-effects").props.accessibilityLabel).toBe("Sound Effects");
+    expect(getByTestId("toggle-haptics").props.accessibilityLabel).toBe("Haptic Feedback");
+    expect(getByTestId("toggle-dark-mode").props.accessibilityLabel).toBe("Dark Mode");
   });
 
-  it('shows dynamic status labels for toggles', async () => {
+  it("shows dynamic status labels for toggles", async () => {
     const { getByText } = renderSettingsScreen();
     await act(async () => {});
 
     // Sound and Haptics show their names instead of Enabled/Disabled
-    expect(getByText('Sound Effects')).toBeTruthy();
-    expect(getByText('Haptic Feedback')).toBeTruthy();
+    expect(getByText("Sound Effects")).toBeTruthy();
+    expect(getByText("Haptic Feedback")).toBeTruthy();
   });
 
-  it('keeps the Sound & Haptics card header intact', async () => {
+  it("keeps the Sound & Haptics card header intact", async () => {
     const { getByText } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByText('Sound & Haptics')).toBeTruthy();
+    expect(getByText("Sound & Haptics")).toBeTruthy();
   });
 });
 
-describe('SettingsScreen - Notifications', () => {
+describe("SettingsScreen - Notifications", () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     mockLoadNotificationSettings.mockClear();
     mockUpdateNotificationSettings.mockClear();
     // Default: reminders off, matching NotificationService's real default
     // when nothing has been persisted yet.
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: false, time: '09:00' });
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: false, time: "09:00" });
   });
 
-  it('renders the Notifications card with the reminder toggle', async () => {
+  it("renders the Notifications card with the reminder toggle", async () => {
     const { getByTestId, getByText } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByText('Notifications')).toBeTruthy();
-    expect(getByText('Daily Challenge Reminder')).toBeTruthy();
-    expect(getByTestId('notification-toggle')).toBeTruthy();
+    expect(getByText("Notifications")).toBeTruthy();
+    expect(getByText("Daily Challenge Reminder")).toBeTruthy();
+    expect(getByTestId("notification-toggle")).toBeTruthy();
   });
 
-  it('loads persisted notification settings on mount', async () => {
+  it("loads persisted notification settings on mount", async () => {
     renderSettingsScreen();
     await act(async () => {});
 
     expect(mockLoadNotificationSettings).toHaveBeenCalledTimes(1);
   });
 
-  it('does not render the reminder time picker while reminders are off', async () => {
+  it("does not render the reminder time picker while reminders are off", async () => {
     const { queryByTestId, queryByText } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(queryByTestId('reminder-time-picker')).toBeNull();
-    expect(queryByText('Remind me at')).toBeNull();
+    expect(queryByTestId("reminder-time-picker")).toBeNull();
+    expect(queryByText("Remind me at")).toBeNull();
   });
 
-  it('renders the reminder time picker once reminders are loaded as enabled', async () => {
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: '09:00' });
+  it("renders the reminder time picker once reminders are loaded as enabled", async () => {
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "09:00" });
 
     const { getByTestId, getByText } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByText('Remind me at')).toBeTruthy();
-    const picker = getByTestId('reminder-time-picker');
+    expect(getByText("Remind me at")).toBeTruthy();
+    const picker = getByTestId("reminder-time-picker");
     expect(picker).toBeTruthy();
-    expect(getByText('09:00')).toBeTruthy();
+    expect(getByText("09:00")).toBeTruthy();
   });
 
-  it('turns reminders on when the toggle is pressed and persists the change', async () => {
+  it("turns reminders on when the toggle is pressed and persists the change", async () => {
     const { getByTestId, queryByTestId } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(queryByTestId('reminder-time-picker')).toBeNull();
+    expect(queryByTestId("reminder-time-picker")).toBeNull();
 
     await act(async () => {
-      fireEvent.press(getByTestId('notification-toggle'));
+      fireEvent.press(getByTestId("notification-toggle"));
     });
 
     // Toggling on reveals the time picker immediately (optimistic local state)...
-    expect(getByTestId('reminder-time-picker')).toBeTruthy();
+    expect(getByTestId("reminder-time-picker")).toBeTruthy();
     // ...and persists via NotificationService with today's challenge country.
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, '09:00', 'Japan');
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:00", "Japan");
   });
 
-  it('turns reminders off when the toggle is pressed while enabled', async () => {
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: '09:00' });
+  it("turns reminders off when the toggle is pressed while enabled", async () => {
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "09:00" });
 
     const { getByTestId, queryByTestId } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByTestId('reminder-time-picker')).toBeTruthy();
+    expect(getByTestId("reminder-time-picker")).toBeTruthy();
 
     await act(async () => {
-      fireEvent.press(getByTestId('notification-toggle'));
+      fireEvent.press(getByTestId("notification-toggle"));
     });
 
-    expect(queryByTestId('reminder-time-picker')).toBeNull();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(false, '09:00', 'Japan');
+    expect(queryByTestId("reminder-time-picker")).toBeNull();
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(false, "09:00", "Japan");
   });
 
-  it('advances the reminder time when the time picker is pressed', async () => {
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: '09:00' });
+  it("advances the reminder time when the time picker is pressed", async () => {
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "09:00" });
 
     const { getByTestId, getByText } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByText('09:00')).toBeTruthy();
+    expect(getByText("09:00")).toBeTruthy();
 
     await act(async () => {
-      fireEvent.press(getByTestId('reminder-time-picker'));
+      fireEvent.press(getByTestId("reminder-time-picker"));
     });
 
-    expect(getByText('09:30')).toBeTruthy();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, '09:30', 'Japan');
+    expect(getByText("09:30")).toBeTruthy();
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:30", "Japan");
   });
 
-  it('wraps the reminder time back to 00:00 after 23:30', async () => {
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: '23:30' });
+  it("wraps the reminder time back to 00:00 after 23:30", async () => {
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "23:30" });
 
     const { getByTestId, getByText } = renderSettingsScreen();
     await act(async () => {});
 
     await act(async () => {
-      fireEvent.press(getByTestId('reminder-time-picker'));
+      fireEvent.press(getByTestId("reminder-time-picker"));
     });
 
-    expect(getByText('00:00')).toBeTruthy();
+    expect(getByText("00:00")).toBeTruthy();
   });
 
-  it('exposes the reminder toggle name to assistive tech via accessibilityLabel', async () => {
+  it("exposes the reminder toggle name to assistive tech via accessibilityLabel", async () => {
     const { getByTestId } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByTestId('notification-toggle').props.accessibilityLabel).toBe(
-      'Daily Challenge Reminder'
+    expect(getByTestId("notification-toggle").props.accessibilityLabel).toBe(
+      "Daily Challenge Reminder",
     );
   });
 
-  it('displays notification settings correctly when disabled', async () => {
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: false, time: '09:00' });
+  it("displays notification settings correctly when disabled", async () => {
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: false, time: "09:00" });
 
     const { getByTestId } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByTestId('notification-toggle')).toBeTruthy();
+    expect(getByTestId("notification-toggle")).toBeTruthy();
   });
 
-  it('displays notification settings correctly when enabled', async () => {
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: '09:00' });
+  it("displays notification settings correctly when enabled", async () => {
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "09:00" });
 
     const { getByTestId } = renderSettingsScreen();
     await act(async () => {});
 
     // Verify the notification toggle is present and functional
-    expect(getByTestId('notification-toggle')).toBeTruthy();
+    expect(getByTestId("notification-toggle")).toBeTruthy();
   });
 
-  it('persists notification toggle state to NotificationService', async () => {
+  it("persists notification toggle state to NotificationService", async () => {
     const { getByTestId } = renderSettingsScreen();
     await act(async () => {});
 
     await act(async () => {
-      fireEvent.press(getByTestId('notification-toggle'));
+      fireEvent.press(getByTestId("notification-toggle"));
     });
 
     expect(mockUpdateNotificationSettings).toHaveBeenCalled();
     expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(
       expect.any(Boolean),
       expect.any(String),
-      'Japan'
+      "Japan",
     );
   });
 
-  it('respects loaded notification time', async () => {
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: '14:30' });
+  it("respects loaded notification time", async () => {
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "14:30" });
 
     const { getByText } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByText('14:30')).toBeTruthy();
+    expect(getByText("14:30")).toBeTruthy();
   });
 
-  it('updates UI state immediately when toggling reminders', async () => {
+  it("updates UI state immediately when toggling reminders", async () => {
     const { getByTestId, queryByTestId } = renderSettingsScreen();
     await act(async () => {});
 
     // Time picker should not be visible initially (disabled by default)
-    expect(queryByTestId('reminder-time-picker')).toBeNull();
+    expect(queryByTestId("reminder-time-picker")).toBeNull();
 
     // Toggle on
     await act(async () => {
-      fireEvent.press(getByTestId('notification-toggle'));
+      fireEvent.press(getByTestId("notification-toggle"));
     });
 
     // Time picker should now be visible (optimistic update)
-    expect(getByTestId('reminder-time-picker')).toBeTruthy();
+    expect(getByTestId("reminder-time-picker")).toBeTruthy();
   });
 
-  it('loads and displays notification settings on mount', async () => {
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: '08:30' });
+  it("loads and displays notification settings on mount", async () => {
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "08:30" });
 
     const { getByText, getByTestId } = renderSettingsScreen();
     await act(async () => {});
 
     expect(mockLoadNotificationSettings).toHaveBeenCalledTimes(1);
-    expect(getByText('08:30')).toBeTruthy();
-    expect(getByTestId('reminder-time-picker')).toBeTruthy();
+    expect(getByText("08:30")).toBeTruthy();
+    expect(getByTestId("reminder-time-picker")).toBeTruthy();
   });
 
-  it('cycles through different reminder times', async () => {
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: '09:00' });
+  it("cycles through different reminder times", async () => {
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "09:00" });
 
     const { getByTestId, getByText } = renderSettingsScreen();
     await act(async () => {});
 
     // First press: 09:00 -> 09:30
     await act(async () => {
-      fireEvent.press(getByTestId('reminder-time-picker'));
+      fireEvent.press(getByTestId("reminder-time-picker"));
     });
-    expect(getByText('09:30')).toBeTruthy();
+    expect(getByText("09:30")).toBeTruthy();
 
     // Second press: 09:30 -> 10:00
     await act(async () => {
-      fireEvent.press(getByTestId('reminder-time-picker'));
+      fireEvent.press(getByTestId("reminder-time-picker"));
     });
-    expect(getByText('10:00')).toBeTruthy();
+    expect(getByText("10:00")).toBeTruthy();
 
     // Verify persistence after each change
     expect(mockUpdateNotificationSettings).toHaveBeenCalledTimes(2);
   });
 
-  it('includes today\'s challenge country name in notification message', async () => {
+  it("includes today's challenge country name in notification message", async () => {
     const { getByTestId } = renderSettingsScreen();
     await act(async () => {});
 
     await act(async () => {
-      fireEvent.press(getByTestId('notification-toggle'));
+      fireEvent.press(getByTestId("notification-toggle"));
     });
 
     // Should call updateNotificationSettings with Japan (mocked challenge)
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, '09:00', 'Japan');
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:00", "Japan");
   });
 
-  it('toggles through multiple time values with persistence', async () => {
-    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: '23:00' });
+  it("toggles through multiple time values with persistence", async () => {
+    mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "23:00" });
 
     const { getByTestId, getByText } = renderSettingsScreen();
     await act(async () => {});
 
     // 23:00 -> 23:30
     await act(async () => {
-      fireEvent.press(getByTestId('reminder-time-picker'));
+      fireEvent.press(getByTestId("reminder-time-picker"));
     });
-    expect(getByText('23:30')).toBeTruthy();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, '23:30', 'Japan');
+    expect(getByText("23:30")).toBeTruthy();
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "23:30", "Japan");
 
     // 23:30 -> 00:00 (midnight wrap)
     await act(async () => {
-      fireEvent.press(getByTestId('reminder-time-picker'));
+      fireEvent.press(getByTestId("reminder-time-picker"));
     });
-    expect(getByText('00:00')).toBeTruthy();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, '00:00', 'Japan');
+    expect(getByText("00:00")).toBeTruthy();
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "00:00", "Japan");
   });
 
-  it('unmounts cleanly without memory leaks', async () => {
+  it("unmounts cleanly without memory leaks", async () => {
     const { unmount } = renderSettingsScreen();
     await act(async () => {});
 
@@ -568,7 +566,7 @@ describe('SettingsScreen - Notifications', () => {
   });
 });
 
-describe('SettingsScreen - Privacy options', () => {
+describe("SettingsScreen - Privacy options", () => {
   const showPrivacyOptions = jest.fn().mockResolvedValue(undefined);
 
   beforeEach(async () => {
@@ -576,7 +574,7 @@ describe('SettingsScreen - Privacy options', () => {
     await AsyncStorage.clear();
   });
 
-  it('hides the entry when privacy options are not required', async () => {
+  it("hides the entry when privacy options are not required", async () => {
     mockUseAdsConsent.mockReturnValue({
       canRequestAds: true,
       privacyOptionsRequired: false,
@@ -584,10 +582,10 @@ describe('SettingsScreen - Privacy options', () => {
     });
     const { queryByLabelText } = renderSettingsScreen();
     await act(async () => {});
-    expect(queryByLabelText('Privacy options')).toBeNull();
+    expect(queryByLabelText("Privacy options")).toBeNull();
   });
 
-  it('shows an accessible button that opens the form when required', async () => {
+  it("shows an accessible button that opens the form when required", async () => {
     mockUseAdsConsent.mockReturnValue({
       canRequestAds: true,
       privacyOptionsRequired: true,
@@ -595,8 +593,8 @@ describe('SettingsScreen - Privacy options', () => {
     });
     const { getByLabelText } = renderSettingsScreen();
     await act(async () => {});
-    const button = getByLabelText('Privacy options');
-    expect(button.props.accessibilityRole).toBe('button');
+    const button = getByLabelText("Privacy options");
+    expect(button.props.accessibilityRole).toBe("button");
     fireEvent.press(button);
     expect(showPrivacyOptions).toHaveBeenCalledTimes(1);
   });
