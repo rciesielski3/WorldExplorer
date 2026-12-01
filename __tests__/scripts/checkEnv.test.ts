@@ -92,6 +92,46 @@ describe("check-env evaluate()", () => {
     }
   });
 
+  it.each(REQUIRED as string[])(
+    "real publish fails when %s has leading or trailing whitespace",
+    (name) => {
+      for (const padded of [` ${full()[name]}`, `${full()[name]}\n`]) {
+        const r = evaluate({ ...full(), [name]: padded }, { dryRun: false });
+        expect(r.failures.join("\n")).toMatch(new RegExp(`${name}.*whitespace`, "i"));
+        expect(r.failures.join("\n")).not.toContain(LEAK_PROBE);
+      }
+    },
+  );
+
+  it("dry run only warns about whitespace", () => {
+    const env = { ...full(), EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID: "WorldExplorer Pro " };
+    const r = evaluate(env, { dryRun: true });
+    expect(r.failures).toEqual([]);
+    expect(r.warnings.join("\n")).toMatch(/ENTITLEMENT_ID.*whitespace/i);
+  });
+
+  it("allows interior whitespace in the entitlement id", () => {
+    expect(evaluate(full(), { dryRun: false }).failures).toEqual([]);
+  });
+
+  it.each(["test_abc", "sk_abc", "appl_abc", "GOOG_abc", "abc"])(
+    "real publish rejects RevenueCat key %s without the goog_ prefix, without echoing it",
+    (bad) => {
+      const env = { ...full(), EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY: bad };
+      const r = evaluate(env, { dryRun: false });
+      const text = r.failures.join("\n");
+      expect(text).toMatch(/EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY.*goog_/);
+      expect(text).not.toContain(bad);
+    },
+  );
+
+  it("dry run only warns about a bad RevenueCat key prefix", () => {
+    const env = { ...full(), EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY: "test_abc" };
+    const r = evaluate(env, { dryRun: true });
+    expect(r.failures).toEqual([]);
+    expect(r.warnings.join("\n")).toMatch(/REVENUECAT_ANDROID_API_KEY.*goog_/);
+  });
+
   it("dry run with everything missing warns and never fails", () => {
     const r = evaluate({}, { dryRun: true });
     expect(r.failures).toEqual([]);
@@ -134,6 +174,21 @@ describe("check-env CLI", () => {
 
   it("all present exits 0", () => {
     expect(cli({ ...full(), DRY_RUN: "false" }).code).toBe(0);
+  });
+
+  it("whitespace and bad key prefix fail the CLI without printing the values", () => {
+    const ws = cli({ ...full(), ADMOB_BANNER_ID: ` ${DUMMY_BANNER}`, DRY_RUN: "false" });
+    expect(ws.code).toBe(1);
+    expect(ws.out).toContain("ADMOB_BANNER_ID");
+    expect(ws.out).not.toContain(DUMMY_BANNER);
+    const key = cli({
+      ...full(),
+      EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY: "test_secretprobe",
+      DRY_RUN: "false",
+    });
+    expect(key.code).toBe(1);
+    expect(key.out).not.toContain("secretprobe");
+    expect(cli({ ...full(), ADMOB_BANNER_ID: ` ${DUMMY_BANNER}`, DRY_RUN: "true" }).code).toBe(0);
   });
 
   it("never prints values, on success or failure", () => {

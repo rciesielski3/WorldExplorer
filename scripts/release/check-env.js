@@ -9,6 +9,8 @@
 //   - real publish (DRY_RUN=false): any missing/invalid required variable fails (exit 1);
 //     the AdMob banner id must look like ca-app-pub-<digits>/<digits> and must not be a
 //     Google test id (ca-app-pub-3940256099942544/*).
+//   - values must not have leading/trailing whitespace; the RevenueCat Android key must start
+//     with goog_ (messages never include the value).
 //   - dry run (anything else, including unset): the same findings are WARNINGs, exit 0.
 //   - Firebase variables are warn-only in both modes (owner decision pending).
 // Only DRY_RUN=false (trimmed, case-insensitive) means a real publish, like deploy-guard.js.
@@ -47,6 +49,17 @@ function evaluate(env, { dryRun }) {
   const problems = [];
   for (const name of REQUIRED) {
     if (!present(env, name)) problems.push(`${name} is missing or empty`);
+    else if (env[name] !== env[name].trim()) {
+      problems.push(`${name} has leading or trailing whitespace`);
+    }
+  }
+  if (
+    present(env, "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY") &&
+    !env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY.trim().startsWith("goog_")
+  ) {
+    problems.push(
+      "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY must start with 'goog_' (Android SDK key)",
+    );
   }
   if (
     present(env, "EXPO_PUBLIC_PREMIUM_ENABLED") &&
@@ -78,10 +91,7 @@ function run(env) {
       .trim()
       .toLowerCase() !== "false";
   const { failures, warnings } = evaluate(env, { dryRun });
-  const lines = [
-    ...warnings.map((w) => `WARNING: ${w}`),
-    ...failures.map((f) => `FAIL: ${f}`),
-  ];
+  const lines = [...warnings.map((w) => `WARNING: ${w}`), ...failures.map((f) => `FAIL: ${f}`)];
   if (failures.length === 0) {
     const note = warnings.length ? `, ${warnings.length} warning(s)` : "";
     lines.push(`Release env check passed (${dryRun ? "dry run" : "real publish"}${note})`);
