@@ -106,6 +106,25 @@ For the release workflow to work, configure these GitHub Secrets:
 | `PLAYSTORE_SERVICE_ACCOUNT_JSON` | Google Play service account (for deploy workflow) |
 | `MAPS_API_KEY`                   | Google Maps API Key (required for map features)   |
 
+Ads and premium purchase (build-time config baked into the JS bundle; add under Settings > Secrets and variables > Actions > New repository secret, or `gh secret set <NAME>`):
+
+| Secret                                   | Purpose                                                              | Required for real publish |
+| ---------------------------------------- | -------------------------------------------------------------------- | ------------------------- |
+| `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` | RevenueCat public Android SDK key                                    | yes                       |
+| `ADMOB_BANNER_ID`                        | Real AdMob banner ad unit id (`ca-app-pub-<digits>/<digits>`)        | yes                       |
+| `EXPO_PUBLIC_FIREBASE_API_KEY`           | Firebase web config (six `EXPO_PUBLIC_FIREBASE_*` vars, listed here) | warn only                 |
+| `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`       |                                                                      | warn only                 |
+| `EXPO_PUBLIC_FIREBASE_PROJECT_ID`        |                                                                      | warn only                 |
+| `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET`    |                                                                      | warn only                 |
+| `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` |                                                                    | warn only                 |
+| `EXPO_PUBLIC_FIREBASE_APP_ID`            |                                                                      | warn only                 |
+
+Not secrets, hardcoded in `deploy-playstore.yml`: `EXPO_PUBLIC_PREMIUM_ENABLED=true`, `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID=WorldExplorer Pro` (contains a space, must match RevenueCat exactly), `EXPO_PUBLIC_REVENUECAT_PREMIUM_PRODUCT_ID=lifetime` (Play product id). `ADMOB_INTERSTITIAL_ID` is exposed in `app.config.js` but no code uses it, so it is intentionally not injected and needs no secret.
+
+**How the values reach the bundle:** the `build-aab` action passes them as env vars of the single Gradle step only. `babel-preset-expo` inlines `process.env.EXPO_PUBLIC_*` at bundle time, and `react-native-dotenv` (`@env`, used for `ADMOB_BANNER_ID` in `utils/adConfig.ts`) merges `process.env` with any `.env` file, so no `.env` file is written in CI. Both paths were verified by building a bundle with dummy values and grepping it (`npx expo export:embed --platform android --dev false --entry-file index.ts --bundle-output <file> --assets-dest <dir>` with the env set and no `.env`). These are public client-side identifiers by design; they end up inside the shipped app.
+
+**Release env guard (`scripts/release/check-env.js`):** runs right after the deploy guard and prints variable names only. Real publish (`dry_run=false`): fails when the premium flag is not `true`, or the RevenueCat key, entitlement id, product id or `ADMOB_BANNER_ID` is missing, or the banner id is malformed or a Google test id (`ca-app-pub-3940256099942544/*`). Dry run: the same findings are `WARNING:` lines and never fail. Missing Firebase variables only warn. In a release build without `ADMOB_BANNER_ID`, `AdBanner` renders nothing (it never shows test ads); `__DEV__` keeps the Google test id.
+
 ---
 
 ## Reusable Actions

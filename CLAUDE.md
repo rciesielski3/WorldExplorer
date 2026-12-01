@@ -181,6 +181,8 @@ When reviewing code, verify:
 4. Create GitHub release from tag
 5. Deploy to Play Store (internal → beta → production)
 
+Release builds need the ads/premium secrets (`ADMOB_BANNER_ID`, `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY`, optional `EXPO_PUBLIC_FIREBASE_*`) in GitHub Actions; the list and how they reach the bundle are in `.github/WORKFLOWS.md`. `scripts/release/check-env.js` fails a real publish (`dry_run=false`) when they are missing and only warns on dry runs. Always run a `dry_run=true` dispatch and check there are no missing-variable warnings before a real publish.
+
 ### Version bump
 
 - Bump with `npm run bump -- <patch|minor|major>` (or `--to X.Y.Z`; add `--dry-run` to preview). Never edit versions by hand.

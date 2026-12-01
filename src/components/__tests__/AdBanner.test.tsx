@@ -1,10 +1,23 @@
 import { render } from "@testing-library/react-native";
 import { useWindowDimensions } from "react-native";
-import AdBanner, { getAdWidthBucket } from "../AdBanner";
+import AdBanner, { getAdWidthBucket, resetAdBannerWarningForTests } from "../AdBanner";
+import { logger } from "../../../utils/logger";
 import { commonTokens } from "../../../theme/tokens";
 
 const mockMount = jest.fn();
 const mockUsePremium = jest.fn();
+const mockUnitId = jest.fn<string | undefined, []>();
+const mockLastUnitId = jest.fn();
+
+jest.mock("../../../utils/adConfig", () => ({
+  get ADMOB_BANNER_ID() {
+    return mockUnitId();
+  },
+}));
+
+jest.mock("../../../utils/logger", () => ({
+  logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() },
+}));
 
 jest.mock("../../../context/PremiumContext", () => ({
   usePremium: () => mockUsePremium(),
@@ -13,7 +26,8 @@ jest.mock("../../../context/PremiumContext", () => ({
 jest.mock("react-native-google-mobile-ads", () => {
   const React = jest.requireActual<typeof import("react")>("react");
   const { View } = jest.requireActual<typeof import("react-native")>("react-native");
-  const BannerAd = () => {
+  const BannerAd = ({ unitId }: { unitId: string }) => {
+    mockLastUnitId(unitId);
     React.useEffect(() => {
       mockMount();
     }, []);
@@ -36,8 +50,20 @@ const setWidth = (width: number) =>
   mockUseWindowDimensions.mockReturnValue({ width, height: 800, scale: 2, fontScale: 1 });
 
 describe("AdBanner", () => {
+  const originalDev = (global as { __DEV__?: boolean }).__DEV__;
+  const setDev = (v: boolean) => {
+    (global as { __DEV__?: boolean }).__DEV__ = v;
+  };
+
+  afterAll(() => setDev(originalDev as boolean));
+
   beforeEach(() => {
     mockMount.mockClear();
+    mockLastUnitId.mockClear();
+    (logger.warn as jest.Mock).mockClear();
+    resetAdBannerWarningForTests();
+    setDev(false);
+    mockUnitId.mockReturnValue("ca-app-pub-0000000000000000/0000000000");
     mockUsePremium.mockReturnValue({ isPremium: false, isLoading: false });
   });
 
@@ -91,5 +117,62 @@ describe("AdBanner", () => {
     expect(queryByTestId("banner-ad")).toBeNull();
     expect(toJSON()).toBeNull();
     expect(mockMount).not.toHaveBeenCalled();
+  });
+
+  it("uses the configured unit id for a free user", () => {
+    setWidth(400);
+    const { queryByTestId } = render(<AdBanner />);
+    expect(queryByTestId("banner-ad")).toBeTruthy();
+    expect(mockLastUnitId).toHaveBeenCalledWith("ca-app-pub-0000000000000000/0000000000");
+  });
+
+  it("release build without a configured id renders nothing and never a test ad", () => {
+    setWidth(400);
+    mockUnitId.mockReturnValue(undefined);
+    const { toJSON } = render(<AdBanner />);
+    expect(toJSON()).toBeNull();
+    expect(mockMount).not.toHaveBeenCalled();
+    expect(mockLastUnitId).not.toHaveBeenCalledWith("test-banner");
+  });
+
+  it("treats an empty id as missing in release", () => {
+    setWidth(400);
+    mockUnitId.mockReturnValue("");
+    expect(render(<AdBanner />).toJSON()).toBeNull();
+  });
+
+  it("warns once, not on every render, when the id is missing in release", () => {
+    setWidth(400);
+    mockUnitId.mockReturnValue(undefined);
+    const { rerender } = render(<AdBanner />);
+    rerender(<AdBanner />);
+    rerender(<AdBanner />);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    const [, ctx] = (logger.warn as jest.Mock).mock.calls[0];
+    expect(JSON.stringify(ctx)).not.toContain("ca-app-pub");
+  });
+
+  it("does not warn when the id is configured", () => {
+    setWidth(400);
+    render(<AdBanner />);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it("dev build without an id falls back to the Google test id", () => {
+    setWidth(400);
+    setDev(true);
+    mockUnitId.mockReturnValue(undefined);
+    const { queryByTestId } = render(<AdBanner />);
+    expect(queryByTestId("banner-ad")).toBeTruthy();
+    expect(mockLastUnitId).toHaveBeenCalledWith("test-banner");
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it("premium user gets nothing even when the id is missing", () => {
+    setWidth(400);
+    mockUnitId.mockReturnValue(undefined);
+    mockUsePremium.mockReturnValue({ isPremium: true, isLoading: false });
+    expect(render(<AdBanner />).toJSON()).toBeNull();
+    expect(logger.warn).not.toHaveBeenCalled();
   });
 });

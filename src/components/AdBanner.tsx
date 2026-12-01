@@ -1,11 +1,34 @@
 import React from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
 import { BannerAd, BannerAdSize, TestIds } from "react-native-google-mobile-ads";
-import { ADMOB_BANNER_ID } from "@env";
+import { ADMOB_BANNER_ID } from "../../utils/adConfig";
+import { logger } from "../../utils/logger";
 import { commonTokens } from "../../theme/tokens";
 import { usePremium } from "../../context/PremiumContext";
 
-const adUnitId = ADMOB_BANNER_ID || TestIds.BANNER;
+let missingIdWarned = false;
+
+/** Test-only: allows asserting the warn-once behavior per test. */
+export const resetAdBannerWarningForTests = () => {
+  missingIdWarned = false;
+};
+
+/**
+ * Release builds never show Google test ads: with no configured id they render
+ * nothing (and warn once). Only __DEV__ falls back to the test id.
+ */
+const resolveAdUnitId = (): string | null => {
+  if (ADMOB_BANNER_ID) return ADMOB_BANNER_ID;
+  if (__DEV__) return TestIds.BANNER;
+  if (!missingIdWarned) {
+    missingIdWarned = true;
+    logger.warn("ADMOB_BANNER_ID is not configured in this release build; ads are disabled", {
+      context: "AdBanner",
+      timestamp: new Date().toISOString(),
+    });
+  }
+  return null;
+};
 
 // Width changes smaller than this (dp) do not re-request the ad, so freeform
 // window resizing cannot trigger a reload on every pixel.
@@ -24,6 +47,11 @@ const AdBanner = () => {
   // Premium users never see ads. Render nothing while premium state is still
   // resolving so they don't get a flash of banner on startup.
   if (isPremium || isLoading) {
+    return null;
+  }
+
+  const adUnitId = resolveAdUnitId();
+  if (!adUnitId) {
     return null;
   }
 

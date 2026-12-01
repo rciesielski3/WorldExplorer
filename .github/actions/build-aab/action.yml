@@ -18,6 +18,51 @@ inputs:
     description: Google Maps API key injected into the release build via MAPS_API_KEY manifest placeholder
     required: true
 
+  premium-enabled:
+    description: EXPO_PUBLIC_PREMIUM_ENABLED (non-secret flag)
+    required: false
+    default: ''
+  revenuecat-android-api-key:
+    description: RevenueCat public Android SDK key (EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY)
+    required: false
+    default: ''
+  revenuecat-entitlement-id:
+    description: RevenueCat entitlement identifier (EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID)
+    required: false
+    default: ''
+  revenuecat-premium-product-id:
+    description: Play product id of the premium purchase (EXPO_PUBLIC_REVENUECAT_PREMIUM_PRODUCT_ID)
+    required: false
+    default: ''
+  admob-banner-id:
+    description: AdMob banner ad unit id (ADMOB_BANNER_ID, read through @env)
+    required: false
+    default: ''
+  firebase-api-key:
+    description: EXPO_PUBLIC_FIREBASE_API_KEY
+    required: false
+    default: ''
+  firebase-auth-domain:
+    description: EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN
+    required: false
+    default: ''
+  firebase-project-id:
+    description: EXPO_PUBLIC_FIREBASE_PROJECT_ID
+    required: false
+    default: ''
+  firebase-storage-bucket:
+    description: EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET
+    required: false
+    default: ''
+  firebase-messaging-sender-id:
+    description: EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    required: false
+    default: ''
+  firebase-app-id:
+    description: EXPO_PUBLIC_FIREBASE_APP_ID
+    required: false
+    default: ''
+
 runs:
   using: composite
   steps:
@@ -47,6 +92,21 @@ runs:
         ORG_GRADLE_PROJECT_WORLDEXPLORER_UPLOAD_KEY_ALIAS: ${{ inputs.key-alias }}
         ORG_GRADLE_PROJECT_WORLDEXPLORER_UPLOAD_KEY_PASSWORD: ${{ inputs.key-password }}
         ORG_GRADLE_PROJECT_MAPS_API_KEY: ${{ inputs.maps-api-key }}
+        # Build-time app config, scoped to this step only. babel-preset-expo inlines
+        # EXPO_PUBLIC_* and react-native-dotenv (@env) merges process.env at bundle time,
+        # so no .env file is needed. scripts/release/check-env.js reports empty values
+        # before the build starts.
+        EXPO_PUBLIC_PREMIUM_ENABLED: ${{ inputs.premium-enabled }}
+        EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY: ${{ inputs.revenuecat-android-api-key }}
+        EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID: ${{ inputs.revenuecat-entitlement-id }}
+        EXPO_PUBLIC_REVENUECAT_PREMIUM_PRODUCT_ID: ${{ inputs.revenuecat-premium-product-id }}
+        ADMOB_BANNER_ID: ${{ inputs.admob-banner-id }}
+        EXPO_PUBLIC_FIREBASE_API_KEY: ${{ inputs.firebase-api-key }}
+        EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ inputs.firebase-auth-domain }}
+        EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ inputs.firebase-project-id }}
+        EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ inputs.firebase-storage-bucket }}
+        EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ inputs.firebase-messaging-sender-id }}
+        EXPO_PUBLIC_FIREBASE_APP_ID: ${{ inputs.firebase-app-id }}
       run: |
         chmod +x gradlew
         ./gradlew bundleRelease --no-daemon -x lint
