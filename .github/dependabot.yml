@@ -74,6 +74,8 @@ updates:
       - dependency-name: "@react-native-community/netinfo"
       - dependency-name: typescript
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Billing module: upgrade deliberately and test purchases on a device.
+      - dependency-name: react-native-purchases
       # Other react-native-* packages: minor/patch allowed, majors need a
       # native rebuild and are handled deliberately.
       - dependency-name: "react-native-*"
