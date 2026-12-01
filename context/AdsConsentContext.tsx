@@ -41,7 +41,8 @@ export const AdsConsentProvider = ({ children }: { children: ReactNode }) => {
   const [canRequestAds, setCanRequestAds] = React.useState(false);
   const [privacyOptionsRequired, setPrivacyOptionsRequired] = React.useState(false);
   const startedRef = React.useRef(false);
-  const initStartedRef = React.useRef(false);
+  const initPromiseRef = React.useRef<Promise<boolean> | null>(null);
+  const infoSeqRef = React.useRef(0);
   const mountedRef = React.useRef(true);
 
   React.useEffect(() => {
@@ -51,22 +52,32 @@ export const AdsConsentProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  /** Idempotent: initializes the SDK at most once; ads are enabled only after it resolves. */
-  const ensureInitialized = React.useCallback(async () => {
-    if (initStartedRef.current) return;
-    initStartedRef.current = true;
-    try {
-      await mobileAds().initialize();
-    } catch (error) {
-      // App continues without ads if initialization fails.
-      warn("AdMob initialization failed", error);
-      return;
-    }
-    if (mountedRef.current) setCanRequestAds(true);
+  /**
+   * Shared init promise: resolves true once the SDK is initialized, false on failure.
+   * A failure clears the ref so a later attempt can retry; success keeps it so
+   * initialize() runs at most once per successful init.
+   */
+  const ensureInitialized = React.useCallback((): Promise<boolean> => {
+    if (initPromiseRef.current) return initPromiseRef.current;
+    const promise = (async () => {
+      try {
+        await mobileAds().initialize();
+        return true;
+      } catch (error) {
+        // App continues without ads if initialization fails.
+        warn("AdMob initialization failed", error);
+        initPromiseRef.current = null;
+        return false;
+      }
+    })();
+    initPromiseRef.current = promise;
+    return promise;
   }, []);
 
+  /** The latest info wins: stale results from earlier, slower calls are ignored. */
   const applyInfo = React.useCallback(
     async (info: AdsConsentInfo) => {
+      const seq = ++infoSeqRef.current;
       // Independent of init success so EEA users can always reach the privacy form.
       if (mountedRef.current) {
         setPrivacyOptionsRequired(
@@ -74,11 +85,8 @@ export const AdsConsentProvider = ({ children }: { children: ReactNode }) => {
             AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
         );
       }
-      if (info.canRequestAds) {
-        await ensureInitialized();
-      } else if (mountedRef.current) {
-        setCanRequestAds(false);
-      }
+      const allowed = info.canRequestAds ? await ensureInitialized() : false;
+      if (mountedRef.current && seq === infoSeqRef.current) setCanRequestAds(allowed);
     },
     [ensureInitialized],
   );

@@ -259,4 +259,85 @@ describe("AdsConsentProvider", () => {
     expect(logger.warn).toHaveBeenCalled();
     expect(getByTestId("can").props.children).toBe("true");
   });
+
+  it("re-enables ads after consent is revoked and granted again (true -> false -> true) with one initialize", async () => {
+    mockGatherConsent.mockResolvedValue(info(true, "REQUIRED"));
+    mockShowPrivacyOptionsForm
+      .mockResolvedValueOnce(info(false, "REQUIRED"))
+      .mockResolvedValueOnce(info(true, "REQUIRED"));
+    const { getByTestId } = mount();
+    await act(async () => {});
+    expect(getByTestId("can").props.children).toBe("true");
+
+    await act(async () => {
+      fireEvent.press(getByTestId("open"));
+    });
+    expect(getByTestId("can").props.children).toBe("false");
+
+    await act(async () => {
+      fireEvent.press(getByTestId("open"));
+    });
+    expect(getByTestId("can").props.children).toBe("true");
+    expect(mockInitialize).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries initialize after a failure when a later privacy form grants consent", async () => {
+    mockGatherConsent.mockResolvedValue(info(true, "REQUIRED"));
+    mockShowPrivacyOptionsForm.mockResolvedValue(info(true, "REQUIRED"));
+    mockInitialize.mockRejectedValueOnce(new Error("init failed")).mockResolvedValueOnce([]);
+    const { getByTestId } = mount();
+    await act(async () => {});
+    expect(getByTestId("can").props.children).toBe("false");
+    expect(mockInitialize).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      fireEvent.press(getByTestId("open"));
+    });
+    expect(mockInitialize).toHaveBeenCalledTimes(2);
+    expect(getByTestId("can").props.children).toBe("true");
+  });
+
+  it("shares one initialize call between concurrent callers", async () => {
+    mockGatherConsent.mockResolvedValue(info(true, "REQUIRED"));
+    mockShowPrivacyOptionsForm.mockResolvedValue(info(true, "REQUIRED"));
+    let resolveInit: (v: unknown[]) => void = () => {};
+    mockInitialize.mockReturnValue(
+      new Promise<unknown[]>((r) => {
+        resolveInit = r;
+      }),
+    );
+    const { getByTestId } = mount();
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.press(getByTestId("open"));
+    });
+    expect(mockInitialize).toHaveBeenCalledTimes(1);
+    expect(getByTestId("can").props.children).toBe("false");
+
+    await act(async () => {
+      resolveInit([]);
+    });
+    expect(mockInitialize).toHaveBeenCalledTimes(1);
+    expect(getByTestId("can").props.children).toBe("true");
+  });
+
+  it("does not enable ads from an in-flight init when the privacy form later returns false", async () => {
+    mockGatherConsent.mockResolvedValue(info(true, "REQUIRED"));
+    mockShowPrivacyOptionsForm.mockResolvedValue(info(false, "REQUIRED"));
+    let resolveInit: (v: unknown[]) => void = () => {};
+    mockInitialize.mockReturnValue(
+      new Promise<unknown[]>((r) => {
+        resolveInit = r;
+      }),
+    );
+    const { getByTestId } = mount();
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.press(getByTestId("open"));
+    });
+    await act(async () => {
+      resolveInit([]);
+    });
+    expect(getByTestId("can").props.children).toBe("false");
+  });
 });
