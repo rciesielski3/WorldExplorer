@@ -62,6 +62,25 @@ jobs:
           REF: ${{ github.ref }}
         run: node scripts/version/deploy-guard.js
 
+      # Names only, never values. A real publish fails when the ads/premium build config is
+      # missing (or the banner id is a Google test id); a dry run only warns. Keep the
+      # literals below in sync with the Build AAB inputs.
+      - name: Release env guard
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'false' && 'false' || 'true' }}
+          EXPO_PUBLIC_PREMIUM_ENABLED: 'true'
+          EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID: 'WorldExplorer Pro'
+          EXPO_PUBLIC_REVENUECAT_PREMIUM_PRODUCT_ID: 'lifetime'
+          EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY: ${{ secrets.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY }}
+          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+          EXPO_PUBLIC_FIREBASE_API_KEY: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          EXPO_PUBLIC_FIREBASE_APP_ID: ${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
+        run: node scripts/release/check-env.js
+
       - name: Determine version
         id: version
         run: |
@@ -100,6 +119,17 @@ jobs:
           key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
           key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
           maps-api-key: ${{ secrets.MAPS_API_KEY }}
+          premium-enabled: 'true'
+          revenuecat-entitlement-id: 'WorldExplorer Pro'
+          revenuecat-premium-product-id: 'lifetime'
+          revenuecat-android-api-key: ${{ secrets.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY }}
+          admob-banner-id: ${{ secrets.ADMOB_BANNER_ID }}
+          firebase-api-key: ${{ secrets.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          firebase-auth-domain: ${{ secrets.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          firebase-project-id: ${{ secrets.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          firebase-storage-bucket: ${{ secrets.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          firebase-messaging-sender-id: ${{ secrets.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          firebase-app-id: ${{ secrets.EXPO_PUBLIC_FIREBASE_APP_ID }}
 
       - name: Verify AAB signature
         id: signature
