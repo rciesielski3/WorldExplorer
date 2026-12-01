@@ -70,6 +70,10 @@ updates:
       - dependency-name: lottie-react-native
       - dependency-name: "@react-native-picker/picker"
       - dependency-name: "@react-native-async-storage/async-storage"
+      # Off-SDK or SDK-recommended tooling: upgrade deliberately.
+      - dependency-name: "@react-native-community/netinfo"
+      - dependency-name: typescript
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
       # Other react-native-* packages: minor/patch allowed, majors need a
       # native rebuild and are handled deliberately.
       - dependency-name: "react-native-*"
