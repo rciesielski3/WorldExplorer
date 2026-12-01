@@ -75,7 +75,16 @@ jest.mock('../../utils/dailyChallenge', () => ({
   }),
 }));
 
-const renderSettingsScreen = () =>
+const mockUseAdsConsent = jest.fn(() => ({
+  canRequestAds: false,
+  privacyOptionsRequired: false,
+  showPrivacyOptions: jest.fn(),
+}));
+jest.mock('../../context/AdsConsentContext', () => ({
+  useAdsConsent: () => mockUseAdsConsent(),
+}));
+
+const renderSettingsScreen =() =>
   render(
     <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
       <ThemeProvider>
@@ -556,5 +565,39 @@ describe('SettingsScreen - Notifications', () => {
     expect(() => {
       unmount();
     }).not.toThrow();
+  });
+});
+
+describe('SettingsScreen - Privacy options', () => {
+  const showPrivacyOptions = jest.fn().mockResolvedValue(undefined);
+
+  beforeEach(async () => {
+    showPrivacyOptions.mockClear();
+    await AsyncStorage.clear();
+  });
+
+  it('hides the entry when privacy options are not required', async () => {
+    mockUseAdsConsent.mockReturnValue({
+      canRequestAds: true,
+      privacyOptionsRequired: false,
+      showPrivacyOptions,
+    });
+    const { queryByLabelText } = renderSettingsScreen();
+    await act(async () => {});
+    expect(queryByLabelText('Privacy options')).toBeNull();
+  });
+
+  it('shows an accessible button that opens the form when required', async () => {
+    mockUseAdsConsent.mockReturnValue({
+      canRequestAds: true,
+      privacyOptionsRequired: true,
+      showPrivacyOptions,
+    });
+    const { getByLabelText } = renderSettingsScreen();
+    await act(async () => {});
+    const button = getByLabelText('Privacy options');
+    expect(button.props.accessibilityRole).toBe('button');
+    fireEvent.press(button);
+    expect(showPrivacyOptions).toHaveBeenCalledTimes(1);
   });
 });
