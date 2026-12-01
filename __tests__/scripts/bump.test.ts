@@ -1,7 +1,7 @@
 import { spawnSync } from "child_process";
 import fs from "fs";
 import path from "path";
-import { SOURCE_FILES, cleanupTempDirs, makeRealCopy } from "./helpers";
+import { SOURCE_FILES, cleanEnv, cleanupTempDirs, makeRealCopy } from "./helpers";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const bumpScript = path.resolve(__dirname, "../../scripts/version/bump.js");
@@ -346,7 +346,7 @@ describe("bump.js", () => {
 
   describe("CLI", () => {
     const run = (...args: string[]) => {
-      const r = spawnSync("node", [bumpScript, ...args], { encoding: "utf8" });
+      const r = spawnSync("node", [bumpScript, ...args], { encoding: "utf8", env: cleanEnv() });
       return { status: r.status, out: `${r.stdout}${r.stderr}` };
     };
 
