@@ -10,14 +10,14 @@ import Purchases, {
 import { logger } from "../utils/logger";
 
 const PREMIUM_ENABLED = process.env.EXPO_PUBLIC_PREMIUM_ENABLED === "true";
-const PREMIUM_ENTITLEMENT_ID =
-  process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID || "premium";
+const PREMIUM_ENTITLEMENT_ID = process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID || "premium";
 const PREMIUM_PRODUCT_ID =
-  process.env.EXPO_PUBLIC_REVENUECAT_PREMIUM_PRODUCT_ID ||
-  "worldexplorer_premium_lifetime";
+  process.env.EXPO_PUBLIC_REVENUECAT_PREMIUM_PRODUCT_ID || "worldexplorer_premium_lifetime";
 
 // Max wait for the first customer info before the app stops treating premium
-// state as "loading" (ads wait for it). A late response still applies.
+// state as "loading" (ads wait for it). A late response still applies. Note:
+// once this elapses, a premium user may still be shown ads consent before the
+// late customer info arrives.
 export const CUSTOMER_INFO_TIMEOUT_MS = 8000;
 
 const CUSTOMER_INFO_TIMED_OUT = Symbol("customerInfoTimedOut");
@@ -60,7 +60,7 @@ const hasPremiumEntitlement = (customerInfo: CustomerInfo): boolean =>
   Boolean(customerInfo?.entitlements?.active?.[PREMIUM_ENTITLEMENT_ID]);
 
 const getPremiumPackage = (
-  offerings: PurchasesOfferings | null | undefined
+  offerings: PurchasesOfferings | null | undefined,
 ): PurchasesPackage | null => {
   const currentOffering = offerings?.current;
   const availablePackages = currentOffering?.availablePackages || [];
@@ -68,7 +68,7 @@ const getPremiumPackage = (
   return (
     availablePackages.find(
       (offeringPackage: PurchasesPackage) =>
-        offeringPackage?.product?.identifier === PREMIUM_PRODUCT_ID
+        offeringPackage?.product?.identifier === PREMIUM_PRODUCT_ID,
     ) ||
     currentOffering?.lifetime ||
     availablePackages[0] ||
@@ -122,9 +122,7 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
       applyCustomerInfo(customerInfo);
       setError(null);
     } catch (refreshError: unknown) {
-      setError(
-        getErrorMessage(refreshError, "RevenueCat customer info refresh failed.")
-      );
+      setError(getErrorMessage(refreshError, "RevenueCat customer info refresh failed."));
     }
   }, [applyCustomerInfo, isConfigured]);
 
@@ -231,9 +229,7 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
       } catch (offeringsError: unknown) {
         if (isMounted) {
           setPremiumPackage(null);
-          setError(
-            getErrorMessage(offeringsError, "RevenueCat offerings load failed.")
-          );
+          setError(getErrorMessage(offeringsError, "RevenueCat offerings load failed."));
         }
       }
     };
@@ -251,10 +247,7 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
 
         const customerInfoRequest = Purchases.getCustomerInfo();
         const timeout = new Promise<typeof CUSTOMER_INFO_TIMED_OUT>((resolve) => {
-          timeoutId = setTimeout(
-            () => resolve(CUSTOMER_INFO_TIMED_OUT),
-            CUSTOMER_INFO_TIMEOUT_MS
-          );
+          timeoutId = setTimeout(() => resolve(CUSTOMER_INFO_TIMED_OUT), CUSTOMER_INFO_TIMEOUT_MS);
         });
         const customerInfo = await Promise.race([customerInfoRequest, timeout]);
 
@@ -273,7 +266,7 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
                 applyCustomerInfo(lateCustomerInfo);
               }
             },
-            () => {}
+            () => {},
           );
         } else if (isMounted) {
           applyCustomerInfo(customerInfo);
@@ -338,12 +331,10 @@ export const PremiumProvider: React.FC<PremiumProviderProps> = ({ children }) =>
       refreshCustomerInfo,
       refreshOfferings,
       restorePurchases,
-    ]
+    ],
   );
 
-  return (
-    <PremiumContext.Provider value={value}>{children}</PremiumContext.Provider>
-  );
+  return <PremiumContext.Provider value={value}>{children}</PremiumContext.Provider>;
 };
 
 export const usePremium = () => React.useContext(PremiumContext);

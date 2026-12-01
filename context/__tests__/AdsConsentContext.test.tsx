@@ -6,6 +6,7 @@ import { logger } from "../../utils/logger";
 
 const mockGatherConsent = jest.fn();
 const mockShowPrivacyOptionsForm = jest.fn();
+const mockGetConsentInfo = jest.fn();
 const mockInitialize = jest.fn();
 const mockUsePremium = jest.fn();
 
@@ -15,6 +16,7 @@ jest.mock("react-native-google-mobile-ads", () => ({
   AdsConsent: {
     gatherConsent: (...a: unknown[]) => mockGatherConsent(...a),
     showPrivacyOptionsForm: (...a: unknown[]) => mockShowPrivacyOptionsForm(...a),
+    getConsentInfo: (...a: unknown[]) => mockGetConsentInfo(...a),
   },
   AdsConsentPrivacyOptionsRequirementStatus: {
     UNKNOWN: "UNKNOWN",
@@ -99,8 +101,9 @@ describe("AdsConsentProvider", () => {
     expect(getByTestId("can").props.children).toBe("false");
   });
 
-  it("fails safe with a warning when the consent request throws", async () => {
+  it("fails safe with a warning when gatherConsent and getConsentInfo both throw", async () => {
     mockGatherConsent.mockRejectedValue(new Error("network down"));
+    mockGetConsentInfo.mockRejectedValue(new Error("no info"));
     const { getByTestId } = mount();
     await act(async () => {});
     expect(mockInitialize).not.toHaveBeenCalled();
@@ -109,6 +112,70 @@ describe("AdsConsentProvider", () => {
       expect.stringContaining("consent"),
       expect.objectContaining({ context: "AdsConsent" }),
     );
+  });
+
+  it("falls back to getConsentInfo when gatherConsent throws (offline) and keeps the warning", async () => {
+    mockGatherConsent.mockRejectedValue(new Error("offline"));
+    mockGetConsentInfo.mockResolvedValue(info(true, "REQUIRED"));
+    const { getByTestId } = mount();
+    await act(async () => {});
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining("consent"),
+      expect.objectContaining({ context: "AdsConsent" }),
+    );
+    expect(mockInitialize).toHaveBeenCalledTimes(1);
+    expect(getByTestId("can").props.children).toBe("true");
+    expect(getByTestId("priv").props.children).toBe("true");
+  });
+
+  it("does not allow ads when the getConsentInfo fallback says canRequestAds=false", async () => {
+    mockGatherConsent.mockRejectedValue(new Error("offline"));
+    mockGetConsentInfo.mockResolvedValue(info(false, "NOT_REQUIRED"));
+    const { getByTestId } = mount();
+    await act(async () => {});
+    expect(mockInitialize).not.toHaveBeenCalled();
+    expect(getByTestId("can").props.children).toBe("false");
+  });
+
+  it("initializes once and enables ads when consent is granted later via privacy options (false -> form -> true)", async () => {
+    mockGatherConsent.mockResolvedValue(info(false, "REQUIRED"));
+    mockShowPrivacyOptionsForm.mockResolvedValue(info(true, "REQUIRED"));
+    const { getByTestId } = mount();
+    await act(async () => {});
+    expect(mockInitialize).not.toHaveBeenCalled();
+    expect(getByTestId("can").props.children).toBe("false");
+
+    await act(async () => {
+      fireEvent.press(getByTestId("open"));
+    });
+    expect(mockInitialize).toHaveBeenCalledTimes(1);
+    expect(getByTestId("can").props.children).toBe("true");
+
+    await act(async () => {
+      fireEvent.press(getByTestId("open"));
+    });
+    expect(mockInitialize).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not enable ads from the privacy form when initialize fails", async () => {
+    mockGatherConsent.mockResolvedValue(info(false, "REQUIRED"));
+    mockShowPrivacyOptionsForm.mockResolvedValue(info(true, "REQUIRED"));
+    mockInitialize.mockRejectedValue(new Error("init failed"));
+    const { getByTestId } = mount();
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.press(getByTestId("open"));
+    });
+    expect(getByTestId("can").props.children).toBe("false");
+  });
+
+  it("keeps privacy options reachable when initialize fails", async () => {
+    mockGatherConsent.mockResolvedValue(info(true, "REQUIRED"));
+    mockInitialize.mockRejectedValue(new Error("init failed"));
+    const { getByTestId } = mount();
+    await act(async () => {});
+    expect(getByTestId("can").props.children).toBe("false");
+    expect(getByTestId("priv").props.children).toBe("true");
   });
 
   it("logs and does not crash when mobile ads initialization fails", async () => {

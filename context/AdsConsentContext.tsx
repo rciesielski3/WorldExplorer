@@ -30,14 +30,18 @@ const warn = (message: string, error: unknown) =>
 
 /**
  * Gathers UMP consent and initializes the Mobile Ads SDK only when ads may be
- * requested. Premium users, and the period while premium state is loading,
- * never trigger consent or initialization. Must sit below PremiumProvider.
+ * requested. Consent is not requested for premium users or while premium state
+ * is loading. Caveat: PremiumContext stops reporting "loading" after its 8 s
+ * customer-info timeout, so a premium user on a slow network can still be
+ * shown consent before the late customer info arrives. Must sit below
+ * PremiumProvider.
  */
 export const AdsConsentProvider = ({ children }: { children: ReactNode }) => {
   const { isPremium, isLoading } = usePremium();
   const [canRequestAds, setCanRequestAds] = React.useState(false);
   const [privacyOptionsRequired, setPrivacyOptionsRequired] = React.useState(false);
   const startedRef = React.useRef(false);
+  const initStartedRef = React.useRef(false);
   const mountedRef = React.useRef(true);
 
   React.useEffect(() => {
@@ -47,13 +51,37 @@ export const AdsConsentProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  const applyInfo = React.useCallback((info: AdsConsentInfo) => {
-    if (!mountedRef.current) return;
-    setCanRequestAds(Boolean(info.canRequestAds));
-    setPrivacyOptionsRequired(
-      info.privacyOptionsRequirementStatus === AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
-    );
+  /** Idempotent: initializes the SDK at most once; ads are enabled only after it resolves. */
+  const ensureInitialized = React.useCallback(async () => {
+    if (initStartedRef.current) return;
+    initStartedRef.current = true;
+    try {
+      await mobileAds().initialize();
+    } catch (error) {
+      // App continues without ads if initialization fails.
+      warn("AdMob initialization failed", error);
+      return;
+    }
+    if (mountedRef.current) setCanRequestAds(true);
   }, []);
+
+  const applyInfo = React.useCallback(
+    async (info: AdsConsentInfo) => {
+      // Independent of init success so EEA users can always reach the privacy form.
+      if (mountedRef.current) {
+        setPrivacyOptionsRequired(
+          info.privacyOptionsRequirementStatus ===
+            AdsConsentPrivacyOptionsRequirementStatus.REQUIRED,
+        );
+      }
+      if (info.canRequestAds) {
+        await ensureInitialized();
+      } else if (mountedRef.current) {
+        setCanRequestAds(false);
+      }
+    },
+    [ensureInitialized],
+  );
 
   React.useEffect(() => {
     if (isLoading || isPremium || startedRef.current) return;
@@ -64,29 +92,24 @@ export const AdsConsentProvider = ({ children }: { children: ReactNode }) => {
       try {
         info = await AdsConsent.gatherConsent();
       } catch (error) {
-        // Fail safe: no consent information means no ads.
         warn("Ads consent request failed", error);
-        return;
+        try {
+          // Offline: fall back to previously stored consent state.
+          info = await AdsConsent.getConsentInfo();
+        } catch (fallbackError) {
+          // Fail safe: no consent information means no ads.
+          warn("Ads consent info unavailable", fallbackError);
+          return;
+        }
       }
-      if (!info.canRequestAds) {
-        applyInfo(info);
-        return;
-      }
-      try {
-        await mobileAds().initialize();
-      } catch (error) {
-        // App continues without ads if initialization fails.
-        warn("AdMob initialization failed", error);
-        return;
-      }
-      applyInfo(info);
+      await applyInfo(info);
     };
     void run();
   }, [isLoading, isPremium, applyInfo]);
 
   const showPrivacyOptions = React.useCallback(async () => {
     try {
-      applyInfo(await AdsConsent.showPrivacyOptionsForm());
+      await applyInfo(await AdsConsent.showPrivacyOptionsForm());
     } catch (error) {
       warn("Privacy options form failed", error);
     }
