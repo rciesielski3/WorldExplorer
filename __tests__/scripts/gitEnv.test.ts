@@ -6,11 +6,15 @@ import { cleanEnv } from "./helpers";
 
 const REAL_ROOT = path.resolve(__dirname, "../..");
 
-const withoutGit = (): NodeJS.ProcessEnv => cleanEnv();
+// Env for the nested jest: no inherited GIT_* or JEST_* (worker id etc.), so the run is hermetic.
+const hermeticEnv = (): NodeJS.ProcessEnv =>
+  Object.fromEntries(
+    Object.entries(cleanEnv()).filter(([k]) => !k.toUpperCase().startsWith("JEST_")),
+  ) as NodeJS.ProcessEnv;
 
 // Plain git invocation that deliberately bypasses the helpers, used only to observe state.
 const observe = (cwd: string, ...args: string[]): string =>
-  execFileSync("git", args, { cwd, encoding: "utf8", env: withoutGit() });
+  execFileSync("git", args, { cwd, encoding: "utf8", env: cleanEnv() });
 
 describe("git environment isolation", () => {
   let clone = "";
@@ -20,13 +24,14 @@ describe("git environment isolation", () => {
     clone = fs.mkdtempSync(path.join(os.tmpdir(), "gitenv-clone-"));
     execFileSync("git", ["clone", "-q", "--no-hardlinks", REAL_ROOT, clone], {
       stdio: "pipe",
-      env: withoutGit(),
+      env: cleanEnv(),
+      timeout: 60000,
     });
-  });
+  }, 120000);
 
   afterAll(() => {
     fs.rmSync(clone, { recursive: true, force: true });
-  });
+  }, 60000);
 
   it("cleanEnv strips every GIT_* variable and keeps the rest", () => {
     const env = cleanEnv({ GIT_DIR: "/x", GIT_AUTHOR_NAME: "a", PATH: "/bin", HOME: "/h" });
@@ -55,7 +60,7 @@ describe("git environment isolation", () => {
           cwd: REAL_ROOT,
           encoding: "utf8",
           env: {
-            ...withoutGit(),
+            ...hermeticEnv(),
             GIT_DIR: path.join(clone, ".git"),
             GIT_WORK_TREE: clone,
             GIT_INDEX_FILE: path.join(clone, ".git", "index"),
