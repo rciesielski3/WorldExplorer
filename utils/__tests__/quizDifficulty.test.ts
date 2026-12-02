@@ -285,7 +285,9 @@ describe("generateQuestionsByDifficulty", () => {
     expect(questions).toHaveLength(3);
     questions.forEach((question) => {
       expect(question.type).toBe("capital");
-      expect(question.question).toMatch(/^What is the capital of /);
+      expect(question).not.toHaveProperty("question");
+      const asked = mockCountries.find((c) => c.code === question.params.countryCode);
+      expect(question.answer).toBe(asked?.capital);
       expect(question.options).toHaveLength(5);
       expect(question.answer).toBeTruthy();
       expect(question.difficulty).toBe("easy");

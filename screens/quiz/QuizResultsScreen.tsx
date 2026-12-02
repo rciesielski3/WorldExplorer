@@ -26,10 +26,8 @@ import { useQuizHistory } from "../../context/QuizHistoryContext";
 interface QuizResultsRouteParams {
   score: number;
   questions: Array<{
-    question: string;
     answer: string;
     selectedAnswer?: string;
-    type?: string;
   }>;
   difficulty?: "easy" | "medium" | "hard";
   timeTaken?: number;

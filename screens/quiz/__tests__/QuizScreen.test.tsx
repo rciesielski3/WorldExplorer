@@ -113,8 +113,8 @@ describe("QuizScreen", () => {
   it("paints answered options with the contrast-checked colours", async () => {
     const practiceQuestions = [
       {
-        type: "country",
-        question: "Pick one",
+        type: "capital",
+        params: { countryCode: "DE" },
         options: ["Alpha", "Beta", "Gamma"],
         answer: "Alpha",
       },
@@ -145,8 +145,8 @@ describe("QuizScreen", () => {
   it("centers the question text horizontally", async () => {
     const practiceQuestions = [
       {
-        type: "country",
-        question: "Which country is highlighted on the map?",
+        type: "capital",
+        params: { countryCode: "DE" },
         options: ["Alpha", "Beta", "Gamma", "Delta"],
         answer: "Alpha",
       },
@@ -155,15 +155,15 @@ describe("QuizScreen", () => {
 
     await act(async () => {});
 
-    const questionText = getByText("Which country is highlighted on the map?");
+    const questionText = getByText("What is the capital of Germany?");
     expect(questionText.props.style).toEqual(expect.objectContaining({ textAlign: "center" }));
   });
 
   it("renders all five options (A-E) for a question with five answers", async () => {
     const practiceQuestions = [
       {
-        type: "country",
-        question: "Pick the correct capital",
+        type: "capital",
+        params: { countryCode: "DE" },
         options: ["Option One", "Option Two", "Option Three", "Option Four", "Option Five"],
         answer: "Option One",
       },
@@ -259,8 +259,8 @@ describe("QuizScreen", () => {
       const options = allOptions.slice(0, count);
       const practiceQuestions = [
         {
-          type: "country",
-          question: `Question with ${count} option(s)`,
+          type: "capital",
+          params: { countryCode: "DE" },
           options,
           answer: options[0],
         },

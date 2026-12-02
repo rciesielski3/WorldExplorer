@@ -1,0 +1,34 @@
+import type { TFunction } from "i18next";
+
+import { getCountryByCode, getLocalizedCountryName } from "./countries";
+import type { Question, QuestionType } from "./quizDifficulty";
+
+/**
+ * Presentation of each question type. A prompt may use {{country}} (localized
+ * name) and {{capital}}.
+ */
+export const QUESTION_TYPE_UI: Record<
+  QuestionType,
+  { promptKey: string; labelKey: string; icon: string }
+> = {
+  capital: {
+    promptKey: "quizCapital",
+    labelKey: "quizTypeCapital",
+    icon: "office-building-outline",
+  },
+  country: { promptKey: "quizCountryCapital", labelKey: "quizTypeCountry", icon: "earth" },
+  flag: { promptKey: "quizFlagBelong", labelKey: "quizTypeFlag", icon: "flag-outline" },
+};
+
+export function getQuestionText(
+  { type, params }: Pick<Question, "type" | "params">,
+  t: TFunction,
+  language: string,
+): string {
+  const country = getCountryByCode(params.countryCode);
+
+  return t(QUESTION_TYPE_UI[type].promptKey, {
+    country: country ? getLocalizedCountryName(country, language) : params.countryCode,
+    capital: country?.capital ?? "",
+  });
+}

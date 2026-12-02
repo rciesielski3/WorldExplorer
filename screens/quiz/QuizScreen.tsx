@@ -25,29 +25,25 @@ import AdBanner from "../../src/components/AdBanner";
 import { FLAG_ASSETS } from "../../utils/flagAssets";
 import { triggerMediumHaptic } from "../../utils/haptics";
 import { useQuizDifficulty } from "../../src/hooks/useQuizDifficulty";
-import { Difficulty } from "../../utils/quizDifficulty";
+import type { Difficulty, Question } from "../../utils/quizDifficulty";
+import { getQuestionText } from "../../utils/quizQuestionText";
 import { getAnswerColors, getAnswerState } from "./answerColors";
 
 const { answerQuestion, countCorrectAnswers, getScoreMessageKey } = require("./quizSession");
 
-interface Question {
-  type: "flag" | "capital" | "country";
-  question: string;
-  flag?: string;
-  options: string[];
-  answer: string;
+type QuizQuestion = Omit<Question, "difficulty"> & {
+  difficulty?: Difficulty;
   selectedAnswer?: string;
   isCorrect?: boolean;
-  difficulty?: "easy" | "medium" | "hard";
-}
+};
 
 const QuizScreen = ({ route, navigation }: any) => {
   const [currentQuestion, setCurrentQuestion] = React.useState(0);
-  const [questions, setQuestions] = React.useState<Question[]>([]);
+  const [questions, setQuestions] = React.useState<QuizQuestion[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [selectedAnswer, setSelectedAnswer] = React.useState<string | null>(null);
   const { theme } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const {
     startQuiz,
     selectedDifficulty,
@@ -118,7 +114,7 @@ const QuizScreen = ({ route, navigation }: any) => {
     }
   }, [practiceQuestions, preSelectedCountryCode, preSelectedDifficulty]);
 
-  const getDifficultyForQuestion = (question: Question): "easy" | "medium" | "hard" => {
+  const getDifficultyForQuestion = (question: QuizQuestion): "easy" | "medium" | "hard" => {
     // Derive difficulty from question type
     // flag questions are easier, capital questions are harder
     switch (question.type) {
@@ -295,7 +291,7 @@ const QuizScreen = ({ route, navigation }: any) => {
             >
               {/* Question Card */}
               <QuestionCard
-                question={answeredQuestion.question}
+                question={getQuestionText(answeredQuestion, t, i18n.language)}
                 questionType={answeredQuestion.type}
                 difficulty={answeredQuestion.difficulty || "medium"}
                 flagSource={
