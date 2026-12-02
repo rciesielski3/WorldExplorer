@@ -1,6 +1,21 @@
 # WorldExplorer Release Notes
 
-## 🚀 Latest Release: v2.1.1
+## 🚀 Latest Release: v2.1.2
+
+**Release Date:** December 2026
+**Version:** 2.1.2 (versionCode 156)
+**Platform:** Android (Google Play Store)
+
+**What's New:**
+- 🔒 **Privacy & Consent** - Google consent dialog for ads in the EU and UK, with privacy options available in Settings
+- 💎 **Premium** - Buying premium reliably removes ads; restoring purchases now tells you whether purchases were restored, nothing was found to restore, or the restore failed
+- 🧠 **Better Quizzes** - Wrong answers are now more varied and less predictable; countries without a capital no longer break quiz questions
+- ♿ **Accessibility** - Added missing screen reader labels on buttons and controls
+- ⚙️ **Under the Hood** - Stability and tooling improvements, including dependency updates
+
+---
+
+## v2.1.1
 
 **Release Date:** November 2026
 **Version:** 2.1.1 (versionCode 155)
