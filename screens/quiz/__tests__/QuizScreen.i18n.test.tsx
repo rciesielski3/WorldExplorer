@@ -1,4 +1,6 @@
 import React from "react";
+import { Image } from "react-native";
+import { FLAG_ASSETS } from "../../../utils/flagAssets";
 import { render, act } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -17,7 +19,7 @@ const practiceQuestions = [
   },
 ];
 
-const renderQuizScreen = () =>
+const renderQuizScreen = (questions: object[] = practiceQuestions) =>
   render(
     <SafeAreaProvider
       initialMetrics={{
@@ -29,7 +31,7 @@ const renderQuizScreen = () =>
         <ThemeProvider>
           <QuizScreen
             navigation={{ navigate: jest.fn() }}
-            route={{ key: "Quiz", name: "Quiz", params: { practiceQuestions } }}
+            route={{ key: "Quiz", name: "Quiz", params: { practiceQuestions: questions } }}
           />
         </ThemeProvider>
       </NavigationContainer>
@@ -72,5 +74,17 @@ describe("QuizScreen question localization", () => {
 
     expect(screen.getByText("Jaka jest stolica kraju Niemcy?")).toBeTruthy();
     expect(screen.queryByText("What is the capital of Germany?")).toBeNull();
+  });
+});
+
+describe("QuizScreen flag question", () => {
+  it("shows the flag of the asked country from the params alone", async () => {
+    const screen = renderQuizScreen([
+      { type: "flag", params: { countryCode: "DE" }, options: ["Germany"], answer: "Germany" },
+    ]);
+    await act(async () => {});
+
+    const sources = screen.UNSAFE_queryAllByType(Image).map((image) => image.props.source);
+    expect(sources).toContain(FLAG_ASSETS["de.png"]);
   });
 });

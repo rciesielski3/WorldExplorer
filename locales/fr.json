@@ -46,7 +46,6 @@
   "quizFlagBelong": "À quel pays appartient ce drapeau ?",
   "quizCapital": "Quelle est la capitale de {{country}} ?",
   "quizCountryCapital": "Quel pays a pour capitale {{capital}} ?",
-  "quizTypeCapital": "Capitale",
   "quizTypeCountry": "Pays",
   "quizTypeFlag": "Drapeau",
   "quizScore": "Votre score",

@@ -14,8 +14,6 @@ export interface QuestionParams {
 export interface Question {
   type: QuestionType;
   params: QuestionParams;
-  /** Key into FLAG_ASSETS, shown above a "flag" question. */
-  flag?: string;
   options: string[];
   answer: string;
   difficulty: Difficulty;

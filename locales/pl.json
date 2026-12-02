@@ -46,7 +46,6 @@
   "quizFlagBelong": "Do którego kraju należy ta flaga?",
   "quizCapital": "Jaka jest stolica kraju {{country}}?",
   "quizCountryCapital": "Który kraj ma stolicę w mieście {{capital}}?",
-  "quizTypeCapital": "Stolica",
   "quizTypeCountry": "Kraj",
   "quizTypeFlag": "Flaga",
   "quizScore": "Twój wynik",

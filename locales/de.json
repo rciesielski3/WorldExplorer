@@ -46,7 +46,6 @@
   "quizFlagBelong": "Zu welchem Land gehört diese Flagge?",
   "quizCapital": "Was ist die Hauptstadt des Landes {{country}}?",
   "quizCountryCapital": "Welches Land hat die Hauptstadt {{capital}}?",
-  "quizTypeCapital": "Hauptstadt",
   "quizTypeCountry": "Land",
   "quizTypeFlag": "Flagge",
   "quizScore": "Ihre Punktzahl",

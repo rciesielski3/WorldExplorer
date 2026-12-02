@@ -5,7 +5,8 @@ import type { Question, QuestionType } from "./quizDifficulty";
 
 /**
  * Presentation of each question type. A prompt may use {{country}} (localized
- * name) and {{capital}}.
+ * name) and {{capital}}. A label can reuse an existing noun key, as "capital"
+ * does ("currency", "language" and "region" exist too).
  */
 export const QUESTION_TYPE_UI: Record<
   QuestionType,
@@ -13,7 +14,7 @@ export const QUESTION_TYPE_UI: Record<
 > = {
   capital: {
     promptKey: "quizCapital",
-    labelKey: "quizTypeCapital",
+    labelKey: "capital",
     icon: "office-building-outline",
   },
   country: { promptKey: "quizCountryCapital", labelKey: "quizTypeCountry", icon: "earth" },

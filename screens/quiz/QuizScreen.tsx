@@ -23,6 +23,7 @@ import { ScreenBackground } from "../../src/components/ScreenBackground";
 import { ContentContainer } from "../../src/components/ContentContainer";
 import AdBanner from "../../src/components/AdBanner";
 import { FLAG_ASSETS } from "../../utils/flagAssets";
+import { getCountryByCode } from "../../utils/countries";
 import { triggerMediumHaptic } from "../../utils/haptics";
 import { useQuizDifficulty } from "../../src/hooks/useQuizDifficulty";
 import type { Difficulty, Question } from "../../utils/quizDifficulty";
@@ -35,6 +36,12 @@ type QuizQuestion = Omit<Question, "difficulty"> & {
   difficulty?: Difficulty;
   selectedAnswer?: string;
   isCorrect?: boolean;
+};
+
+/** The image of a "flag" question, found from the asked country. */
+const getFlagSource = ({ type, params }: QuizQuestion) => {
+  const flagPath = type === "flag" ? getCountryByCode(params.countryCode)?.flagPath : undefined;
+  return flagPath ? FLAG_ASSETS[flagPath] : undefined;
 };
 
 const QuizScreen = ({ route, navigation }: any) => {
@@ -294,11 +301,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                 question={getQuestionText(answeredQuestion, t, i18n.language)}
                 questionType={answeredQuestion.type}
                 difficulty={answeredQuestion.difficulty || "medium"}
-                flagSource={
-                  answeredQuestion.type === "flag" && answeredQuestion.flag
-                    ? FLAG_ASSETS[answeredQuestion.flag]
-                    : undefined
-                }
+                flagSource={getFlagSource(answeredQuestion)}
               />
 
               {/* Answer Buttons */}
