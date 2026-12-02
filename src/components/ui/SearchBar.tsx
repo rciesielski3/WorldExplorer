@@ -1,15 +1,9 @@
-import React, { useState } from 'react';
-import {
-  View,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  ViewStyle,
-} from 'react-native';
-import { useTranslation } from 'react-i18next';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { useTheme } from '../../../context/ThemeContext';
-import { commonTokens } from '../../../theme/tokens';
+import React, { useState } from "react";
+import { View, TextInput, TouchableOpacity, StyleSheet, ViewStyle } from "react-native";
+import { useTranslation } from "react-i18next";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+import { useTheme } from "../../../context/ThemeContext";
+import { commonTokens } from "../../../theme/tokens";
 
 interface SearchBarProps {
   onSearch: (query: string) => void;
@@ -19,27 +13,22 @@ interface SearchBarProps {
 
 export const SearchBar: React.FC<SearchBarProps> = ({
   onSearch,
-  placeholder = 'Search countries...',
+  placeholder = "Search countries...",
   style,
 }) => {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const { theme } = useTheme();
   const { t } = useTranslation();
   const { colors } = theme;
 
   const handleClear = () => {
-    setQuery('');
-    onSearch('');
+    setQuery("");
+    onSearch("");
   };
 
   return (
     <View style={[styles.container, style]}>
-      <MaterialCommunityIcons
-        name="magnify"
-        size={20}
-        color={colors.text}
-        style={styles.icon}
-      />
+      <MaterialCommunityIcons name="magnify" size={20} color={colors.text} style={styles.icon} />
       <TextInput
         style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceVariant }]}
         placeholder={placeholder}
@@ -56,7 +45,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         <TouchableOpacity
           onPress={handleClear}
           accessibilityRole="button"
-          accessibilityLabel={t('a11yClearSearch')}
+          accessibilityLabel={t("a11yClearSearch")}
           testID="clear-btn"
         >
           <MaterialCommunityIcons
@@ -73,8 +62,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: commonTokens.spacing.md,
     paddingVertical: commonTokens.spacing.sm,
     borderRadius: 8,
