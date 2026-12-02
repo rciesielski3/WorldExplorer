@@ -1,17 +1,10 @@
-import React, { useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  Share,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
-import { useRoute, useNavigation, StackActions } from '@react-navigation/native';
-import type { StackNavigationProp } from '@react-navigation/stack';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import React, { useEffect } from "react";
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Share } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
+import { useRoute, useNavigation, StackActions } from "@react-navigation/native";
+import type { StackNavigationProp } from "@react-navigation/stack";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import Animated, {
   ZoomIn,
   FadeInUp,
@@ -19,16 +12,16 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
   withDelay,
-} from 'react-native-reanimated';
-import LottieView from 'lottie-react-native';
-import * as Haptics from 'expo-haptics';
+} from "react-native-reanimated";
+import LottieView from "lottie-react-native";
+import * as Haptics from "expo-haptics";
 
-import { useTheme } from '../../context/ThemeContext';
-import { commonTokens } from '../../theme/tokens';
-import { Button } from '../../src/components/ui/Button';
-import { Card } from '../../src/components/ui/Card';
-import { logger } from '../../utils/logger';
-import { useQuizHistory } from '../../context/QuizHistoryContext';
+import { useTheme } from "../../context/ThemeContext";
+import { commonTokens } from "../../theme/tokens";
+import { Button } from "../../src/components/ui/Button";
+import { Card } from "../../src/components/ui/Card";
+import { logger } from "../../utils/logger";
+import { useQuizHistory } from "../../context/QuizHistoryContext";
 
 interface QuizResultsRouteParams {
   score: number;
@@ -38,7 +31,7 @@ interface QuizResultsRouteParams {
     selectedAnswer?: string;
     type?: string;
   }>;
-  difficulty?: 'easy' | 'medium' | 'hard';
+  difficulty?: "easy" | "medium" | "hard";
   timeTaken?: number;
 }
 
@@ -47,7 +40,7 @@ const AnimatedView = Animated.createAnimatedComponent(View);
 export function QuizResultsScreen() {
   const route = useRoute();
   const navigation = useNavigation<StackNavigationProp<any>>();
-  const { score, questions } = (route.params as QuizResultsRouteParams);
+  const { score, questions } = route.params as QuizResultsRouteParams;
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { addQuizSession } = useQuizHistory();
@@ -56,7 +49,9 @@ export function QuizResultsScreen() {
 
   const scorePercentage = Math.round((score / questions.length) * 100);
   const correctCount = score;
-  const incorrectCount = questions.filter((q) => q.selectedAnswer && q.selectedAnswer !== q.answer).length;
+  const incorrectCount = questions.filter(
+    (q) => q.selectedAnswer && q.selectedAnswer !== q.answer,
+  ).length;
   const skippedCount = questions.filter((q) => !q.selectedAnswer).length;
 
   // Animations
@@ -71,19 +66,22 @@ export function QuizResultsScreen() {
     }
 
     // Animate score badge after 500ms
-    badgeScale.value = withDelay(500, withSpring(1, { damping: 8, mass: 1, overshootClamping: false }));
+    badgeScale.value = withDelay(
+      500,
+      withSpring(1, { damping: 8, mass: 1, overshootClamping: false }),
+    );
   }, []);
 
   React.useEffect(() => {
-    const difficulty = (route.params as QuizResultsRouteParams)?.difficulty || 'medium';
+    const difficulty = (route.params as QuizResultsRouteParams)?.difficulty || "medium";
     addQuizSession({
       timestamp: Date.now(),
-      difficulty: difficulty as 'easy' | 'medium' | 'hard',
+      difficulty: difficulty as "easy" | "medium" | "hard",
       score: (route.params as QuizResultsRouteParams)?.score || 0,
       timeTaken: (route.params as QuizResultsRouteParams)?.timeTaken || 0,
     }).catch((error) => {
-      logger.error('Failed to save quiz session', {
-        context: 'QuizResultsScreen',
+      logger.error("Failed to save quiz session", {
+        context: "QuizResultsScreen",
         timestamp: new Date().toISOString(),
         metadata: { error: String(error) },
       });
@@ -93,22 +91,22 @@ export function QuizResultsScreen() {
 
   const handlePlayAgain = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    navigation.replace('Quiz');
+    navigation.replace("Quiz");
   };
 
   const handleShareScore = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
       await Share.share({
-        message: t('quizShareMessage', {
+        message: t("quizShareMessage", {
           score: scorePercentage,
           defaultValue: `I scored ${scorePercentage}% on World Explorer Quiz!`,
         }),
-        title: t('quizShareTitle', { defaultValue: 'My Quiz Score' }),
+        title: t("quizShareTitle", { defaultValue: "My Quiz Score" }),
       });
     } catch (error) {
-      logger.warn('Failed to share quiz score', {
-        context: 'QuizResultsScreen',
+      logger.warn("Failed to share quiz score", {
+        context: "QuizResultsScreen",
         timestamp: new Date().toISOString(),
         metadata: {
           score: scorePercentage,
@@ -125,7 +123,7 @@ export function QuizResultsScreen() {
       {/* Confetti Animation */}
       <LottieView
         ref={lottieRef}
-        source={require('../../assets/animations/confetti.json')}
+        source={require("../../assets/animations/confetti.json")}
         autoPlay={false}
         loop={false}
         style={styles.confetti}
@@ -133,21 +131,27 @@ export function QuizResultsScreen() {
 
       {/* Top Bar */}
       <View style={styles.topBar}>
-        <Text style={styles.topBarTitle}>{t('quizComplete', { defaultValue: 'Quiz Complete!' })}</Text>
+        <Text style={styles.topBarTitle}>
+          {t("quizComplete", { defaultValue: "Quiz Complete!" })}
+        </Text>
         <TouchableOpacity
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            navigation.replace('Home');
+            navigation.replace("Home");
           }}
           accessibilityRole="button"
-          accessibilityLabel={t('a11yCloseResults')}
+          accessibilityLabel={t("a11yCloseResults")}
           style={styles.closeButton}
         >
           <MaterialCommunityIcons name="close" size={24} color={theme.colors.text} />
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        style={styles.container}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
         {/* Score Badge */}
         <Animated.View
           style={[styles.badgeContainer, badgeAnimatedStyle]}
@@ -155,17 +159,14 @@ export function QuizResultsScreen() {
         >
           <View style={styles.scoreBadge}>
             <Text style={styles.scorePercentage}>{scorePercentage}%</Text>
-            <Text style={styles.scoreLabel}>{t('quizCorrect', { defaultValue: 'Correct' })}</Text>
+            <Text style={styles.scoreLabel}>{t("quizCorrect", { defaultValue: "Correct" })}</Text>
           </View>
         </Animated.View>
 
         {/* Performance Message */}
-        <AnimatedView
-          entering={FadeInUp.delay(600).springify()}
-          style={styles.performanceSection}
-        >
+        <AnimatedView entering={FadeInUp.delay(600).springify()} style={styles.performanceSection}>
           <Text style={styles.performanceTitle}>
-            {t('quizYouGot', { defaultValue: `You got ${scorePercentage}% correct!` })}
+            {t("quizYouGot", { defaultValue: `You got ${scorePercentage}% correct!` })}
           </Text>
           <View style={styles.progressBarContainer}>
             <View style={styles.progressBarBackground}>
@@ -179,27 +180,32 @@ export function QuizResultsScreen() {
               />
             </View>
             <Text style={styles.scoreText}>
-              {score}/{questions.length} {t('quizQuestions', { defaultValue: 'Questions' })}
+              {score}/{questions.length} {t("quizQuestions", { defaultValue: "Questions" })}
             </Text>
           </View>
         </AnimatedView>
 
         {/* Breakdown Cards */}
-        <AnimatedView
-          entering={FadeInUp.delay(800).springify()}
-          style={styles.breakdownContainer}
-        >
-          <Text style={styles.breakdownTitle}>{t('quizBreakdown', { defaultValue: 'Breakdown' })}</Text>
+        <AnimatedView entering={FadeInUp.delay(800).springify()} style={styles.breakdownContainer}>
+          <Text style={styles.breakdownTitle}>
+            {t("quizBreakdown", { defaultValue: "Breakdown" })}
+          </Text>
           <View style={styles.cardsGrid}>
             {/* Correct Card */}
             <Card style={styles.breakdownCard}>
               <View style={styles.cardContent}>
                 <View style={[styles.cardIcon, { backgroundColor: theme.colors.success }]}>
-                  <MaterialCommunityIcons name="check-circle" size={24} color={theme.colors.onAccent} />
+                  <MaterialCommunityIcons
+                    name="check-circle"
+                    size={24}
+                    color={theme.colors.onAccent}
+                  />
                 </View>
                 <View style={styles.cardTextContainer}>
                   <Text style={styles.cardNumber}>{correctCount}</Text>
-                  <Text style={styles.cardLabel}>{t('quizCorrect', { defaultValue: 'Correct' })}</Text>
+                  <Text style={styles.cardLabel}>
+                    {t("quizCorrect", { defaultValue: "Correct" })}
+                  </Text>
                 </View>
               </View>
             </Card>
@@ -208,11 +214,17 @@ export function QuizResultsScreen() {
             <Card style={styles.breakdownCard}>
               <View style={styles.cardContent}>
                 <View style={[styles.cardIcon, { backgroundColor: theme.colors.error }]}>
-                  <MaterialCommunityIcons name="close-circle" size={24} color={theme.colors.onAccent} />
+                  <MaterialCommunityIcons
+                    name="close-circle"
+                    size={24}
+                    color={theme.colors.onAccent}
+                  />
                 </View>
                 <View style={styles.cardTextContainer}>
                   <Text style={styles.cardNumber}>{incorrectCount}</Text>
-                  <Text style={styles.cardLabel}>{t('quizIncorrect', { defaultValue: 'Incorrect' })}</Text>
+                  <Text style={styles.cardLabel}>
+                    {t("quizIncorrect", { defaultValue: "Incorrect" })}
+                  </Text>
                 </View>
               </View>
             </Card>
@@ -221,11 +233,17 @@ export function QuizResultsScreen() {
             <Card style={styles.breakdownCard}>
               <View style={styles.cardContent}>
                 <View style={[styles.cardIcon, { backgroundColor: theme.colors.amber }]}>
-                  <MaterialCommunityIcons name="skip-forward-circle" size={24} color={theme.colors.onAccent} />
+                  <MaterialCommunityIcons
+                    name="skip-next-circle"
+                    size={24}
+                    color={theme.colors.onAccent}
+                  />
                 </View>
                 <View style={styles.cardTextContainer}>
                   <Text style={styles.cardNumber}>{skippedCount}</Text>
-                  <Text style={styles.cardLabel}>{t('quizSkipped', { defaultValue: 'Skipped' })}</Text>
+                  <Text style={styles.cardLabel}>
+                    {t("quizSkipped", { defaultValue: "Skipped" })}
+                  </Text>
                 </View>
               </View>
             </Card>
@@ -233,21 +251,18 @@ export function QuizResultsScreen() {
         </AnimatedView>
 
         {/* Action Buttons */}
-        <AnimatedView
-          entering={FadeInUp.delay(1000).springify()}
-          style={styles.actionsContainer}
-        >
+        <AnimatedView entering={FadeInUp.delay(1000).springify()} style={styles.actionsContainer}>
           <Button
-            label={t('quizPlayAgain', { defaultValue: 'Play Again' })}
+            label={t("quizPlayAgain", { defaultValue: "Play Again" })}
             onPress={handlePlayAgain}
-            accessibilityLabel={t('quizPlayAgain', { defaultValue: 'Play Again' })}
+            accessibilityLabel={t("quizPlayAgain", { defaultValue: "Play Again" })}
             variant="filled"
             style={styles.primaryButton}
           />
           <Button
-            label={t('quizShareScore', { defaultValue: 'Share Score' })}
+            label={t("quizShareScore", { defaultValue: "Share Score" })}
             onPress={handleShareScore}
-            accessibilityLabel={t('quizShareScore', { defaultValue: 'Share Score' })}
+            accessibilityLabel={t("quizShareScore", { defaultValue: "Share Score" })}
             variant="outlined"
             style={styles.secondaryButton}
           />
@@ -267,18 +282,18 @@ const createStyles = (theme: any) =>
       backgroundColor: theme.colors.background,
     },
     confetti: {
-      position: 'absolute',
+      position: "absolute",
       top: 0,
       left: 0,
       right: 0,
       height: 400,
       zIndex: 100,
-      pointerEvents: 'none',
+      pointerEvents: "none",
     },
     topBar: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
       paddingHorizontal: commonTokens.spacing.lg,
       paddingVertical: commonTokens.spacing.md,
       borderBottomWidth: 1,
@@ -288,14 +303,14 @@ const createStyles = (theme: any) =>
       fontSize: commonTokens.typography.displayMd.fontSize,
       fontFamily: commonTokens.typography.displayMd.fontFamily,
       color: theme.colors.text,
-      fontWeight: '700',
+      fontWeight: "700",
     },
     closeButton: {
       width: 40,
       height: 40,
       borderRadius: commonTokens.borderRadius.full,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       backgroundColor: theme.colors.surface,
     },
     container: {
@@ -307,7 +322,7 @@ const createStyles = (theme: any) =>
       paddingBottom: commonTokens.spacing.xl,
     },
     badgeContainer: {
-      alignItems: 'center',
+      alignItems: "center",
       marginTop: commonTokens.spacing.xl,
       marginBottom: commonTokens.spacing.xl,
     },
@@ -316,20 +331,20 @@ const createStyles = (theme: any) =>
       height: 180,
       borderRadius: 90,
       backgroundColor: theme.colors.primary,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       ...theme.shadows.lg,
     },
     scorePercentage: {
       fontSize: 56,
       fontFamily: commonTokens.typography.displayMd.fontFamily,
       color: theme.colors.onAccent,
-      fontWeight: '700',
+      fontWeight: "700",
     },
     scoreLabel: {
       fontSize: commonTokens.typography.bodyMd.fontSize,
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
-      color: 'rgba(255, 255, 255, 0.8)',
+      color: "rgba(255, 255, 255, 0.8)",
       marginTop: commonTokens.spacing.xs,
     },
     performanceSection: {
@@ -339,9 +354,9 @@ const createStyles = (theme: any) =>
       fontSize: commonTokens.typography.displaySm.fontSize,
       fontFamily: commonTokens.typography.displaySm.fontFamily,
       color: theme.colors.text,
-      fontWeight: '700',
+      fontWeight: "700",
       marginBottom: commonTokens.spacing.md,
-      textAlign: 'center',
+      textAlign: "center",
     },
     progressBarContainer: {
       gap: commonTokens.spacing.md,
@@ -350,11 +365,11 @@ const createStyles = (theme: any) =>
       height: 12,
       borderRadius: commonTokens.borderRadius.full,
       backgroundColor: theme.colors.surface,
-      overflow: 'hidden',
+      overflow: "hidden",
       ...theme.shadows.sm,
     },
     progressBarFill: {
-      height: '100%',
+      height: "100%",
       borderRadius: commonTokens.borderRadius.full,
       backgroundColor: theme.colors.primary,
     },
@@ -362,7 +377,7 @@ const createStyles = (theme: any) =>
       fontSize: commonTokens.typography.bodyMd.fontSize,
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
       color: theme.colors.textSecondary,
-      textAlign: 'center',
+      textAlign: "center",
     },
     breakdownContainer: {
       marginBottom: commonTokens.spacing.xl,
@@ -371,7 +386,7 @@ const createStyles = (theme: any) =>
       fontSize: commonTokens.typography.titleLg.fontSize,
       fontFamily: commonTokens.typography.titleLg.fontFamily,
       color: theme.colors.text,
-      fontWeight: '700',
+      fontWeight: "700",
       marginBottom: commonTokens.spacing.md,
     },
     cardsGrid: {
@@ -381,16 +396,16 @@ const createStyles = (theme: any) =>
       marginBottom: 0,
     },
     cardContent: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       gap: commonTokens.spacing.md,
     },
     cardIcon: {
       width: 50,
       height: 50,
       borderRadius: commonTokens.borderRadius.lg,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
     },
     cardTextContainer: {
       flex: 1,
@@ -399,7 +414,7 @@ const createStyles = (theme: any) =>
       fontSize: commonTokens.typography.displaySm.fontSize,
       fontFamily: commonTokens.typography.displaySm.fontFamily,
       color: theme.colors.text,
-      fontWeight: '700',
+      fontWeight: "700",
     },
     cardLabel: {
       fontSize: commonTokens.typography.bodyMd.fontSize,
@@ -412,10 +427,10 @@ const createStyles = (theme: any) =>
       marginTop: commonTokens.spacing.lg,
     },
     primaryButton: {
-      width: '100%',
+      width: "100%",
     },
     secondaryButton: {
-      width: '100%',
+      width: "100%",
     },
     navigationBarPlaceholder: {
       height: commonTokens.spacing.xxl,

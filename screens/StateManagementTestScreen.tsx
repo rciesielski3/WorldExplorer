@@ -12,24 +12,24 @@
  * navigated to for manual testing. Remove or hide in production.
  */
 
-import React, { useReducer, useContext, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  StatusBar,
-} from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import React, { useReducer, useContext, useEffect } from "react";
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar } from "react-native";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 
-import { ThemeContext } from '../context/ThemeContext';
-import ErrorCard from '../src/components/ui/ErrorCard';
-import EmptyStateCard from '../src/components/ui/EmptyStateCard';
-import type { ApiError } from '../types/errors';
-import { createApiError, ERRORS } from '../types/errors';
-import { spacing, radius, typography, darkTheme, lightTheme, type ThemeColors } from '../theme/tokens';
-import { logger } from '../utils/logger';
+import { ThemeContext } from "../context/ThemeContext";
+import ErrorCard from "../src/components/ui/ErrorCard";
+import EmptyStateCard from "../src/components/ui/EmptyStateCard";
+import type { ApiError } from "../types/errors";
+import { createApiError, ERRORS } from "../types/errors";
+import {
+  spacing,
+  radius,
+  typography,
+  darkTheme,
+  lightTheme,
+  type ThemeColors,
+} from "../theme/tokens";
+import { logger } from "../utils/logger";
 
 interface TestState {
   displayedError: ApiError | null;
@@ -38,81 +38,73 @@ interface TestState {
 }
 
 type TestAction =
-  | { type: 'SHOW_NETWORK_ERROR' }
-  | { type: 'SHOW_NOT_FOUND_ERROR' }
-  | { type: 'SHOW_SERVER_ERROR' }
-  | { type: 'SHOW_INVALID_DATA_ERROR' }
-  | { type: 'CLEAR_ERROR' }
-  | { type: 'CLEAR_LOG' }
-  | { type: 'TOGGLE_EMPTY_STATE' }
-  | { type: 'ADD_LOG'; payload: string };
+  | { type: "SHOW_NETWORK_ERROR" }
+  | { type: "SHOW_NOT_FOUND_ERROR" }
+  | { type: "SHOW_SERVER_ERROR" }
+  | { type: "SHOW_INVALID_DATA_ERROR" }
+  | { type: "CLEAR_ERROR" }
+  | { type: "CLEAR_LOG" }
+  | { type: "TOGGLE_EMPTY_STATE" }
+  | { type: "ADD_LOG"; payload: string };
 
 const initialState: TestState = {
   displayedError: null,
   emptyStateShown: false,
-  testLog: ['Test screen initialized'],
+  testLog: ["Test screen initialized"],
 };
 
 function testReducer(state: TestState, action: TestAction): TestState {
   switch (action.type) {
-    case 'SHOW_NETWORK_ERROR': {
-      const error = createApiError('NETWORK', 'Cannot connect to API');
+    case "SHOW_NETWORK_ERROR": {
+      const error = createApiError("NETWORK", "Cannot connect to API");
       return {
         ...state,
         displayedError: error,
-        testLog: [...state.testLog, '✓ Network error shown'],
+        testLog: [...state.testLog, "✓ Network error shown"],
       };
     }
-    case 'SHOW_NOT_FOUND_ERROR': {
-      const error = createApiError('NOT_FOUND', 'Data not found', undefined, 404);
+    case "SHOW_NOT_FOUND_ERROR": {
+      const error = createApiError("NOT_FOUND", "Data not found", undefined, 404);
       return {
         ...state,
         displayedError: error,
-        testLog: [...state.testLog, '✓ Not found error shown'],
+        testLog: [...state.testLog, "✓ Not found error shown"],
       };
     }
-    case 'SHOW_SERVER_ERROR': {
-      const error = createApiError(
-        'SERVER_ERROR',
-        'Server returned an error',
-        undefined,
-        500
-      );
+    case "SHOW_SERVER_ERROR": {
+      const error = createApiError("SERVER_ERROR", "Server returned an error", undefined, 500);
       return {
         ...state,
         displayedError: error,
-        testLog: [...state.testLog, '✓ Server error shown'],
+        testLog: [...state.testLog, "✓ Server error shown"],
       };
     }
-    case 'SHOW_INVALID_DATA_ERROR': {
-      const error = createApiError('INVALID_DATA', 'Invalid data format');
+    case "SHOW_INVALID_DATA_ERROR": {
+      const error = createApiError("INVALID_DATA", "Invalid data format");
       return {
         ...state,
         displayedError: error,
-        testLog: [...state.testLog, '✓ Invalid data error shown'],
+        testLog: [...state.testLog, "✓ Invalid data error shown"],
       };
     }
-    case 'CLEAR_ERROR':
+    case "CLEAR_ERROR":
       return {
         ...state,
         displayedError: null,
-        testLog: [...state.testLog, '✓ Error cleared'],
+        testLog: [...state.testLog, "✓ Error cleared"],
       };
-    case 'CLEAR_LOG':
+    case "CLEAR_LOG":
       return {
         ...state,
-        testLog: ['Test log cleared'],
+        testLog: ["Test log cleared"],
       };
-    case 'TOGGLE_EMPTY_STATE':
+    case "TOGGLE_EMPTY_STATE":
       return {
         ...state,
         emptyStateShown: !state.emptyStateShown,
-        testLog: [
-          ...state.testLog,
-          `✓ Empty state ${!state.emptyStateShown ? 'shown' : 'hidden'}`,
-        ],
+        testLog: [...state.testLog, `✓ Empty state ${!state.emptyStateShown ? "shown" : "hidden"}`],
       };
-    case 'ADD_LOG':
+    case "ADD_LOG":
       return {
         ...state,
         testLog: [...state.testLog, action.payload],
@@ -126,34 +118,34 @@ const StateManagementTestScreen: React.FC = () => {
   const [state, dispatch] = useReducer(testReducer, initialState);
   const themeContext = useContext(ThemeContext);
   if (!themeContext) {
-    throw new Error('StateManagementTestScreen must be used within ThemeProvider');
+    throw new Error("StateManagementTestScreen must be used within ThemeProvider");
   }
   const { theme } = themeContext;
   const colors = theme.isDarkMode ? darkTheme.colors : lightTheme.colors;
 
   useEffect(() => {
-    logger.info('StateManagementTestScreen mounted - testing error handling patterns', {
-      context: 'StateManagementTestScreen',
+    logger.info("StateManagementTestScreen mounted - testing error handling patterns", {
+      context: "StateManagementTestScreen",
       timestamp: new Date().toISOString(),
     });
   }, []);
 
   const handleRetry = async () => {
-    dispatch({ type: 'ADD_LOG', payload: '⟳ Retry button pressed (simulating API retry)' });
+    dispatch({ type: "ADD_LOG", payload: "⟳ Retry button pressed (simulating API retry)" });
     // Simulate retry delay
     await new Promise((resolve) => setTimeout(resolve, 1000));
-    dispatch({ type: 'ADD_LOG', payload: '✓ Retry completed' });
-    dispatch({ type: 'CLEAR_ERROR' });
+    dispatch({ type: "ADD_LOG", payload: "✓ Retry completed" });
+    dispatch({ type: "CLEAR_ERROR" });
   };
 
   const handleDismiss = () => {
-    dispatch({ type: 'ADD_LOG', payload: '✕ Error dismissed' });
-    dispatch({ type: 'CLEAR_ERROR' });
+    dispatch({ type: "ADD_LOG", payload: "✕ Error dismissed" });
+    dispatch({ type: "CLEAR_ERROR" });
   };
 
   const handleEmptyStateAction = () => {
-    dispatch({ type: 'ADD_LOG', payload: '⟳ Empty state action triggered' });
-    dispatch({ type: 'TOGGLE_EMPTY_STATE' });
+    dispatch({ type: "ADD_LOG", payload: "⟳ Empty state action triggered" });
+    dispatch({ type: "TOGGLE_EMPTY_STATE" });
   };
 
   const styles = theme.isDarkMode ? _darkStyles : _lightStyles;
@@ -163,7 +155,7 @@ const StateManagementTestScreen: React.FC = () => {
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
     >
-      <StatusBar barStyle={theme.isDarkMode ? 'light-content' : 'dark-content'} />
+      <StatusBar barStyle={theme.isDarkMode ? "light-content" : "dark-content"} />
 
       <View style={styles.header}>
         <Text style={styles.title}>State Management & Error Handling Test</Text>
@@ -183,7 +175,7 @@ const StateManagementTestScreen: React.FC = () => {
         <View style={styles.buttonGrid}>
           <TouchableOpacity
             style={[styles.testButton, { borderColor: colors.error }]}
-            onPress={() => dispatch({ type: 'SHOW_NETWORK_ERROR' })}
+            onPress={() => dispatch({ type: "SHOW_NETWORK_ERROR" })}
             accessibilityRole="button"
             accessibilityLabel="Network Error"
           >
@@ -193,17 +185,17 @@ const StateManagementTestScreen: React.FC = () => {
 
           <TouchableOpacity
             style={[styles.testButton, { borderColor: colors.error }]}
-            onPress={() => dispatch({ type: 'SHOW_NOT_FOUND_ERROR' })}
+            onPress={() => dispatch({ type: "SHOW_NOT_FOUND_ERROR" })}
             accessibilityRole="button"
             accessibilityLabel="Not Found (404)"
           >
-            <MaterialCommunityIcons name="file-not-found" size={20} color={colors.error} />
+            <MaterialCommunityIcons name="file-question-outline" size={20} color={colors.error} />
             <Text style={styles.testButtonText}>Not Found (404)</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.testButton, { borderColor: colors.error }]}
-            onPress={() => dispatch({ type: 'SHOW_SERVER_ERROR' })}
+            onPress={() => dispatch({ type: "SHOW_SERVER_ERROR" })}
             accessibilityRole="button"
             accessibilityLabel="Server Error (500)"
           >
@@ -213,7 +205,7 @@ const StateManagementTestScreen: React.FC = () => {
 
           <TouchableOpacity
             style={[styles.testButton, { borderColor: colors.error }]}
-            onPress={() => dispatch({ type: 'SHOW_INVALID_DATA_ERROR' })}
+            onPress={() => dispatch({ type: "SHOW_INVALID_DATA_ERROR" })}
             accessibilityRole="button"
             accessibilityLabel="Invalid Data"
           >
@@ -253,13 +245,13 @@ const StateManagementTestScreen: React.FC = () => {
 
         <TouchableOpacity
           style={[styles.testButton, { borderColor: colors.primary }]}
-          onPress={() => dispatch({ type: 'TOGGLE_EMPTY_STATE' })}
+          onPress={() => dispatch({ type: "TOGGLE_EMPTY_STATE" })}
           accessibilityRole="button"
-          accessibilityLabel={`${state.emptyStateShown ? 'Hide' : 'Show'} Empty State`}
+          accessibilityLabel={`${state.emptyStateShown ? "Hide" : "Show"} Empty State`}
         >
           <MaterialCommunityIcons name="inbox-outline" size={20} color={colors.primary} />
           <Text style={styles.testButtonText}>
-            {state.emptyStateShown ? 'Hide' : 'Show'} Empty State
+            {state.emptyStateShown ? "Hide" : "Show"} Empty State
           </Text>
         </TouchableOpacity>
 
@@ -290,19 +282,24 @@ const StateManagementTestScreen: React.FC = () => {
         <Text style={styles.sectionTitle}>Design Tokens Applied</Text>
         <View style={styles.tokensList}>
           <Text style={styles.tokenItem}>
-            <MaterialCommunityIcons name="check-circle" size={14} color={colors.success} /> Spacing: xs(4), sm(8), md(12), lg(16), xl(24), xxl(32)
+            <MaterialCommunityIcons name="check-circle" size={14} color={colors.success} /> Spacing:
+            xs(4), sm(8), md(12), lg(16), xl(24), xxl(32)
           </Text>
           <Text style={styles.tokenItem}>
-            <MaterialCommunityIcons name="check-circle" size={14} color={colors.success} /> Radius: sm(6), md(8), lg(12), xl(16), full(999)
+            <MaterialCommunityIcons name="check-circle" size={14} color={colors.success} /> Radius:
+            sm(6), md(8), lg(12), xl(16), full(999)
           </Text>
           <Text style={styles.tokenItem}>
-            <MaterialCommunityIcons name="check-circle" size={14} color={colors.success} /> Typography: displayLg, bodyMd, titleMd, label
+            <MaterialCommunityIcons name="check-circle" size={14} color={colors.success} />{" "}
+            Typography: displayLg, bodyMd, titleMd, label
           </Text>
           <Text style={styles.tokenItem}>
-            <MaterialCommunityIcons name="check-circle" size={14} color={colors.success} /> Theme: Dark/Light modes with semantic colors
+            <MaterialCommunityIcons name="check-circle" size={14} color={colors.success} /> Theme:
+            Dark/Light modes with semantic colors
           </Text>
           <Text style={styles.tokenItem}>
-            <MaterialCommunityIcons name="check-circle" size={14} color={colors.success} /> Error colors: {colors.error} bg + borders
+            <MaterialCommunityIcons name="check-circle" size={14} color={colors.success} /> Error
+            colors: {colors.error} bg + borders
           </Text>
         </View>
       </View>
@@ -312,12 +309,16 @@ const StateManagementTestScreen: React.FC = () => {
         <View style={styles.logHeader}>
           <Text style={styles.sectionTitle}>Test Log</Text>
           <TouchableOpacity
-            onPress={() => dispatch({ type: 'CLEAR_LOG' })}
+            onPress={() => dispatch({ type: "CLEAR_LOG" })}
             accessibilityRole="button"
             accessibilityLabel="Clear test log"
             style={styles.clearLogButton}
           >
-            <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.textSecondary} />
+            <MaterialCommunityIcons
+              name="trash-can-outline"
+              size={16}
+              color={colors.textSecondary}
+            />
           </TouchableOpacity>
         </View>
         <View style={styles.logContainer}>
@@ -335,27 +336,13 @@ const StateManagementTestScreen: React.FC = () => {
         <Text style={styles.instruction}>
           ✓ ErrorCard displays with correct icon based on error type
         </Text>
-        <Text style={styles.instruction}>
-          ✓ Retry button appears only for retryable errors
-          </Text>
-        <Text style={styles.instruction}>
-          ✓ Retry and dismiss buttons trigger haptic feedback
-        </Text>
-        <Text style={styles.instruction}>
-          ✓ EmptyStateCard renders with custom icon and action
-        </Text>
-        <Text style={styles.instruction}>
-          ✓ All components use theme colors (dark/light mode)
-        </Text>
-        <Text style={styles.instruction}>
-          ✓ No console errors during interaction
-        </Text>
-        <Text style={styles.instruction}>
-          ✓ useReducer pattern manages state correctly
-        </Text>
-        <Text style={styles.instruction}>
-          ✓ Design tokens applied consistently
-        </Text>
+        <Text style={styles.instruction}>✓ Retry button appears only for retryable errors</Text>
+        <Text style={styles.instruction}>✓ Retry and dismiss buttons trigger haptic feedback</Text>
+        <Text style={styles.instruction}>✓ EmptyStateCard renders with custom icon and action</Text>
+        <Text style={styles.instruction}>✓ All components use theme colors (dark/light mode)</Text>
+        <Text style={styles.instruction}>✓ No console errors during interaction</Text>
+        <Text style={styles.instruction}>✓ useReducer pattern manages state correctly</Text>
+        <Text style={styles.instruction}>✓ Design tokens applied consistently</Text>
       </View>
     </ScrollView>
   );
@@ -385,11 +372,11 @@ function createStyles(colors: ThemeColors, isDarkMode: boolean) {
     },
     section: {
       marginBottom: spacing.xxl,
-      backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
+      backgroundColor: isDarkMode ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)",
       borderRadius: radius.lg,
       padding: spacing.lg,
       borderWidth: 1,
-      borderColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
+      borderColor: isDarkMode ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
     },
     lastSection: {
       marginBottom: spacing.xl,
@@ -405,46 +392,46 @@ function createStyles(colors: ThemeColors, isDarkMode: boolean) {
       marginBottom: spacing.lg,
     },
     buttonGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
+      flexDirection: "row",
+      flexWrap: "wrap",
       gap: spacing.md,
       marginBottom: spacing.lg,
     },
     testButton: {
       flex: 1,
-      minWidth: '45%',
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      minWidth: "45%",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
       paddingVertical: spacing.md,
       paddingHorizontal: spacing.md,
       borderRadius: radius.md,
       borderWidth: 1,
-      backgroundColor: isDarkMode ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
+      backgroundColor: isDarkMode ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)",
       gap: spacing.sm,
     },
     testButtonText: {
       ...typography.titleMd,
       color: colors.text,
-      fontWeight: '600',
+      fontWeight: "600",
     },
     componentPreview: {
       marginTop: spacing.lg,
       paddingTop: spacing.lg,
       borderTopWidth: 1,
-      borderTopColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
+      borderTopColor: isDarkMode ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
     },
     emptyPreview: {
       marginTop: spacing.lg,
       paddingTop: spacing.lg,
       borderTopWidth: 1,
-      borderTopColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
-      alignItems: 'center',
+      borderTopColor: isDarkMode ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
+      alignItems: "center",
     },
     previewPlaceholder: {
       ...typography.bodyMd,
       color: colors.textTertiary,
-      textAlign: 'center',
+      textAlign: "center",
     },
     tokensList: {
       gap: spacing.sm,
@@ -452,19 +439,19 @@ function createStyles(colors: ThemeColors, isDarkMode: boolean) {
     tokenItem: {
       ...typography.bodyMd,
       color: colors.textSecondary,
-      alignItems: 'center',
+      alignItems: "center",
     },
     logHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
       marginBottom: spacing.md,
     },
     clearLogButton: {
       padding: spacing.sm,
     },
     logContainer: {
-      backgroundColor: isDarkMode ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.05)',
+      backgroundColor: isDarkMode ? "rgba(0,0,0,0.3)" : "rgba(0,0,0,0.05)",
       borderRadius: radius.md,
       padding: spacing.md,
       maxHeight: 200,
@@ -473,7 +460,7 @@ function createStyles(colors: ThemeColors, isDarkMode: boolean) {
       ...typography.bodySm,
       color: colors.textSecondary,
       marginBottom: spacing.xs,
-      fontFamily: 'monospace',
+      fontFamily: "monospace",
     },
     instruction: {
       ...typography.bodyMd,

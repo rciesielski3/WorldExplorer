@@ -1,11 +1,18 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import * as Haptics from 'expo-haptics';
+import React from "react";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+import * as Haptics from "expo-haptics";
 
-import { useTheme } from '../../../context/ThemeContext';
-import type { ApiError } from '../../../types/errors';
-import { spacing, radius, typography, type ThemeColors, darkTheme, lightTheme } from '../../../theme/tokens';
+import { useTheme } from "../../../context/ThemeContext";
+import type { ApiError } from "../../../types/errors";
+import {
+  spacing,
+  radius,
+  typography,
+  type ThemeColors,
+  darkTheme,
+  lightTheme,
+} from "../../../theme/tokens";
 
 interface ErrorCardProps {
   error: ApiError;
@@ -43,7 +50,7 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
   onDismiss,
   showRetryButton = true,
   showDismissButton = false,
-  testID = 'error-card',
+  testID = "error-card",
 }) => {
   const { theme } = useTheme();
   const colors = theme.colors;
@@ -80,26 +87,14 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
     >
       <View style={styles.content}>
         <View style={styles.iconContainer}>
-          <MaterialCommunityIcons
-            name={errorIcon}
-            size={24}
-            color={colors.error}
-          />
+          <MaterialCommunityIcons name={errorIcon} size={24} color={colors.error} />
         </View>
 
         <View style={styles.textContainer}>
-          <Text
-            style={styles.errorMessage}
-            numberOfLines={3}
-            accessibilityLabel="Error message"
-          >
+          <Text style={styles.errorMessage} numberOfLines={3} accessibilityLabel="Error message">
             {error.message}
           </Text>
-          {error.statusCode && (
-            <Text style={styles.statusCode}>
-              Code: {error.statusCode}
-            </Text>
-          )}
+          {error.statusCode && <Text style={styles.statusCode}>Code: {error.statusCode}</Text>}
         </View>
       </View>
 
@@ -149,21 +144,21 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
 };
 
 function getErrorIcon(
-  errorType: 'NETWORK' | 'NOT_FOUND' | 'INVALID_DATA' | 'UNAUTHORIZED' | 'SERVER_ERROR' | 'UNKNOWN'
+  errorType: "NETWORK" | "NOT_FOUND" | "INVALID_DATA" | "UNAUTHORIZED" | "SERVER_ERROR" | "UNKNOWN",
 ): string {
   switch (errorType) {
-    case 'NETWORK':
-      return 'wifi-off';
-    case 'NOT_FOUND':
-      return 'file-not-found';
-    case 'INVALID_DATA':
-      return 'alert-circle-outline';
-    case 'UNAUTHORIZED':
-      return 'lock-outline';
-    case 'SERVER_ERROR':
-      return 'server-network-off';
+    case "NETWORK":
+      return "wifi-off";
+    case "NOT_FOUND":
+      return "file-question-outline";
+    case "INVALID_DATA":
+      return "alert-circle-outline";
+    case "UNAUTHORIZED":
+      return "lock-outline";
+    case "SERVER_ERROR":
+      return "server-network-off";
     default:
-      return 'alert-outline';
+      return "alert-outline";
   }
 }
 
@@ -178,7 +173,7 @@ function createStyles(colors: ThemeColors) {
       marginBottom: spacing.md,
     },
     content: {
-      flexDirection: 'row',
+      flexDirection: "row",
       marginBottom: spacing.md,
     },
     iconContainer: {
@@ -186,14 +181,14 @@ function createStyles(colors: ThemeColors) {
       height: 32,
       borderRadius: radius.sm,
       backgroundColor: colors.errorIconBg,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
       marginRight: spacing.md,
       flexShrink: 0,
     },
     textContainer: {
       flex: 1,
-      justifyContent: 'center',
+      justifyContent: "center",
     },
     errorMessage: {
       ...typography.bodyMd,
@@ -206,7 +201,7 @@ function createStyles(colors: ThemeColors) {
       color: colors.textSecondary,
     },
     actionRow: {
-      flexDirection: 'row',
+      flexDirection: "row",
       gap: spacing.sm,
       paddingTop: spacing.sm,
       borderTopWidth: 1,
@@ -214,9 +209,9 @@ function createStyles(colors: ThemeColors) {
     },
     button: {
       flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
       paddingVertical: spacing.sm,
       paddingHorizontal: spacing.md,
       borderRadius: radius.sm,
@@ -237,12 +232,12 @@ function createStyles(colors: ThemeColors) {
     retryButtonText: {
       ...typography.titleMd,
       color: colors.error,
-      fontWeight: '600',
+      fontWeight: "600",
     },
     dismissButtonText: {
       ...typography.titleMd,
       color: colors.textSecondary,
-      fontWeight: '600',
+      fontWeight: "600",
     },
   });
 }
