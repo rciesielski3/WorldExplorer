@@ -11,6 +11,7 @@ import { ScreenBackground } from "../src/components/ScreenBackground";
 import { ContentContainer } from "../src/components/ContentContainer";
 import AdBanner from "../src/components/AdBanner";
 import { SearchBar } from "../src/components/ui/SearchBar";
+import { BackButton, goBackOrHome } from "../src/components/ui/BackButton";
 import {
   fetchCountries,
   getLocalizedCountryName,
@@ -136,6 +137,7 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
       <ScreenBackground gradient="explore" />
       <ContentContainer>
         <View style={styles.containerContent}>
+          <BackButton onPress={() => goBackOrHome(navigation)} />
           <View style={styles.exploreHeaderCard}>
             <Text style={styles.title}>{t("exploreCountries")}</Text>
             <Text style={styles.subtitle2}>{t("homeHeroSubtitle")}</Text>

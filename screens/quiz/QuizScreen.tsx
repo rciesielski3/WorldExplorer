@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
 import { commonTokens } from "../../theme/tokens";
 import { TopBar } from "../../src/components/Navigation/TopBar";
+import { goBackOrHome } from "../../src/components/ui/BackButton";
 import { ProgressBar } from "../../src/components/ui/ProgressBar";
 import { QuestionCard } from "../../src/components/ui/QuestionCard";
 import { Button } from "../../src/components/ui/Button";
@@ -183,7 +184,7 @@ const QuizScreen = ({ route, navigation }: any) => {
       <ScreenBackground gradient="map" />
       <View style={{ flex: 1 }}>
         {/* Top Bar */}
-        <TopBar title={t("quiz")} />
+        <TopBar title={t("quiz")} showBack onBackPress={() => goBackOrHome(navigation)} />
 
         <ContentContainer>
           {/* Progress Bar */}
