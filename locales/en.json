@@ -125,6 +125,8 @@
   "currentStreak": "Current Streak",
   "bestScore": "Best Score",
   "selectDifficulty": "Select Difficulty",
+  "quizUnavailableTitle": "Questions unavailable",
+  "quizUnavailableMessage": "We couldn't prepare the quiz questions. Please try again.",
   "difficulty_easy": "Easy",
   "difficulty_medium": "Medium",
   "difficulty_hard": "Hard",

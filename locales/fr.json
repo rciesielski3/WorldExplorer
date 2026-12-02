@@ -125,6 +125,8 @@
   "currentStreak": "Série Actuelle",
   "bestScore": "Meilleur Score",
   "selectDifficulty": "Choisir la Difficulté",
+  "quizUnavailableTitle": "Questions indisponibles",
+  "quizUnavailableMessage": "Impossible de préparer les questions du quiz. Veuillez réessayer.",
   "difficulty_easy": "Facile",
   "difficulty_medium": "Moyen",
   "difficulty_hard": "Difficile",

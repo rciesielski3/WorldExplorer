@@ -46,7 +46,12 @@ const QuizScreen = ({ route, navigation }: any) => {
   const [selectedAnswer, setSelectedAnswer] = React.useState<string | null>(null);
   const { theme } = useTheme();
   const { t } = useTranslation();
-  const { startQuiz, selectedDifficulty, questions: difficultyQuestions } = useQuizDifficulty();
+  const {
+    startQuiz,
+    selectedDifficulty,
+    questions: difficultyQuestions,
+    hasFailed,
+  } = useQuizDifficulty();
   const practiceQuestions = route.params?.practiceQuestions;
   // Daily challenge deep link (see HomeScreen's DailyChallengeCard): the
   // country picker step doesn't exist in this screen today (quizzes always
@@ -191,8 +196,34 @@ const QuizScreen = ({ route, navigation }: any) => {
             <ProgressBar progress={progress} />
           </View>
 
+          {/* Generation failed: explain and offer a retry instead of a blank screen */}
+          {hasFailed && (
+            <View style={localStyles.errorState}>
+              {/* Only the message is grouped, so the retry button stays focusable. */}
+              <View
+                accessible
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                accessibilityLabel={`${t("quizUnavailableTitle")}. ${t("quizUnavailableMessage")}`}
+                style={localStyles.errorText}
+              >
+                <Text style={localStyles.difficultyTitle}>{t("quizUnavailableTitle")}</Text>
+                <Text style={localStyles.errorMessage}>{t("quizUnavailableMessage")}</Text>
+              </View>
+              <Button
+                label={t("quizTryAgain")}
+                accessibilityLabel={t("quizTryAgain")}
+                onPress={() => {
+                  setCurrentQuestion(0);
+                  setSelectedAnswer(null);
+                  startQuiz(selectedDifficulty);
+                }}
+              />
+            </View>
+          )}
+
           {/* Difficulty Selector */}
-          {!questions.length && (
+          {!hasFailed && !questions.length && (
             <ScrollView
               style={{ flex: 1 }}
               contentContainerStyle={{
@@ -235,15 +266,16 @@ const QuizScreen = ({ route, navigation }: any) => {
           )}
 
           {/* Content */}
-          {questions.length === 0 ? null : currentQuestion < questions.length ? (
+          {hasFailed || questions.length === 0 ? null : currentQuestion < questions.length ? (
             <ScrollView
               style={{ flex: 1 }}
+              // No `alignItems` here: it would shrink-wrap the answer rows and
+              // leave the `flex: 1` answer buttons with zero width for their labels.
               contentContainerStyle={{
                 padding: commonTokens.spacing.lg,
                 paddingBottom: 100, // Space for floating nav
                 flexGrow: 1,
                 justifyContent: "center",
-                alignItems: "center",
               }}
               scrollEventThrottle={16}
             >
@@ -556,6 +588,24 @@ const QuizScreen = ({ route, navigation }: any) => {
 
 const createLocalStyles = (theme: any) =>
   StyleSheet.create({
+    errorState: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      gap: commonTokens.spacing.md,
+      paddingHorizontal: commonTokens.spacing.lg,
+      paddingBottom: 100,
+    },
+    errorText: {
+      alignItems: "center",
+      gap: commonTokens.spacing.sm,
+    },
+    errorMessage: {
+      fontSize: commonTokens.typography.bodyMd.fontSize,
+      fontFamily: commonTokens.typography.bodyMd.fontFamily,
+      color: theme.colors.text,
+      textAlign: "center",
+    },
     difficultySelector: {
       paddingHorizontal: commonTokens.spacing.lg,
       paddingTop: commonTokens.spacing.md,

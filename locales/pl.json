@@ -125,6 +125,8 @@
   "currentStreak": "Aktualna Passa",
   "bestScore": "Najlepszy Wynik",
   "selectDifficulty": "Wybierz Poziom Trudności",
+  "quizUnavailableTitle": "Pytania niedostępne",
+  "quizUnavailableMessage": "Nie udało się przygotować pytań do quizu. Spróbuj ponownie.",
   "difficulty_easy": "Łatwy",
   "difficulty_medium": "Średni",
   "difficulty_hard": "Trudny",
