@@ -32,7 +32,7 @@ const renderQuizScreen = (routeParams: any = {}) =>
           />
         </ThemeProvider>
       </NavigationContainer>
-    </SafeAreaProvider>
+    </SafeAreaProvider>,
   );
 
 describe("QuizScreen", () => {
@@ -103,7 +103,7 @@ describe("QuizScreen", () => {
       expect.objectContaining({
         difficulty: "hard",
         timeTaken: expect.any(Number),
-      })
+      }),
     );
   });
 
@@ -121,9 +121,7 @@ describe("QuizScreen", () => {
     await act(async () => {});
 
     const questionText = getByText("Which country is highlighted on the map?");
-    expect(questionText.props.style).toEqual(
-      expect.objectContaining({ textAlign: "center" })
-    );
+    expect(questionText.props.style).toEqual(expect.objectContaining({ textAlign: "center" }));
   });
 
   it("renders all five options (A-E) for a question with five answers", async () => {
@@ -131,13 +129,7 @@ describe("QuizScreen", () => {
       {
         type: "country",
         question: "Pick the correct capital",
-        options: [
-          "Option One",
-          "Option Two",
-          "Option Three",
-          "Option Four",
-          "Option Five",
-        ],
+        options: ["Option One", "Option Two", "Option Three", "Option Four", "Option Five"],
         answer: "Option One",
       },
     ];
@@ -148,9 +140,7 @@ describe("QuizScreen", () => {
     await act(async () => {});
 
     ["A", "B", "C", "D", "E"].forEach((letter, index) => {
-      expect(getByTestId(`quiz-answer-letter-${index}`).props.children).toBe(
-        letter
-      );
+      expect(getByTestId(`quiz-answer-letter-${index}`).props.children).toBe(letter);
       expect(getByTestId(`quiz-answer-option-${index}`)).toBeTruthy();
     });
 
@@ -248,15 +238,13 @@ describe("QuizScreen", () => {
 
       options.forEach((_option, index) => {
         const expectedLetter = String.fromCharCode(65 + index);
-        expect(
-          getByTestId(`quiz-answer-letter-${index}`).props.children
-        ).toBe(expectedLetter);
+        expect(getByTestId(`quiz-answer-letter-${index}`).props.children).toBe(expectedLetter);
         expect(getByTestId(`quiz-answer-option-${index}`)).toBeTruthy();
       });
 
       // No option beyond the provided count should be rendered.
       expect(queryByTestId(`quiz-answer-option-${count}`)).toBeNull();
-    }
+    },
   );
 
   describe("Difficulty button styling (PR #44)", () => {

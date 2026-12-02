@@ -20,8 +20,7 @@ const makeCountry = (i: number, capital = `Capital${i}`): Country =>
     translations: { en: { name: `Country${i}` } },
   }) as unknown as Country;
 
-const pool = (n: number): Country[] =>
-  Array.from({ length: n }, (_, i) => makeCountry(i));
+const pool = (n: number): Country[] => Array.from({ length: n }, (_, i) => makeCountry(i));
 
 describe("quiz distractors", () => {
   it("includes the correct answer exactly once and has no duplicates", () => {
@@ -36,18 +35,26 @@ describe("quiz distractors", () => {
 
   it("keeps the option count per difficulty", () => {
     const countries = pool(40);
-    expect(generateQuestionsByDifficulty(countries, "easy", 5, seededRng(1))[0].options).toHaveLength(5);
-    expect(generateQuestionsByDifficulty(countries, "medium", 5, seededRng(1))[0].options).toHaveLength(4);
-    expect(generateQuestionsByDifficulty(countries, "hard", 5, seededRng(1))[0].options).toHaveLength(3);
+    expect(
+      generateQuestionsByDifficulty(countries, "easy", 5, seededRng(1))[0].options,
+    ).toHaveLength(5);
+    expect(
+      generateQuestionsByDifficulty(countries, "medium", 5, seededRng(1))[0].options,
+    ).toHaveLength(4);
+    expect(
+      generateQuestionsByDifficulty(countries, "hard", 5, seededRng(1))[0].options,
+    ).toHaveLength(3);
   });
 
   it("dedupes distractors by capital name when countries share a capital", () => {
     const countries = [makeCountry(100, "Dup"), makeCountry(101, "Dup"), ...pool(10)];
     for (let seed = 1; seed <= 30; seed++) {
-      generateQuestionsByDifficulty(countries, "easy", countries.length, seededRng(seed)).forEach((q) => {
-        expect(new Set(q.options).size).toBe(q.options.length);
-        expect(q.options).toHaveLength(5);
-      });
+      generateQuestionsByDifficulty(countries, "easy", countries.length, seededRng(seed)).forEach(
+        (q) => {
+          expect(new Set(q.options).size).toBe(q.options.length);
+          expect(q.options).toHaveLength(5);
+        },
+      );
     }
   });
 
@@ -60,7 +67,7 @@ describe("quiz distractors", () => {
         q.options
           .filter((o) => o !== q.answer)
           .sort()
-          .join("|")
+          .join("|"),
       );
     }
     expect(distractorSets.size).toBeGreaterThan(5);
@@ -79,7 +86,7 @@ describe("quiz distractors", () => {
     generateQuestionsByDifficulty(countries, "easy", 40, seededRng(3)).forEach((q) =>
       q.options
         .filter((o) => o !== q.answer)
-        .forEach((o) => distractorUse.set(o, (distractorUse.get(o) ?? 0) + 1))
+        .forEach((o) => distractorUse.set(o, (distractorUse.get(o) ?? 0) + 1)),
     );
     // Old slice(0, n - 1) behaviour surfaced only ~5 distinct distractors.
     expect(distractorUse.size).toBeGreaterThan(30);

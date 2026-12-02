@@ -129,5 +129,7 @@ export function generateQuestionsByDifficulty(
   const allCapitals = filteredCountries.map((c) => c.capital);
 
   // Generate questions
-  return selectedCountries.map((country) => generateQuestion(country, allCapitals, difficulty, rng));
+  return selectedCountries.map((country) =>
+    generateQuestion(country, allCapitals, difficulty, rng),
+  );
 }
