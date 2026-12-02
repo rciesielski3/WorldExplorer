@@ -23,30 +23,34 @@ import { ScreenBackground } from "../../src/components/ScreenBackground";
 import { ContentContainer } from "../../src/components/ContentContainer";
 import AdBanner from "../../src/components/AdBanner";
 import { FLAG_ASSETS } from "../../utils/flagAssets";
+import { getCountryByCode } from "../../utils/countries";
 import { triggerMediumHaptic } from "../../utils/haptics";
 import { useQuizDifficulty } from "../../src/hooks/useQuizDifficulty";
-import { Difficulty } from "../../utils/quizDifficulty";
+import type { Difficulty, Question } from "../../utils/quizDifficulty";
+import { getQuestionText } from "../../utils/quizQuestionText";
+import { getAnswerColors, getAnswerState } from "./answerColors";
 
 const { answerQuestion, countCorrectAnswers, getScoreMessageKey } = require("./quizSession");
 
-interface Question {
-  type: "flag" | "capital" | "country";
-  question: string;
-  flag?: string;
-  options: string[];
-  answer: string;
+type QuizQuestion = Omit<Question, "difficulty"> & {
+  difficulty?: Difficulty;
   selectedAnswer?: string;
   isCorrect?: boolean;
-  difficulty?: "easy" | "medium" | "hard";
-}
+};
+
+/** The image of a "flag" question, found from the asked country. */
+const getFlagSource = ({ type, params }: QuizQuestion) => {
+  const flagPath = type === "flag" ? getCountryByCode(params.countryCode)?.flagPath : undefined;
+  return flagPath ? FLAG_ASSETS[flagPath] : undefined;
+};
 
 const QuizScreen = ({ route, navigation }: any) => {
   const [currentQuestion, setCurrentQuestion] = React.useState(0);
-  const [questions, setQuestions] = React.useState<Question[]>([]);
+  const [questions, setQuestions] = React.useState<QuizQuestion[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [selectedAnswer, setSelectedAnswer] = React.useState<string | null>(null);
   const { theme } = useTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const {
     startQuiz,
     selectedDifficulty,
@@ -117,7 +121,7 @@ const QuizScreen = ({ route, navigation }: any) => {
     }
   }, [practiceQuestions, preSelectedCountryCode, preSelectedDifficulty]);
 
-  const getDifficultyForQuestion = (question: Question): "easy" | "medium" | "hard" => {
+  const getDifficultyForQuestion = (question: QuizQuestion): "easy" | "medium" | "hard" => {
     // Derive difficulty from question type
     // flag questions are easier, capital questions are harder
     switch (question.type) {
@@ -294,14 +298,10 @@ const QuizScreen = ({ route, navigation }: any) => {
             >
               {/* Question Card */}
               <QuestionCard
-                question={answeredQuestion.question}
+                question={getQuestionText(answeredQuestion, t, i18n.language)}
                 questionType={answeredQuestion.type}
                 difficulty={answeredQuestion.difficulty || "medium"}
-                flagSource={
-                  answeredQuestion.type === "flag" && answeredQuestion.flag
-                    ? FLAG_ASSETS[answeredQuestion.flag]
-                    : undefined
-                }
+                flagSource={getFlagSource(answeredQuestion)}
               />
 
               {/* Answer Buttons */}
@@ -313,39 +313,10 @@ const QuizScreen = ({ route, navigation }: any) => {
               >
                 {answeredQuestion.options.map((option: string, index: number) => {
                   const letter = String.fromCharCode(65 + index); // A, B, C, D, E, ...
-                  const isSelected = option === selectedAnswer;
-                  const isCorrect = option === answeredQuestion.answer;
-                  const showFeedback = hasAnsweredCurrentQuestion;
-
-                  let backgroundColor = theme.colors.surface;
-                  let borderColor = theme.colors.primary;
-                  let textColor = theme.colors.text;
-                  let badgeBackgroundColor = theme.colors.surfaceSubtle;
-                  let badgeTextColor = theme.colors.text;
-
-                  if (showFeedback && isSelected && isCorrect) {
-                    backgroundColor = theme.colors.success;
-                    borderColor = theme.colors.success;
-                    textColor = theme.colors.onAccent;
-                    badgeBackgroundColor = theme.colors.success;
-                    badgeTextColor = theme.colors.onAccent;
-                  } else if (showFeedback && isSelected && !isCorrect) {
-                    backgroundColor = theme.colors.error;
-                    borderColor = theme.colors.error;
-                    textColor = theme.colors.onAccent;
-                    badgeBackgroundColor = theme.colors.error;
-                    badgeTextColor = theme.colors.onAccent;
-                  } else if (showFeedback && !isSelected && isCorrect) {
-                    backgroundColor = theme.colors.successBg;
-                    borderColor = theme.colors.success;
-                    textColor = theme.colors.success;
-                    badgeBackgroundColor = theme.colors.success;
-                    badgeTextColor = theme.colors.onAccent;
-                  } else if (hasAnsweredCurrentQuestion && !isSelected) {
-                    backgroundColor = theme.colors.surfaceSubtle;
-                    borderColor = theme.colors.textTertiary;
-                    textColor = theme.colors.textTertiary;
-                  }
+                  const colors = getAnswerColors(
+                    theme.colors,
+                    getAnswerState(option, answeredQuestion.answer, selectedAnswer),
+                  );
 
                   return (
                     <View
@@ -361,7 +332,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                           width: 44,
                           height: 44,
                           borderRadius: 10,
-                          backgroundColor: badgeBackgroundColor,
+                          backgroundColor: colors.badgeBackground,
                           justifyContent: "center",
                           alignItems: "center",
                         }}
@@ -372,7 +343,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                             fontSize: commonTokens.typography.titleLg.fontSize,
                             fontFamily: commonTokens.typography.titleLg.fontFamily,
                             fontWeight: "700",
-                            color: badgeTextColor,
+                            color: colors.badgeText,
                           }}
                         >
                           {letter}
@@ -393,9 +364,9 @@ const QuizScreen = ({ route, navigation }: any) => {
                           minHeight: 48,
                           paddingVertical: commonTokens.spacing.sm,
                           borderRadius: commonTokens.borderRadius.md,
-                          backgroundColor,
+                          backgroundColor: colors.background,
                           borderWidth: 2,
-                          borderColor,
+                          borderColor: colors.border,
                           justifyContent: "center",
                           paddingHorizontal: commonTokens.spacing.md,
                           opacity: pressed ? 0.8 : 1,
@@ -405,7 +376,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                           style={{
                             fontSize: commonTokens.typography.bodyMd.fontSize,
                             fontFamily: commonTokens.typography.bodyMd.fontFamily,
-                            color: textColor,
+                            color: colors.text,
                           }}
                         >
                           {option}
@@ -448,7 +419,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                     style={{
                       fontSize: commonTokens.typography.bodyMd.fontSize,
                       fontFamily: commonTokens.typography.bodyMd.fontFamily,
-                      color: theme.colors.textSecondary,
+                      color: theme.colors.text,
                       marginBottom: commonTokens.spacing.sm,
                     }}
                   >
@@ -460,7 +431,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                       style={{
                         fontSize: commonTokens.typography.bodyMd.fontSize,
                         fontFamily: commonTokens.typography.bodyMd.fontFamily,
-                        color: theme.colors.textSecondary,
+                        color: theme.colors.text,
                         marginBottom: commonTokens.spacing.md,
                       }}
                     >

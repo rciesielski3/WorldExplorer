@@ -1,5 +1,7 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { render, act } from "@testing-library/react-native";
+import { lightTheme } from "../../../theme/tokens";
 import { QuizResultsScreen } from "../QuizResultsScreen";
 import { ThemeProvider } from "../../../context/ThemeContext";
 import { QuizHistoryProvider } from "../../../context/QuizHistoryContext";
@@ -58,17 +60,30 @@ const renderQuizResultsScreen = () =>
       <QuizHistoryProvider>
         <QuizResultsScreen />
       </QuizHistoryProvider>
-    </ThemeProvider>
+    </ThemeProvider>,
   );
 
 describe("QuizResultsScreen", () => {
+  it.each([
+    ["correct", lightTheme.colors.successStrong],
+    ["incorrect", lightTheme.colors.errorStrong],
+    ["skipped", lightTheme.colors.warningStrong],
+  ])("draws the %s breakdown icon on a high-contrast fill", async (name, fill) => {
+    mockRouteParams = { score: 1, questions: [{ answer: "A", selectedAnswer: "A" }] };
+    const screen = renderQuizResultsScreen();
+    await act(async () => {});
+
+    const style = StyleSheet.flatten(screen.getByTestId(`result-icon-${name}`).props.style);
+    expect(style.backgroundColor).toBe(fill);
+  });
+
   let addQuizSessionSpy: jest.SpyInstance;
 
   beforeEach(() => {
     mockReplace.mockClear();
     addQuizSessionSpy = jest.spyOn(
       require("../../../context/QuizHistoryContext"),
-      "useQuizHistory"
+      "useQuizHistory",
     );
   });
 
@@ -100,7 +115,7 @@ describe("QuizResultsScreen", () => {
         score: 7,
         timeTaken: 42,
         timestamp: expect.any(Number),
-      })
+      }),
     );
   });
 
@@ -122,7 +137,7 @@ describe("QuizResultsScreen", () => {
         difficulty: "medium",
         score: 0,
         timeTaken: 0,
-      })
+      }),
     );
   });
 
@@ -151,8 +166,10 @@ describe("QuizResultsScreen", () => {
       "Failed to save quiz session",
       expect.objectContaining({
         context: "QuizResultsScreen",
-        metadata: expect.objectContaining({ error: expect.stringContaining("AsyncStorage write failed") }),
-      })
+        metadata: expect.objectContaining({
+          error: expect.stringContaining("AsyncStorage write failed"),
+        }),
+      }),
     );
 
     loggerErrorSpy.mockRestore();

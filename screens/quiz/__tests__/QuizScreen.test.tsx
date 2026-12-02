@@ -1,5 +1,8 @@
 import React from "react";
-import { render, fireEvent, act } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { AnswerState, getAnswerColors } from "../answerColors";
+import { lightTheme } from "../../../theme/tokens";
+import { render, fireEvent, act, within } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import QuizScreen from "../QuizScreen";
@@ -32,7 +35,7 @@ const renderQuizScreen = (routeParams: any = {}) =>
           />
         </ThemeProvider>
       </NavigationContainer>
-    </SafeAreaProvider>
+    </SafeAreaProvider>,
   );
 
 describe("QuizScreen", () => {
@@ -103,15 +106,47 @@ describe("QuizScreen", () => {
       expect.objectContaining({
         difficulty: "hard",
         timeTaken: expect.any(Number),
-      })
+      }),
     );
+  });
+
+  it("paints answered options with the contrast-checked colours", async () => {
+    const practiceQuestions = [
+      {
+        type: "capital",
+        params: { countryCode: "DE" },
+        options: ["Alpha", "Beta", "Gamma"],
+        answer: "Alpha",
+      },
+    ];
+    const { getByTestId } = renderQuizScreen({ practiceQuestions });
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.press(getByTestId("quiz-answer-option-1"));
+    });
+
+    ["correct", "selectedWrong", "other"].forEach((state, index) => {
+      const expected = getAnswerColors(lightTheme.colors, state as AnswerState);
+      const option = getByTestId(`quiz-answer-option-${index}`);
+      expect(StyleSheet.flatten(option.props.style)).toEqual(
+        expect.objectContaining({
+          backgroundColor: expected.background,
+          borderColor: expected.border,
+        }),
+      );
+      expect(
+        StyleSheet.flatten(
+          within(option).getByText(practiceQuestions[0].options[index]).props.style,
+        ).color,
+      ).toBe(expected.text);
+    });
   });
 
   it("centers the question text horizontally", async () => {
     const practiceQuestions = [
       {
-        type: "country",
-        question: "Which country is highlighted on the map?",
+        type: "capital",
+        params: { countryCode: "DE" },
         options: ["Alpha", "Beta", "Gamma", "Delta"],
         answer: "Alpha",
       },
@@ -120,24 +155,16 @@ describe("QuizScreen", () => {
 
     await act(async () => {});
 
-    const questionText = getByText("Which country is highlighted on the map?");
-    expect(questionText.props.style).toEqual(
-      expect.objectContaining({ textAlign: "center" })
-    );
+    const questionText = getByText("What is the capital of Germany?");
+    expect(questionText.props.style).toEqual(expect.objectContaining({ textAlign: "center" }));
   });
 
   it("renders all five options (A-E) for a question with five answers", async () => {
     const practiceQuestions = [
       {
-        type: "country",
-        question: "Pick the correct capital",
-        options: [
-          "Option One",
-          "Option Two",
-          "Option Three",
-          "Option Four",
-          "Option Five",
-        ],
+        type: "capital",
+        params: { countryCode: "DE" },
+        options: ["Option One", "Option Two", "Option Three", "Option Four", "Option Five"],
         answer: "Option One",
       },
     ];
@@ -148,9 +175,7 @@ describe("QuizScreen", () => {
     await act(async () => {});
 
     ["A", "B", "C", "D", "E"].forEach((letter, index) => {
-      expect(getByTestId(`quiz-answer-letter-${index}`).props.children).toBe(
-        letter
-      );
+      expect(getByTestId(`quiz-answer-letter-${index}`).props.children).toBe(letter);
       expect(getByTestId(`quiz-answer-option-${index}`)).toBeTruthy();
     });
 
@@ -234,8 +259,8 @@ describe("QuizScreen", () => {
       const options = allOptions.slice(0, count);
       const practiceQuestions = [
         {
-          type: "country",
-          question: `Question with ${count} option(s)`,
+          type: "capital",
+          params: { countryCode: "DE" },
           options,
           answer: options[0],
         },
@@ -248,15 +273,13 @@ describe("QuizScreen", () => {
 
       options.forEach((_option, index) => {
         const expectedLetter = String.fromCharCode(65 + index);
-        expect(
-          getByTestId(`quiz-answer-letter-${index}`).props.children
-        ).toBe(expectedLetter);
+        expect(getByTestId(`quiz-answer-letter-${index}`).props.children).toBe(expectedLetter);
         expect(getByTestId(`quiz-answer-option-${index}`)).toBeTruthy();
       });
 
       // No option beyond the provided count should be rendered.
       expect(queryByTestId(`quiz-answer-option-${count}`)).toBeNull();
-    }
+    },
   );
 
   describe("Difficulty button styling (PR #44)", () => {
