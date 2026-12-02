@@ -1,0 +1,199 @@
+import React from "react";
+import { FlatList, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
+import { render, fireEvent, act } from "@testing-library/react-native";
+import { NavigationContainer } from "@react-navigation/native";
+import ExploreScreen from "../ExploreScreen";
+import { ThemeProvider } from "../../context/ThemeContext";
+import { commonTokens } from "../../theme/tokens";
+import * as countriesUtils from "../../utils/countries";
+import { WithSafeArea } from "../../tests/safeAreaTestUtils";
+// Side effect: initializes the shared i18next instance, matching App.tsx.
+import "../../i18n";
+
+jest.mock("../../src/components/AdBanner", () => "AdBanner");
+
+// Counts SearchBar mounts to catch remounting (which drops keyboard focus).
+const mockSearchBarMounted = jest.fn();
+jest.mock("../../src/components/ui/SearchBar", () => {
+  const ReactActual = jest.requireActual("react");
+  const actual = jest.requireActual("../../src/components/ui/SearchBar");
+  return {
+    SearchBar: (props: object) => {
+      ReactActual.useEffect(() => {
+        mockSearchBarMounted();
+      }, []);
+      return ReactActual.createElement(actual.SearchBar, props);
+    },
+  };
+});
+
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: jest.fn(),
+}));
+
+const CHIP_LABELS = ["All", "Europe", "Asia", "Americas", "Africa", "Oceania"];
+
+const PORTRAIT_PHONE = { width: 411, height: 914, fontScale: 1 };
+const LANDSCAPE_PHONE = { width: 914, height: 411, fontScale: 1 };
+
+const setWindow = (size: { width: number; height: number; fontScale: number }) =>
+  (useWindowDimensions as jest.Mock).mockReturnValue({ ...size, scale: 2 });
+
+// Jest has no layout engine, so these tests lock in the style and structure
+// contract that keeps Yoga from squashing the chips rather than measuring pixels.
+const makeElement = () => (
+  <WithSafeArea>
+    <NavigationContainer>
+      <ThemeProvider>
+        <ExploreScreen
+          navigation={{ navigate: jest.fn() } as never}
+          route={{ key: "Explore", name: "Explore" } as never}
+        />
+      </ThemeProvider>
+    </NavigationContainer>
+  </WithSafeArea>
+);
+
+const renderExploreScreen = async () => {
+  const utils = render(makeElement());
+  await act(async () => {});
+  return utils;
+};
+
+type Screen = Awaited<ReturnType<typeof renderExploreScreen>>;
+
+const isInList = (screen: Screen, testID: string): boolean => {
+  expect(screen.getByTestId(testID)).toBeTruthy();
+  return screen.getByTestId("explore-list").findAllByProps({ testID }).length > 0;
+};
+
+beforeEach(() => {
+  mockSearchBarMounted.mockClear();
+  setWindow(PORTRAIT_PHONE);
+});
+
+describe("ExploreScreen region filter chips", () => {
+  it("never lets the chip row grow, shrink or take a fixed height", async () => {
+    const { getByTestId } = await renderExploreScreen();
+    const style: ViewStyle = StyleSheet.flatten(getByTestId("region-filter-row").props.style);
+
+    // A horizontal ScrollView defaults to flexShrink: 1 and clips its content
+    expect(style.flexShrink).toBe(0);
+    expect(style.flexGrow).toBe(0);
+    expect(style.height).toBeUndefined();
+    expect(style.maxHeight).toBeUndefined();
+  });
+
+  it.each(CHIP_LABELS)("gives the %s chip a 48dp target that can grow with text", async (label) => {
+    const { getByLabelText } = await renderExploreScreen();
+    const chip = getByLabelText(label);
+    const style: ViewStyle & TextStyle = StyleSheet.flatten(chip.props.style);
+
+    expect(style.minHeight).toBeGreaterThanOrEqual(commonTokens.touchTarget.minimum);
+    expect(style.minWidth).toBeGreaterThanOrEqual(commonTokens.touchTarget.minimum);
+    expect(style.height).toBeUndefined();
+    expect(style.maxHeight).toBeUndefined();
+    expect(style.paddingVertical).toBeGreaterThan(0);
+  });
+
+  it("lets a chip be tapped while the keyboard is open", async () => {
+    const { UNSAFE_getAllByType } = await renderExploreScreen();
+    const row = UNSAFE_getAllByType(ScrollView).find(
+      (node) => node.props.testID === "region-filter-row",
+    );
+
+    expect(row?.props.keyboardShouldPersistTaps).toBe("handled");
+  });
+});
+
+describe("ExploreScreen header placement", () => {
+  it.each([
+    ["portrait phone", PORTRAIT_PHONE],
+    ["portrait phone at 2x text", { width: 411, height: 914, fontScale: 2 }],
+    ["small portrait phone", { width: 360, height: 640, fontScale: 1 }],
+    ["landscape tablet", { width: 1280, height: 800, fontScale: 1 }],
+    ["height at the threshold", { width: 960, height: 600, fontScale: 1 }],
+  ])("pins search and chips above the list on a %s", async (_name, size) => {
+    setWindow(size);
+    const screen = await renderExploreScreen();
+
+    expect(isInList(screen, "search-input")).toBe(false);
+    expect(isInList(screen, "region-filter-row")).toBe(false);
+    expect(screen.UNSAFE_getByType(FlatList).props.removeClippedSubviews).toBeUndefined();
+  });
+
+  it.each([
+    ["landscape phone", LANDSCAPE_PHONE],
+    ["height just under the threshold", { width: 960, height: 599, fontScale: 1 }],
+    ["small phone at 1.3x text", { width: 360, height: 640, fontScale: 1.3 }],
+    ["landscape tablet at 2x text", { width: 1280, height: 800, fontScale: 2 }],
+  ])("scrolls search and chips with the list on a %s", async (_name, size) => {
+    setWindow(size);
+    const screen = await renderExploreScreen();
+
+    expect(isInList(screen, "search-input")).toBe(true);
+    expect(isInList(screen, "region-filter-row")).toBe(true);
+    expect(screen.UNSAFE_getByType(FlatList).props.removeClippedSubviews).toBe(false);
+  });
+
+  it.each([
+    ["pinned", PORTRAIT_PHONE],
+    ["in the list", LANDSCAPE_PHONE],
+  ])("does not remount the search bar while typing when it is %s", async (_name, size) => {
+    setWindow(size);
+    const { getByTestId } = await renderExploreScreen();
+
+    fireEvent.changeText(getByTestId("search-input"), "a");
+    fireEvent.changeText(getByTestId("search-input"), "an");
+    fireEvent.changeText(getByTestId("search-input"), "zzzznonexistentzzzz");
+
+    expect(mockSearchBarMounted).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the search text and selected region across rotation", async () => {
+    const { getByTestId, getByLabelText, rerender } = await renderExploreScreen();
+    fireEvent.press(getByLabelText("Europe"));
+    fireEvent.changeText(getByTestId("search-input"), "Andorra");
+
+    for (const size of [LANDSCAPE_PHONE, PORTRAIT_PHONE]) {
+      setWindow(size);
+      rerender(makeElement());
+
+      expect(getByTestId("search-input").props.value).toBe("Andorra");
+      expect(getByLabelText("Europe").props.accessibilityState).toEqual({ selected: true });
+      expect(getByTestId("compare-AD")).toBeTruthy();
+    }
+  });
+});
+
+describe("ExploreScreen loading and empty states", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    ["portrait", PORTRAIT_PHONE],
+    ["landscape", LANDSCAPE_PHONE],
+  ])("shows the skeleton and no 'no results' while loading in %s", async (_name, size) => {
+    jest.spyOn(countriesUtils, "fetchCountries").mockReturnValue(new Promise(() => {}));
+    setWindow(size);
+    const { getByTestId, queryByText } = await renderExploreScreen();
+
+    expect(getByTestId("explore-skeleton")).toBeTruthy();
+    expect(queryByText(/no countries/i)).toBeNull();
+  });
+
+  it("keeps the search text and selected chip when no country matches", async () => {
+    const { getByTestId, getByLabelText, getByText, queryByTestId } = await renderExploreScreen();
+
+    fireEvent.press(getByLabelText("Asia"));
+    fireEvent.changeText(getByTestId("search-input"), "zzzznonexistentzzzz");
+
+    expect(getByTestId("search-input").props.value).toBe("zzzznonexistentzzzz");
+    expect(getByLabelText("Asia").props.accessibilityState).toEqual({ selected: true });
+    expect(getByText(/no countries/i)).toBeTruthy();
+    expect(queryByTestId("explore-skeleton")).toBeNull();
+  });
+});

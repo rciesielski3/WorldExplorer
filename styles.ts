@@ -156,9 +156,7 @@ export const getStyles = (theme: Theme) =>
       flex: 1,
       padding: 16,
       paddingTop: 18,
-      backgroundColor: theme.isDarkMode
-        ? "rgba(11, 11, 22, 0.78)"
-        : "rgba(248, 250, 252, 0.82)",
+      backgroundColor: theme.isDarkMode ? "rgba(11, 11, 22, 0.78)" : "rgba(248, 250, 252, 0.82)",
     },
     mapHeaderRow: {
       alignSelf: "flex-start",
@@ -322,9 +320,7 @@ export const getStyles = (theme: Theme) =>
       borderRadius: 8,
       paddingHorizontal: 12,
       marginTop: 14,
-      backgroundColor: theme.isDarkMode
-        ? "rgba(255, 255, 255, 0.06)"
-        : "rgba(255, 255, 255, 0.82)",
+      backgroundColor: theme.isDarkMode ? "rgba(255, 255, 255, 0.06)" : "rgba(255, 255, 255, 0.82)",
     },
     exploreHeaderRow: {
       marginBottom: 4,
@@ -350,7 +346,10 @@ export const getStyles = (theme: Theme) =>
       paddingVertical: 0,
     },
     regionFilterRow: {
+      // A horizontal ScrollView defaults to flexGrow/flexShrink 1 and clips
+      // its content when squeezed, so pin the row to its content height.
       flexGrow: 0,
+      flexShrink: 0,
       marginTop: 16,
       marginBottom: 16,
     },
@@ -360,8 +359,10 @@ export const getStyles = (theme: Theme) =>
       paddingRight: 8,
     },
     regionFilterChip: {
-      minHeight: 38,
+      minHeight: commonTokens.touchTarget.minimum,
+      minWidth: commonTokens.touchTarget.minimum,
       paddingHorizontal: 14,
+      paddingVertical: commonTokens.spacing.xs,
       borderRadius: 8,
       borderWidth: 1,
       borderColor: theme.colors.border,
