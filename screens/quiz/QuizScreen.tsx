@@ -26,6 +26,7 @@ import { FLAG_ASSETS } from "../../utils/flagAssets";
 import { triggerMediumHaptic } from "../../utils/haptics";
 import { useQuizDifficulty } from "../../src/hooks/useQuizDifficulty";
 import { Difficulty } from "../../utils/quizDifficulty";
+import { getAnswerColors, getAnswerState } from "./answerColors";
 
 const { answerQuestion, countCorrectAnswers, getScoreMessageKey } = require("./quizSession");
 
@@ -313,39 +314,10 @@ const QuizScreen = ({ route, navigation }: any) => {
               >
                 {answeredQuestion.options.map((option: string, index: number) => {
                   const letter = String.fromCharCode(65 + index); // A, B, C, D, E, ...
-                  const isSelected = option === selectedAnswer;
-                  const isCorrect = option === answeredQuestion.answer;
-                  const showFeedback = hasAnsweredCurrentQuestion;
-
-                  let backgroundColor = theme.colors.surface;
-                  let borderColor = theme.colors.primary;
-                  let textColor = theme.colors.text;
-                  let badgeBackgroundColor = theme.colors.surfaceSubtle;
-                  let badgeTextColor = theme.colors.text;
-
-                  if (showFeedback && isSelected && isCorrect) {
-                    backgroundColor = theme.colors.success;
-                    borderColor = theme.colors.success;
-                    textColor = theme.colors.onAccent;
-                    badgeBackgroundColor = theme.colors.success;
-                    badgeTextColor = theme.colors.onAccent;
-                  } else if (showFeedback && isSelected && !isCorrect) {
-                    backgroundColor = theme.colors.error;
-                    borderColor = theme.colors.error;
-                    textColor = theme.colors.onAccent;
-                    badgeBackgroundColor = theme.colors.error;
-                    badgeTextColor = theme.colors.onAccent;
-                  } else if (showFeedback && !isSelected && isCorrect) {
-                    backgroundColor = theme.colors.successBg;
-                    borderColor = theme.colors.success;
-                    textColor = theme.colors.success;
-                    badgeBackgroundColor = theme.colors.success;
-                    badgeTextColor = theme.colors.onAccent;
-                  } else if (hasAnsweredCurrentQuestion && !isSelected) {
-                    backgroundColor = theme.colors.surfaceSubtle;
-                    borderColor = theme.colors.textTertiary;
-                    textColor = theme.colors.textTertiary;
-                  }
+                  const colors = getAnswerColors(
+                    theme.colors,
+                    getAnswerState(option, answeredQuestion.answer, selectedAnswer),
+                  );
 
                   return (
                     <View
@@ -361,7 +333,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                           width: 44,
                           height: 44,
                           borderRadius: 10,
-                          backgroundColor: badgeBackgroundColor,
+                          backgroundColor: colors.badgeBackground,
                           justifyContent: "center",
                           alignItems: "center",
                         }}
@@ -372,7 +344,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                             fontSize: commonTokens.typography.titleLg.fontSize,
                             fontFamily: commonTokens.typography.titleLg.fontFamily,
                             fontWeight: "700",
-                            color: badgeTextColor,
+                            color: colors.badgeText,
                           }}
                         >
                           {letter}
@@ -393,9 +365,9 @@ const QuizScreen = ({ route, navigation }: any) => {
                           minHeight: 48,
                           paddingVertical: commonTokens.spacing.sm,
                           borderRadius: commonTokens.borderRadius.md,
-                          backgroundColor,
+                          backgroundColor: colors.background,
                           borderWidth: 2,
-                          borderColor,
+                          borderColor: colors.border,
                           justifyContent: "center",
                           paddingHorizontal: commonTokens.spacing.md,
                           opacity: pressed ? 0.8 : 1,
@@ -405,7 +377,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                           style={{
                             fontSize: commonTokens.typography.bodyMd.fontSize,
                             fontFamily: commonTokens.typography.bodyMd.fontFamily,
-                            color: textColor,
+                            color: colors.text,
                           }}
                         >
                           {option}
