@@ -1,10 +1,10 @@
-import React from 'react';
-import { Pressable, View, Text } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import * as Haptics from 'expo-haptics';
-import { useTheme } from '../../../context/ThemeContext';
-import { commonTokens } from '../../../theme/tokens';
+import React from "react";
+import { Pressable, View, Text } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+import * as Haptics from "expo-haptics";
+import { useTheme } from "../../../context/ThemeContext";
+import { commonTokens } from "../../../theme/tokens";
 
 interface ToggleSwitchProps {
   value: boolean;
@@ -23,8 +23,8 @@ export function ToggleSwitch({
   onToggle,
   label,
   accessibilityLabel,
-  iconOn = 'moon',
-  iconOff = 'white-balance-sunny',
+  iconOn = "moon",
+  iconOff = "white-balance-sunny",
   testID,
 }: ToggleSwitchProps) {
   const { theme } = useTheme();
@@ -46,9 +46,11 @@ export function ToggleSwitch({
   }));
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: commonTokens.spacing.md }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: commonTokens.spacing.md }}>
       {label && (
-        <Text style={{ color: theme.colors.text, fontSize: commonTokens.typography.bodyMd.fontSize }}>
+        <Text
+          style={{ color: theme.colors.text, fontSize: commonTokens.typography.bodyMd.fontSize }}
+        >
           {label}
         </Text>
       )}
@@ -63,7 +65,7 @@ export function ToggleSwitch({
           height: 32,
           borderRadius: 16,
           backgroundColor: value ? theme.colors.primary : theme.colors.surfaceVariant,
-          justifyContent: 'center',
+          justifyContent: "center",
           paddingLeft: commonTokens.spacing.xs,
           ...theme.shadows.sm,
         }}
@@ -75,8 +77,8 @@ export function ToggleSwitch({
               height: 28,
               borderRadius: 14,
               backgroundColor: theme.colors.switchThumb,
-              justifyContent: 'center',
-              alignItems: 'center',
+              justifyContent: "center",
+              alignItems: "center",
             },
             animatedStyle,
           ]}
