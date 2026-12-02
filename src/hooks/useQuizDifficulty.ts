@@ -1,10 +1,6 @@
-import { useState } from 'react';
-import {
-  Difficulty,
-  Question,
-  generateQuestionsByDifficulty,
-} from '../../utils/quizDifficulty';
-import { countries } from '../../utils/countries';
+import { useState } from "react";
+import { Difficulty, Question, generateQuestionsByDifficulty } from "../../utils/quizDifficulty";
+import { countries } from "../../utils/countries";
 
 export interface UseQuizDifficultyReturn {
   selectedDifficulty: Difficulty;
@@ -17,9 +13,7 @@ export interface UseQuizDifficultyReturn {
  * @returns Object with selectedDifficulty, questions, and startQuiz function
  */
 export const useQuizDifficulty = (): UseQuizDifficultyReturn => {
-  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>(
-    'medium'
-  );
+  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>("medium");
   const [questions, setQuestions] = useState<Question[]>([]);
 
   const startQuiz = (difficulty: Difficulty, count: number = 10) => {
