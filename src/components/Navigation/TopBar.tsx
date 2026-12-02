@@ -53,7 +53,7 @@ export function TopBar({
     >
       {/* Left Content */}
       <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-        {showBack && <BackButton onPress={handleBackPress} showLabel={false} />}
+        {showBack && <BackButton onPress={handleBackPress} />}
         <Text
           style={{
             fontSize: showAppName

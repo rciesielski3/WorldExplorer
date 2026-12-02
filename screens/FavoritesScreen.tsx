@@ -78,7 +78,9 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
   if (favoriteCountries.length === 0) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-        <BackButton onPress={() => goBackOrHome(navigation)} />
+        <View style={localStyles.backRow}>
+          <BackButton onPress={() => goBackOrHome(navigation)} />
+        </View>
         <View style={localStyles.emptyContainer}>
           <MaterialCommunityIcons
             name="heart-outline"
@@ -96,7 +98,9 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <BackButton onPress={() => goBackOrHome(navigation)} />
+      <View style={localStyles.backRow}>
+        <BackButton onPress={() => goBackOrHome(navigation)} />
+      </View>
       <SearchBar
         onSearch={setSearchQuery}
         placeholder={t("searchCountries")}
@@ -129,6 +133,9 @@ const localStyles = StyleSheet.create({
     minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
+  },
+  backRow: {
+    paddingHorizontal: commonTokens.spacing.sm,
   },
   searchBar: {
     marginHorizontal: commonTokens.spacing.md,

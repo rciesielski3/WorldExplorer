@@ -26,13 +26,11 @@ export function goBackOrHome(navigation: BackNavigation): void {
 
 interface BackButtonProps {
   onPress: () => void;
-  /** Render the localized "Back" text next to the arrow (Country details look). */
-  showLabel?: boolean;
   testID?: string;
 }
 
 /** Arrow + "Back" control matching the Country details screen, 48dp target. */
-export function BackButton({ onPress, showLabel = true, testID = "back-button" }: BackButtonProps) {
+export function BackButton({ onPress, testID = "back-button" }: BackButtonProps) {
   const { theme } = useTheme();
   const { t } = useTranslation();
 
@@ -46,19 +44,14 @@ export function BackButton({ onPress, showLabel = true, testID = "back-button" }
       style={styles.button}
     >
       <MaterialCommunityIcons name="arrow-left" size={24} color={theme.colors.text} />
-      {showLabel && (
-        <Text
-          style={[
-            styles.label,
-            {
-              color: theme.colors.text,
-              fontFamily: commonTokens.typography.displayMd.fontFamily,
-            },
-          ]}
-        >
-          {t("back")}
-        </Text>
-      )}
+      <Text
+        style={[
+          styles.label,
+          { color: theme.colors.text, fontFamily: commonTokens.typography.displayMd.fontFamily },
+        ]}
+      >
+        {t("back")}
+      </Text>
     </TouchableOpacity>
   );
 }

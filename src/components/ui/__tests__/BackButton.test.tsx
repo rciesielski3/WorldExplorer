@@ -7,22 +7,13 @@ import "../../../../i18n";
 const renderBtn = (ui: React.ReactElement) => render(<ThemeProvider>{ui}</ThemeProvider>);
 
 describe("BackButton", () => {
-  it("shows the localized label by default and calls onPress", async () => {
+  it("shows the localized label and calls onPress", async () => {
     const onPress = jest.fn();
     const { getByLabelText, getByText } = renderBtn(<BackButton onPress={onPress} />);
     await act(async () => {});
     expect(getByText("Back")).toBeTruthy();
     fireEvent.press(getByLabelText("Go back"));
     expect(onPress).toHaveBeenCalledTimes(1);
-  });
-
-  it("hides the text label when showLabel is false but keeps the a11y label", async () => {
-    const { getByLabelText, queryByText } = renderBtn(
-      <BackButton onPress={jest.fn()} showLabel={false} />,
-    );
-    await act(async () => {});
-    expect(queryByText("Back")).toBeNull();
-    expect(getByLabelText("Go back")).toBeTruthy();
   });
 });
 
