@@ -1,10 +1,10 @@
-import React from 'react';
-import { View, Text, Pressable, ViewStyle } from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
-import { useTheme } from '../../../context/ThemeContext';
-import { commonTokens } from '../../../theme/tokens';
+import React from "react";
+import { View, Text, Pressable, ViewStyle } from "react-native";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
+import { useTheme } from "../../../context/ThemeContext";
+import { commonTokens } from "../../../theme/tokens";
 
 interface TopBarProps {
   title?: string;
@@ -44,14 +44,14 @@ export function TopBar({
         paddingHorizontal: commonTokens.spacing.md,
         paddingVertical: commonTokens.spacing.md,
         height: 56 + insets.top,
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
         backgroundColor: theme.colors.surface,
       }}
     >
       {/* Left Content */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
         {showBack && (
           <Pressable
             onPress={handleBackPress}
@@ -59,22 +59,22 @@ export function TopBar({
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <MaterialCommunityIcons
-              name="arrow-left"
-              size={24}
-              color={theme.colors.primary}
-            />
+            <MaterialCommunityIcons name="arrow-left" size={24} color={theme.colors.primary} />
           </Pressable>
         )}
         <Text
           style={{
-            fontSize: showAppName ? commonTokens.typography.display.fontSize : commonTokens.typography.titleLg.fontSize,
-            fontWeight: showAppName ? 'bold' : '600',
-            fontFamily: showAppName ? commonTokens.typography.display.fontFamily : commonTokens.typography.titleLg.fontFamily,
+            fontSize: showAppName
+              ? commonTokens.typography.display.fontSize
+              : commonTokens.typography.titleLg.fontSize,
+            fontWeight: showAppName ? "bold" : "600",
+            fontFamily: showAppName
+              ? commonTokens.typography.display.fontFamily
+              : commonTokens.typography.titleLg.fontFamily,
             color: showAppName ? theme.colors.primary : theme.colors.text,
           }}
         >
-          {showAppName ? 'WorldExplorer' : title}
+          {showAppName ? "WorldExplorer" : title}
         </Text>
       </View>
 
@@ -86,11 +86,7 @@ export function TopBar({
           accessibilityRole="button"
           accessibilityLabel="Settings"
         >
-          <MaterialCommunityIcons
-            name="cog"
-            size={24}
-            color={theme.colors.primary}
-          />
+          <MaterialCommunityIcons name="cog" size={24} color={theme.colors.primary} />
         </Pressable>
       )}
     </View>
