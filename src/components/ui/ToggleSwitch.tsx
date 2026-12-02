@@ -11,9 +11,9 @@ interface ToggleSwitchProps {
   onToggle: (value: boolean) => void;
   label?: string;
   accessibilityLabel?: string;
-  /** Icon shown in the thumb when `value` is true. Defaults to the dark-mode "moon" icon. */
+  /** Icon shown in the thumb when `value` is true. Defaults to the dark-mode "weather-night" icon. */
   iconOn?: string;
-  /** Icon shown in the thumb when `value` is false. Defaults to the dark-mode "sun" icon. */
+  /** Icon shown in the thumb when `value` is false. Defaults to the light-mode "white-balance-sunny" icon. */
   iconOff?: string;
   testID?: string;
 }
@@ -23,7 +23,7 @@ export function ToggleSwitch({
   onToggle,
   label,
   accessibilityLabel,
-  iconOn = "moon",
+  iconOn = "weather-night",
   iconOff = "white-balance-sunny",
   testID,
 }: ToggleSwitchProps) {

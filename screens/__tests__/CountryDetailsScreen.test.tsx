@@ -9,7 +9,7 @@ import { countries } from "../../utils/countries";
 // "en" language) so `useTranslation()` inside the screen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
 import { WithSafeArea } from "../../tests/safeAreaTestUtils";
-import "../../i18n";
+import i18n from "../../i18n";
 
 jest.mock("../../utils/historicalFacts", () => ({
   fetchHistoricalFacts: jest.fn(() => Promise.resolve(["Fact one", "Fact two"])),
@@ -39,14 +39,14 @@ const mockCountry = countries[0];
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
 
-const renderScreen = () =>
+const renderScreen = (country = mockCountry) =>
   render(
     <WithSafeArea>
       <NavigationContainer>
         <ThemeProvider>
           <FavoritesProvider>
             <CountryDetailsScreen
-              route={{ params: { country: mockCountry } } as any}
+              route={{ params: { country } } as any}
               navigation={
                 { setOptions: jest.fn(), navigate: mockNavigate, goBack: mockGoBack } as any
               }
@@ -132,5 +132,47 @@ describe("CountryDetailsScreen", () => {
     fireEvent.press(getByLabelText("Go back"));
 
     expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CountryDetailsScreen country name localization", () => {
+  const germany = countries.find((country) => country.code === "DE")!;
+
+  afterEach(async () => {
+    // i18next is a shared singleton; do not leak the language into other tests.
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+  });
+
+  it.each([
+    ["en", "Germany"],
+    ["pl", "Niemcy"],
+    ["de", "Deutschland"],
+    ["es", "Alemania"],
+    // The dataset has no French names yet, so French falls back to English.
+    ["fr", "Germany"],
+  ])("shows the country name for the %s locale", async (language, name) => {
+    mockNavigate.mockClear();
+    await act(async () => {
+      await i18n.changeLanguage(language);
+    });
+    const { getAllByText, getByText } = renderScreen(germany);
+    await act(async () => {});
+
+    // Hero image caption and header card.
+    expect(getAllByText(name)).toHaveLength(2);
+    expect(
+      getByText(
+        i18n.t("countryFactText", { country: name, region: germany.region, capital: "Berlin" }),
+      ),
+    ).toBeTruthy();
+
+    fireEvent.press(getByText(i18n.t("showOnMap")));
+
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "Map",
+      expect.objectContaining({ countryName: name }),
+    );
   });
 });

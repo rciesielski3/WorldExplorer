@@ -150,7 +150,7 @@ function getErrorIcon(
     case "NETWORK":
       return "wifi-off";
     case "NOT_FOUND":
-      return "file-not-found";
+      return "file-question-outline";
     case "INVALID_DATA":
       return "alert-circle-outline";
     case "UNAUTHORIZED":

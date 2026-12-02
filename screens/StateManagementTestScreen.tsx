@@ -189,7 +189,7 @@ const StateManagementTestScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel="Not Found (404)"
           >
-            <MaterialCommunityIcons name="file-not-found" size={20} color={colors.error} />
+            <MaterialCommunityIcons name="file-question-outline" size={20} color={colors.error} />
             <Text style={styles.testButtonText}>Not Found (404)</Text>
           </TouchableOpacity>
 

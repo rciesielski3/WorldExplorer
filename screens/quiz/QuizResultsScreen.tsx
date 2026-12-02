@@ -234,7 +234,7 @@ export function QuizResultsScreen() {
               <View style={styles.cardContent}>
                 <View style={[styles.cardIcon, { backgroundColor: theme.colors.amber }]}>
                   <MaterialCommunityIcons
-                    name="skip-forward-circle"
+                    name="skip-next-circle"
                     size={24}
                     color={theme.colors.onAccent}
                   />

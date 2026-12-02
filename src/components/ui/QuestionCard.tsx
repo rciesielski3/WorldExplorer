@@ -21,7 +21,7 @@ const difficultyConfig = {
 
 const questionTypeIcons = {
   flag: "flag-outline",
-  capital: "building-outline",
+  capital: "office-building-outline",
   country: "earth",
 };
 
