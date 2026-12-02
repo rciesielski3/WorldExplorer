@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "../../../context/ThemeContext";
 import { commonTokens } from "../../../theme/tokens";
+import { BackButton } from "../ui/BackButton";
 
 interface TopBarProps {
   title?: string;
@@ -52,16 +53,7 @@ export function TopBar({
     >
       {/* Left Content */}
       <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-        {showBack && (
-          <Pressable
-            onPress={handleBackPress}
-            style={{ marginRight: commonTokens.spacing.md }}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <MaterialCommunityIcons name="arrow-left" size={24} color={theme.colors.primary} />
-          </Pressable>
-        )}
+        {showBack && <BackButton onPress={handleBackPress} showLabel={false} />}
         <Text
           style={{
             fontSize: showAppName

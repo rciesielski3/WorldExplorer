@@ -3,6 +3,8 @@ import { render, fireEvent } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { TopBar } from "../TopBar";
 import { ThemeProvider } from "../../../../context/ThemeContext";
+// TopBar's back button label is localized; initialize the shared i18n instance.
+import "../../../../i18n";
 
 // NOTE: ThemeProvider renders a SplashScreen placeholder while it loads the
 // persisted theme preference from AsyncStorage, and only mounts `children`

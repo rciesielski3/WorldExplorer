@@ -15,6 +15,7 @@ import {
 } from "../utils/countries";
 import { FLAG_ASSETS } from "../utils/flagAssets";
 import { SearchBar } from "../src/components/ui/SearchBar";
+import { BackButton, goBackOrHome } from "../src/components/ui/BackButton";
 import { getStyles } from "../styles";
 import { commonTokens } from "../theme/tokens";
 import type { RootStackParamList } from "../types/navigation";
@@ -77,6 +78,7 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
   if (favoriteCountries.length === 0) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+        <BackButton onPress={() => goBackOrHome(navigation)} />
         <View style={localStyles.emptyContainer}>
           <MaterialCommunityIcons
             name="heart-outline"
@@ -94,6 +96,7 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <BackButton onPress={() => goBackOrHome(navigation)} />
       <SearchBar
         onSearch={setSearchQuery}
         placeholder={t("searchCountries")}
@@ -129,7 +132,7 @@ const localStyles = StyleSheet.create({
   },
   searchBar: {
     marginHorizontal: commonTokens.spacing.md,
-    marginTop: commonTokens.spacing.md,
+    marginTop: commonTokens.spacing.xs,
     marginBottom: commonTokens.spacing.sm,
   },
   listContainer: {
