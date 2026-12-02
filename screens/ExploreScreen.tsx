@@ -1,5 +1,13 @@
 import React from "react";
-import { FlatList, Text, View, Image, TouchableOpacity, ScrollView } from "react-native";
+import {
+  FlatList,
+  Text,
+  View,
+  Image,
+  TouchableOpacity,
+  ScrollView,
+  useWindowDimensions,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
@@ -40,6 +48,11 @@ const REGION_FILTERS: RegionFilter[] = [
   { key: "oceania", labelKey: "regionOceania", value: "Oceania" },
 ];
 
+// Search and region chips stay pinned above the list unless the window is too
+// short to hold them, e.g. a phone in landscape. Larger text needs more height.
+const PINNED_MIN_WINDOW_HEIGHT = 600;
+const PINNED_EXTRA_HEIGHT_PER_FONT_SCALE = 300;
+
 const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
   const [countries, setCountries] = React.useState<Country[]>([]);
   const [searchQuery, setSearchQuery] = React.useState<string>("");
@@ -47,6 +60,10 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
   const [loading, setLoading] = React.useState<boolean>(true);
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height, fontScale } = useWindowDimensions();
+  const scrollsHeader =
+    height <
+    PINNED_MIN_WINDOW_HEIGHT + PINNED_EXTRA_HEIGHT_PER_FONT_SCALE * Math.max(fontScale - 1, 0);
 
   const { t, i18n } = useTranslation();
   const styles = getStyles(theme);
@@ -78,7 +95,7 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
   }, [countries, searchQuery, selectedRegion]);
 
   const renderSkeletonRows = (): React.JSX.Element => (
-    <View>
+    <View testID="explore-skeleton">
       {Array.from({ length: 7 }).map((_, index) => (
         <View key={index} style={styles.skeletonRow}>
           <View style={styles.skeletonFlag} />
@@ -132,63 +149,74 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
     );
   };
 
+  // An element (not a component) so the search input keeps its text and focus
+  // across re-renders, both pinned and as the list header.
+  const header = (
+    <>
+      <View style={styles.exploreHeaderCard}>
+        <Text style={styles.title}>{t("exploreCountries")}</Text>
+        <Text style={styles.subtitle2}>{t("homeHeroSubtitle")}</Text>
+        <SearchBar
+          onSearch={setSearchQuery}
+          initialValue={searchQuery}
+          placeholder={t("searchCountryCapital")}
+          style={styles.searchInputWrap}
+        />
+      </View>
+
+      <ScrollView
+        testID="region-filter-row"
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={styles.regionFilterRow}
+        contentContainerStyle={styles.regionFilterContent}
+      >
+        {REGION_FILTERS.map((filter) => {
+          const isActive = selectedRegion === filter.value;
+
+          return (
+            <TouchableOpacity
+              key={filter.key}
+              style={[styles.regionFilterChip, isActive && styles.regionFilterChipActive]}
+              onPress={() => setSelectedRegion(filter.value)}
+              accessibilityRole="button"
+              accessibilityLabel={t(filter.labelKey)}
+              accessibilityState={{ selected: isActive }}
+              activeOpacity={0.78}
+            >
+              <Text
+                style={[styles.regionFilterChipText, isActive && styles.regionFilterChipTextActive]}
+              >
+                {t(filter.labelKey)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+    </>
+  );
+
   return (
     <View style={[styles.screenRoot, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <ScreenBackground gradient="explore" />
       <ContentContainer>
         <View style={styles.containerContent}>
           <BackButton onPress={() => goBackOrHome(navigation)} />
-          <View style={styles.exploreHeaderCard}>
-            <Text style={styles.title}>{t("exploreCountries")}</Text>
-            <Text style={styles.subtitle2}>{t("homeHeroSubtitle")}</Text>
-            <SearchBar
-              onSearch={setSearchQuery}
-              placeholder={t("searchCountryCapital")}
-              style={styles.searchInputWrap}
-            />
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.regionFilterRow}
-            contentContainerStyle={styles.regionFilterContent}
-          >
-            {REGION_FILTERS.map((filter) => {
-              const isActive = selectedRegion === filter.value;
-
-              return (
-                <TouchableOpacity
-                  key={filter.key}
-                  style={[styles.regionFilterChip, isActive && styles.regionFilterChipActive]}
-                  onPress={() => setSelectedRegion(filter.value)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(filter.labelKey)}
-                  accessibilityState={{ selected: isActive }}
-                  activeOpacity={0.78}
-                >
-                  <Text
-                    style={[
-                      styles.regionFilterChipText,
-                      isActive && styles.regionFilterChipTextActive,
-                    ]}
-                  >
-                    {t(filter.labelKey)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
-          {loading ? (
-            renderSkeletonRows()
-          ) : (
-            <FlatList
-              data={filteredCountries}
-              renderItem={renderItem}
-              keyExtractor={(item) => item.code3}
-              keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={
+          {!scrollsHeader && header}
+          <FlatList
+            testID="explore-list"
+            data={loading ? [] : filteredCountries}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.code3}
+            keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={scrollsHeader ? header : null}
+            // Clipping can drop a focused text input inside the list on Android
+            removeClippedSubviews={scrollsHeader ? false : undefined}
+            ListEmptyComponent={
+              loading ? (
+                renderSkeletonRows()
+              ) : (
                 <View style={styles.exploreEmptyState}>
                   <MaterialCommunityIcons
                     name="map-search-outline"
@@ -199,10 +227,10 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
                     {t("exploreEmptyState")}
                   </Text>
                 </View>
-              }
-              contentContainerStyle={styles.exploreListContent}
-            />
-          )}
+              )
+            }
+            contentContainerStyle={styles.exploreListContent}
+          />
         </View>
       </ContentContainer>
       <AdBanner />
