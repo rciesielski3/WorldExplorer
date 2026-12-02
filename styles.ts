@@ -360,6 +360,7 @@ export const getStyles = (theme: Theme) =>
     },
     regionFilterChip: {
       minHeight: commonTokens.touchTarget.minimum,
+      minWidth: commonTokens.touchTarget.minimum,
       paddingHorizontal: 14,
       paddingVertical: commonTokens.spacing.xs,
       borderRadius: 8,

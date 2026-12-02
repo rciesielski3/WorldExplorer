@@ -9,14 +9,17 @@ interface SearchBarProps {
   onSearch: (query: string) => void;
   placeholder?: string;
   style?: ViewStyle;
+  /** Text to start with, so a remounted input shows the query still applied. */
+  initialValue?: string;
 }
 
 export const SearchBar: React.FC<SearchBarProps> = ({
   onSearch,
   placeholder = "Search countries...",
   style,
+  initialValue = "",
 }) => {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialValue);
   const { theme } = useTheme();
   const { t } = useTranslation();
   const { colors } = theme;
