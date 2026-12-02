@@ -116,19 +116,21 @@ describe("HomeScreen", () => {
       expect(getByText("Today's Challenge")).toBeTruthy();
     });
 
-    it("navigates to QuizScreen when daily challenge card is pressed", async () => {
+    it("opens the country details screen (not the quiz) when the daily challenge card is pressed", async () => {
       const { getByTestId } = renderHomeScreen();
 
       await act(async () => {});
 
       fireEvent.press(getByTestId("daily-challenge-card-button"));
 
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
       expect(mockNavigate).toHaveBeenCalledWith(
-        "Quiz",
+        "CountryDetails",
         expect.objectContaining({
-          countryCode: expect.any(String),
+          country: expect.objectContaining({ code: expect.any(String) }),
         }),
       );
+      expect(mockNavigate).not.toHaveBeenCalledWith("Quiz", expect.anything());
     });
   });
 });

@@ -185,8 +185,14 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   }, []);
 
   const handleDailyChallengePress = () => {
-    if (todayChallenge) {
-      navigation.navigate("Quiz", { countryCode: todayChallenge.countryCode });
+    // Open the country-of-the-day details first; the quiz is started from
+    // there. Streak completion is derived from quiz history, so it does not
+    // depend on how the quiz is reached.
+    const country = todayChallenge
+      ? countries.find((c) => c.code === todayChallenge.countryCode)
+      : undefined;
+    if (country) {
+      navigation.navigate("CountryDetails", { country });
     }
   };
 
@@ -248,7 +254,11 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                   activeOpacity={0.78}
                 >
                   <View style={styles.homeActionIcon}>
-                    <MaterialCommunityIcons name={item.icon as any} size={24} color={theme.colors.onAccent} />
+                    <MaterialCommunityIcons
+                      name={item.icon as any}
+                      size={24}
+                      color={theme.colors.onAccent}
+                    />
                   </View>
                   <Text style={styles.homeActionTitle}>{item.label}</Text>
                   <Text style={styles.homeActionSubtitle}>{item.subtitle}</Text>
@@ -285,9 +295,12 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                   })
                 }
                 accessibilityRole="button"
-                accessibilityLabel={`${getLocalizedCountryName(dailyCountry, i18n.language)}. ${t("dailyCountrySubtitle", {
-                  capital: dailyCountry.capital,
-                })}. ${t("viewCountry")}`}
+                accessibilityLabel={`${getLocalizedCountryName(dailyCountry, i18n.language)}. ${t(
+                  "dailyCountrySubtitle",
+                  {
+                    capital: dailyCountry.capital,
+                  },
+                )}. ${t("viewCountry")}`}
               >
                 <View style={styles.dailyCountryContent}>
                   <Image
