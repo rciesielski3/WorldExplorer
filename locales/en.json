@@ -127,6 +127,7 @@
   "selectDifficulty": "Select Difficulty",
   "quizUnavailableTitle": "Questions unavailable",
   "quizUnavailableMessage": "We couldn't prepare the quiz questions. Please try again.",
+  "quizChooseDifficulty": "Choose difficulty",
   "difficulty_easy": "Easy",
   "difficulty_medium": "Medium",
   "difficulty_hard": "Hard",

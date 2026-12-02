@@ -52,6 +52,7 @@ const QuizScreen = ({ route, navigation }: any) => {
     selectedDifficulty,
     questions: difficultyQuestions,
     hasFailed,
+    resetQuiz,
   } = useQuizDifficulty();
   const practiceQuestions = route.params?.practiceQuestions;
   // Daily challenge deep link (see HomeScreen's DailyChallengeCard): the
@@ -220,6 +221,17 @@ const QuizScreen = ({ route, navigation }: any) => {
                   startQuiz(selectedDifficulty);
                 }}
               />
+              <Button
+                label={t("quizChooseDifficulty")}
+                accessibilityLabel={t("quizChooseDifficulty")}
+                variant="outlined"
+                onPress={() => {
+                  setCurrentQuestion(0);
+                  setSelectedAnswer(null);
+                  setQuestions([]);
+                  resetQuiz();
+                }}
+              />
             </View>
           )}
 
@@ -378,7 +390,8 @@ const QuizScreen = ({ route, navigation }: any) => {
                         }}
                         style={({ pressed }) => ({
                           flex: 1,
-                          height: 48,
+                          minHeight: 48,
+                          paddingVertical: commonTokens.spacing.sm,
                           borderRadius: commonTokens.borderRadius.md,
                           backgroundColor,
                           borderWidth: 2,

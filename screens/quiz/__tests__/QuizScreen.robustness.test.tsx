@@ -7,6 +7,8 @@ import QuizScreen from "../QuizScreen";
 import { ThemeProvider } from "../../../context/ThemeContext";
 import * as quizDifficulty from "../../../utils/quizDifficulty";
 import { countries } from "../../../utils/countries";
+import { logger } from "../../../utils/logger";
+import { commonTokens } from "../../../theme/tokens";
 import "../../../i18n";
 
 jest.mock("../../../src/components/AdBanner", () => "AdBanner");
@@ -58,7 +60,15 @@ describe("QuizScreen answer layout", () => {
       const content = (StyleSheet.flatten(node.props.contentContainerStyle) ?? {}) as ViewStyle;
       for (const candidate of [style, content]) {
         const isRow = candidate.flexDirection === "row";
-        if (!isRow && candidate.alignItems && candidate.alignItems !== "stretch") {
+        const centersChildren =
+          !isRow && !!candidate.alignItems && candidate.alignItems !== "stretch";
+        // An explicit full width cannot shrink-wrap (ContentContainer centres itself this way).
+        const shrinksItself =
+          !!candidate.alignSelf &&
+          candidate.alignSelf !== "auto" &&
+          candidate.alignSelf !== "stretch" &&
+          candidate.width !== "100%";
+        if (centersChildren || shrinksItself) {
           offenders.push(candidate);
         }
       }
@@ -66,6 +76,21 @@ describe("QuizScreen answer layout", () => {
     }
 
     expect(offenders).toEqual([]);
+  });
+
+  // A fixed height clips long capitals ("Sri Jayawardenepura Kotte") once they wrap
+  // at large font scales.
+  it("lets answer buttons grow with their label", async () => {
+    const screen = renderQuizScreen();
+    await startQuiz(screen);
+
+    const style = StyleSheet.flatten(
+      screen.getByTestId("quiz-answer-option-0").props.style,
+    ) as ViewStyle;
+
+    expect(style.height).toBeUndefined();
+    expect(style.minHeight).toBe(48);
+    expect(style.paddingVertical).toBe(commonTokens.spacing.sm);
   });
 });
 
@@ -85,6 +110,7 @@ describe("QuizScreen without questions", () => {
     const screen = renderQuizScreen();
     await startQuiz(screen);
 
+    expect(spy).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(screen.getByText("Questions unavailable")).toBeTruthy();
     expect(screen.queryByText("Select Difficulty")).toBeNull();
@@ -97,7 +123,83 @@ describe("QuizScreen without questions", () => {
 
     expect(screen.queryByText("Questions unavailable")).toBeNull();
     expect(screen.getByText(/Question 1 of \d+/)).toBeTruthy();
+    expect(spy).toHaveBeenCalledTimes(2);
     expect(spy).toHaveBeenLastCalledWith(expect.anything(), "easy", 10);
+  });
+
+  it("logs a warning when generation returns nothing without throwing", async () => {
+    const warn = jest.spyOn(logger, "warn").mockImplementation(() => {});
+    jest.spyOn(quizDifficulty, "generateQuestionsByDifficulty").mockImplementation(() => []);
+
+    await startQuiz(renderQuizScreen());
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "Quiz question generation returned no questions",
+      expect.objectContaining({
+        context: "useQuizDifficulty",
+        metadata: { difficulty: "easy" },
+      }),
+    );
+  });
+
+  it("does not add the empty-result warning when generation throws", async () => {
+    const warn = jest.spyOn(logger, "warn").mockImplementation(() => {});
+    const error = jest.spyOn(logger, "error").mockImplementation(() => {});
+    jest.spyOn(quizDifficulty, "generateQuestionsByDifficulty").mockImplementation(() => {
+      throw new Error("boom");
+    });
+
+    await startQuiz(renderQuizScreen());
+
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("lets the user go back to the difficulty selector when retry cannot succeed", async () => {
+    const spy = jest
+      .spyOn(quizDifficulty, "generateQuestionsByDifficulty")
+      .mockImplementation(() => []);
+    const screen = renderQuizScreen();
+    await startQuiz(screen);
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Choose difficulty"));
+    });
+
+    expect(screen.queryByText("Questions unavailable")).toBeNull();
+    expect(screen.getByText("Select Difficulty")).toBeTruthy();
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    spy.mockImplementation(realGenerate);
+    await act(async () => {
+      fireEvent.press(screen.getByText("Hard"));
+    });
+    expect(screen.getByText(/Question 1 of \d+/)).toBeTruthy();
+  });
+
+  it("drops the finished round when a replay fails and the user picks a difficulty", async () => {
+    const screen = renderQuizScreen();
+    await startQuiz(screen);
+    for (let i = 0; i < 10; i += 1) {
+      await act(async () => {
+        fireEvent.press(screen.getByTestId("quiz-answer-option-0"));
+      });
+      await act(async () => {
+        fireEvent.press(screen.getByText(/Next question|Finish quiz/));
+      });
+    }
+    jest.spyOn(quizDifficulty, "generateQuestionsByDifficulty").mockImplementation(() => []);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Try again"));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Choose difficulty"));
+    });
+
+    expect(screen.getByText("Select Difficulty")).toBeTruthy();
+    expect(screen.queryByText("Your score")).toBeNull();
+    expect(screen.queryByTestId("question-progress")).toBeNull();
   });
 });
 

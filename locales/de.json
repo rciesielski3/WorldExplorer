@@ -127,6 +127,7 @@
   "selectDifficulty": "Schwierigkeit wählen",
   "quizUnavailableTitle": "Fragen nicht verfügbar",
   "quizUnavailableMessage": "Die Quizfragen konnten nicht erstellt werden. Bitte versuche es erneut.",
+  "quizChooseDifficulty": "Schwierigkeit wählen",
   "difficulty_easy": "Leicht",
   "difficulty_medium": "Mittel",
   "difficulty_hard": "Schwer",
