@@ -237,7 +237,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
             >
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <MaterialCommunityIcons
-                  name={theme.isDarkMode ? "moon" : "sun"}
+                  name={theme.isDarkMode ? "weather-night" : "white-balance-sunny"}
                   size={24}
                   color={theme.colors.primary}
                   style={{ marginRight: commonTokens.spacing.md }}

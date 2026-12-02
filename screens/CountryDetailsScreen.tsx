@@ -29,7 +29,7 @@ import {
   formatCurrencies,
   formatLanguages,
 } from "../utils/formatters";
-import { type Country } from "../utils/countries";
+import { getLocalizedCountryName, type Country } from "../utils/countries";
 import type { RootStackParamList } from "../types/navigation";
 
 interface Coordinates {
@@ -64,7 +64,7 @@ const getCoordinates = (country: Country | undefined): Coordinates => ({
 const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navigation }) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const styles = getStyles(theme);
   const [activeTab, setActiveTab] = React.useState<string>("info");
   const { isFavorited, toggleFavorite } = useFavorites();
@@ -88,7 +88,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
     };
   }, [country.code]);
 
-  const countryName = country.translations?.en?.name ?? t("countryDetails");
+  const countryName = getLocalizedCountryName(country, i18n.language);
   const capital = country.capital ?? t("noData");
   const population = formatPopulation(country.population) ?? t("noData");
   const currencies = formatCurrencies(country.currencies) ?? t("noData");
@@ -150,7 +150,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
       <View style={styles.countryInfoCardHeader}>
         {icon && (
           <MaterialCommunityIcons
-            name={icon as any}
+            name={icon}
             size={20}
             color={theme.colors.button}
             style={styles.countryInfoCardIcon}
@@ -273,7 +273,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
           {activeTab === "info" && (
             <View>
               <View style={styles.countryInfoSection}>
-                {renderInfoCard(t("population"), population, "people")}
+                {renderInfoCard(t("population"), population, "account-group")}
                 {renderInfoCard(
                   t("area"),
                   `${formatNumber(country.area) ?? t("noData")} km²`,
@@ -284,7 +284,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
 
               <View style={styles.countryFactCard}>
                 <View style={styles.countryFactHeader}>
-                  <MaterialCommunityIcons name="sparkles" size={16} color={theme.colors.button} />
+                  <MaterialCommunityIcons name="creation" size={16} color={theme.colors.button} />
                   <Text style={styles.countryFactLabel}>{t("countryFact")}</Text>
                 </View>
                 <Text style={styles.countryFactText}>
