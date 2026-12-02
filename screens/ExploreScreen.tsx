@@ -132,63 +132,69 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
     );
   };
 
+  // Passed to the list as an element (not a component) so the search input
+  // keeps its text and focus across re-renders.
+  const listHeader = (
+    <>
+      <View style={styles.exploreHeaderCard}>
+        <Text style={styles.title}>{t("exploreCountries")}</Text>
+        <Text style={styles.subtitle2}>{t("homeHeroSubtitle")}</Text>
+        <SearchBar
+          onSearch={setSearchQuery}
+          placeholder={t("searchCountryCapital")}
+          style={styles.searchInputWrap}
+        />
+      </View>
+
+      <ScrollView
+        testID="region-filter-row"
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.regionFilterRow}
+        contentContainerStyle={styles.regionFilterContent}
+      >
+        {REGION_FILTERS.map((filter) => {
+          const isActive = selectedRegion === filter.value;
+
+          return (
+            <TouchableOpacity
+              key={filter.key}
+              style={[styles.regionFilterChip, isActive && styles.regionFilterChipActive]}
+              onPress={() => setSelectedRegion(filter.value)}
+              accessibilityRole="button"
+              accessibilityLabel={t(filter.labelKey)}
+              accessibilityState={{ selected: isActive }}
+              activeOpacity={0.78}
+            >
+              <Text
+                style={[styles.regionFilterChipText, isActive && styles.regionFilterChipTextActive]}
+              >
+                {t(filter.labelKey)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+    </>
+  );
+
   return (
     <View style={[styles.screenRoot, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <ScreenBackground gradient="explore" />
       <ContentContainer>
         <View style={styles.containerContent}>
           <BackButton onPress={() => goBackOrHome(navigation)} />
-          <View style={styles.exploreHeaderCard}>
-            <Text style={styles.title}>{t("exploreCountries")}</Text>
-            <Text style={styles.subtitle2}>{t("homeHeroSubtitle")}</Text>
-            <SearchBar
-              onSearch={setSearchQuery}
-              placeholder={t("searchCountryCapital")}
-              style={styles.searchInputWrap}
-            />
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.regionFilterRow}
-            contentContainerStyle={styles.regionFilterContent}
-          >
-            {REGION_FILTERS.map((filter) => {
-              const isActive = selectedRegion === filter.value;
-
-              return (
-                <TouchableOpacity
-                  key={filter.key}
-                  style={[styles.regionFilterChip, isActive && styles.regionFilterChipActive]}
-                  onPress={() => setSelectedRegion(filter.value)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(filter.labelKey)}
-                  accessibilityState={{ selected: isActive }}
-                  activeOpacity={0.78}
-                >
-                  <Text
-                    style={[
-                      styles.regionFilterChipText,
-                      isActive && styles.regionFilterChipTextActive,
-                    ]}
-                  >
-                    {t(filter.labelKey)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
-          {loading ? (
-            renderSkeletonRows()
-          ) : (
-            <FlatList
-              data={filteredCountries}
-              renderItem={renderItem}
-              keyExtractor={(item) => item.code3}
-              keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={
+          <FlatList
+            testID="explore-list"
+            data={loading ? [] : filteredCountries}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.code3}
+            keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={listHeader}
+            ListEmptyComponent={
+              loading ? (
+                renderSkeletonRows()
+              ) : (
                 <View style={styles.exploreEmptyState}>
                   <MaterialCommunityIcons
                     name="map-search-outline"
@@ -199,10 +205,10 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
                     {t("exploreEmptyState")}
                   </Text>
                 </View>
-              }
-              contentContainerStyle={styles.exploreListContent}
-            />
-          )}
+              )
+            }
+            contentContainerStyle={styles.exploreListContent}
+          />
         </View>
       </ContentContainer>
       <AdBanner />
