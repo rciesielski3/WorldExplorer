@@ -1,5 +1,8 @@
 import React from "react";
-import { render, fireEvent, act } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { AnswerState, getAnswerColors } from "../answerColors";
+import { lightTheme } from "../../../theme/tokens";
+import { render, fireEvent, act, within } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import QuizScreen from "../QuizScreen";
@@ -105,6 +108,38 @@ describe("QuizScreen", () => {
         timeTaken: expect.any(Number),
       }),
     );
+  });
+
+  it("paints answered options with the contrast-checked colours", async () => {
+    const practiceQuestions = [
+      {
+        type: "country",
+        question: "Pick one",
+        options: ["Alpha", "Beta", "Gamma"],
+        answer: "Alpha",
+      },
+    ];
+    const { getByTestId } = renderQuizScreen({ practiceQuestions });
+    await act(async () => {});
+    await act(async () => {
+      fireEvent.press(getByTestId("quiz-answer-option-1"));
+    });
+
+    ["correct", "selectedWrong", "other"].forEach((state, index) => {
+      const expected = getAnswerColors(lightTheme.colors, state as AnswerState);
+      const option = getByTestId(`quiz-answer-option-${index}`);
+      expect(StyleSheet.flatten(option.props.style)).toEqual(
+        expect.objectContaining({
+          backgroundColor: expected.background,
+          borderColor: expected.border,
+        }),
+      );
+      expect(
+        StyleSheet.flatten(
+          within(option).getByText(practiceQuestions[0].options[index]).props.style,
+        ).color,
+      ).toBe(expected.text);
+    });
   });
 
   it("centers the question text horizontally", async () => {

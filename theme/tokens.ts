@@ -239,6 +239,8 @@ export type ThemeColors = {
   successStrong: string;
   /** Solid fill / text for an incorrect quiz answer or inline setting error */
   errorStrong: string;
+  /** Solid amber fill behind onAccent glyphs (skipped quiz answers) */
+  warningStrong: string;
   /** Informational blue for secondary actions and inline links */
   info: string;
   /** Fill of the call-to-action button on the country details screen */
@@ -356,6 +358,7 @@ export const lightTheme = {
     textMuted:     '#666666',
     successStrong: '#1B7F4C',
     errorStrong:   '#B42318',
+    warningStrong: '#B45309',
     info:          '#3B82F6',
     countryAction: '#6200EE',
     buttonStrong:  palette.skyBlue700,
@@ -425,6 +428,7 @@ export const darkTheme = {
     textMuted:     '#666666',
     successStrong: '#1B7F4C',
     errorStrong:   '#B42318',
+    warningStrong: '#B45309',
     info:          '#3B82F6',
     countryAction: '#6200EE',
     // Already ~7.5:1 against the tinted background in dark mode, so the

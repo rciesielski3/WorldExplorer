@@ -194,7 +194,10 @@ export function QuizResultsScreen() {
             {/* Correct Card */}
             <Card style={styles.breakdownCard}>
               <View style={styles.cardContent}>
-                <View style={[styles.cardIcon, { backgroundColor: theme.colors.success }]}>
+                <View
+                  testID="result-icon-correct"
+                  style={[styles.cardIcon, { backgroundColor: theme.colors.successStrong }]}
+                >
                   <MaterialCommunityIcons
                     name="check-circle"
                     size={24}
@@ -213,7 +216,10 @@ export function QuizResultsScreen() {
             {/* Incorrect Card */}
             <Card style={styles.breakdownCard}>
               <View style={styles.cardContent}>
-                <View style={[styles.cardIcon, { backgroundColor: theme.colors.error }]}>
+                <View
+                  testID="result-icon-incorrect"
+                  style={[styles.cardIcon, { backgroundColor: theme.colors.errorStrong }]}
+                >
                   <MaterialCommunityIcons
                     name="close-circle"
                     size={24}
@@ -232,7 +238,10 @@ export function QuizResultsScreen() {
             {/* Skipped Card */}
             <Card style={styles.breakdownCard}>
               <View style={styles.cardContent}>
-                <View style={[styles.cardIcon, { backgroundColor: theme.colors.amber }]}>
+                <View
+                  testID="result-icon-skipped"
+                  style={[styles.cardIcon, { backgroundColor: theme.colors.warningStrong }]}
+                >
                   <MaterialCommunityIcons
                     name="skip-next-circle"
                     size={24}

@@ -28,33 +28,34 @@ export function getAnswerColors(colors: ThemeColors, state: AnswerState): Answer
   switch (state) {
     case "selectedCorrect":
       return {
-        background: colors.success,
+        background: colors.successStrong,
         border: colors.success,
         text: colors.onAccent,
-        badgeBackground: colors.success,
+        badgeBackground: colors.successStrong,
         badgeText: colors.onAccent,
       };
     case "selectedWrong":
+      // errorStrong alone is under 3:1 against the dark background, hence the outline.
       return {
-        background: colors.error,
+        background: colors.errorStrong,
         border: colors.error,
         text: colors.onAccent,
-        badgeBackground: colors.error,
+        badgeBackground: colors.errorStrong,
         badgeText: colors.onAccent,
       };
     case "correct":
       return {
         background: colors.successBg,
         border: colors.success,
-        text: colors.success,
-        badgeBackground: colors.success,
+        text: colors.text,
+        badgeBackground: colors.successStrong,
         badgeText: colors.onAccent,
       };
     case "other":
       return {
         background: colors.surfaceSubtle,
         border: colors.textTertiary,
-        text: colors.textTertiary,
+        text: colors.textOnCardSecondary,
         badgeBackground: colors.surfaceSubtle,
         badgeText: colors.text,
       };

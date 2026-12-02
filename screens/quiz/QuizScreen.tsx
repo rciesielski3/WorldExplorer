@@ -420,7 +420,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                     style={{
                       fontSize: commonTokens.typography.bodyMd.fontSize,
                       fontFamily: commonTokens.typography.bodyMd.fontFamily,
-                      color: theme.colors.textSecondary,
+                      color: theme.colors.text,
                       marginBottom: commonTokens.spacing.sm,
                     }}
                   >
@@ -432,7 +432,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                       style={{
                         fontSize: commonTokens.typography.bodyMd.fontSize,
                         fontFamily: commonTokens.typography.bodyMd.fontFamily,
-                        color: theme.colors.textSecondary,
+                        color: theme.colors.text,
                         marginBottom: commonTokens.spacing.md,
                       }}
                     >
