@@ -1,5 +1,10 @@
 import React from "react";
-import { render, act } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { render, act, within } from "@testing-library/react-native";
+import { THEMES, over, parse, ratio } from "../../../tests/contrast";
+import { withTheme } from "../../../tests/renderWithTheme";
+import { auditContrast } from "../../../tests/auditContrast";
+import { lightTheme } from "../../../theme/tokens";
 import { QuizResultsScreen } from "../QuizResultsScreen";
 import { ThemeProvider } from "../../../context/ThemeContext";
 import { QuizHistoryProvider } from "../../../context/QuizHistoryContext";
@@ -58,17 +63,83 @@ const renderQuizResultsScreen = () =>
       <QuizHistoryProvider>
         <QuizResultsScreen />
       </QuizHistoryProvider>
-    </ThemeProvider>
+    </ThemeProvider>,
   );
 
+describe.each(THEMES)("QuizResultsScreen score badge (%s theme)", (_name, theme) => {
+  it("draws the percentage and its label at 4.5:1 on the badge", async () => {
+    mockRouteParams = { score: 1, questions: [{ answer: "A", selectedAnswer: "A" }] };
+    const screen = render(
+      withTheme(
+        theme,
+        <QuizHistoryProvider>
+          <QuizResultsScreen />
+        </QuizHistoryProvider>,
+      ),
+    );
+    await act(async () => {});
+
+    const badge = screen.getByTestId("score-badge");
+    const fill = StyleSheet.flatten(badge.props.style).backgroundColor as string;
+    // "Correct" is also a breakdown card label, so search inside the badge.
+    [within(badge).getByText("100%"), within(badge).getByText("Correct")].forEach((node) => {
+      const color = StyleSheet.flatten(node.props.style).color as string;
+      expect(ratio(over(parse(color), parse(fill)), parse(fill))).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+});
+
+describe.each(THEMES)("QuizResultsScreen contrast (%s theme)", (_name, theme) => {
+  it("has no text or icon below AA", async () => {
+    mockRouteParams = {
+      score: 1,
+      questions: [
+        { answer: "A", selectedAnswer: "A" },
+        { answer: "B", selectedAnswer: "C" },
+      ],
+    };
+    const screen = render(
+      withTheme(
+        theme,
+        <QuizHistoryProvider>
+          <QuizResultsScreen />
+        </QuizHistoryProvider>,
+      ),
+    );
+    await act(async () => {});
+
+    const { failures, checked, icons } = auditContrast(screen.toJSON(), [
+      parse(theme.colors.background),
+    ]);
+    // Close button and the three breakdown cards.
+    expect(icons).toBeGreaterThanOrEqual(4);
+
+    expect(checked).toBeGreaterThan(10);
+    expect(failures).toEqual([]);
+  });
+});
+
 describe("QuizResultsScreen", () => {
+  it.each([
+    ["correct", lightTheme.colors.successStrong],
+    ["incorrect", lightTheme.colors.errorStrong],
+    ["skipped", lightTheme.colors.warningStrong],
+  ])("draws the %s breakdown icon on a high-contrast fill", async (name, fill) => {
+    mockRouteParams = { score: 1, questions: [{ answer: "A", selectedAnswer: "A" }] };
+    const screen = renderQuizResultsScreen();
+    await act(async () => {});
+
+    const style = StyleSheet.flatten(screen.getByTestId(`result-icon-${name}`).props.style);
+    expect(style.backgroundColor).toBe(fill);
+  });
+
   let addQuizSessionSpy: jest.SpyInstance;
 
   beforeEach(() => {
     mockReplace.mockClear();
     addQuizSessionSpy = jest.spyOn(
       require("../../../context/QuizHistoryContext"),
-      "useQuizHistory"
+      "useQuizHistory",
     );
   });
 
@@ -80,8 +151,8 @@ describe("QuizResultsScreen", () => {
     mockRouteParams = {
       score: 7,
       questions: [
-        { question: "Q1", answer: "A", selectedAnswer: "A" },
-        { question: "Q2", answer: "B", selectedAnswer: "C" },
+        { answer: "A", selectedAnswer: "A" },
+        { answer: "B", selectedAnswer: "C" },
       ],
       difficulty: "hard",
       timeTaken: 42,
@@ -100,7 +171,7 @@ describe("QuizResultsScreen", () => {
         score: 7,
         timeTaken: 42,
         timestamp: expect.any(Number),
-      })
+      }),
     );
   });
 
@@ -122,14 +193,14 @@ describe("QuizResultsScreen", () => {
         difficulty: "medium",
         score: 0,
         timeTaken: 0,
-      })
+      }),
     );
   });
 
   it("logs an error via the shared logger when saving the quiz session fails", async () => {
     mockRouteParams = {
       score: 3,
-      questions: [{ question: "Q1", answer: "A", selectedAnswer: "A" }],
+      questions: [{ answer: "A", selectedAnswer: "A" }],
       difficulty: "easy",
       timeTaken: 10,
     };
@@ -151,8 +222,10 @@ describe("QuizResultsScreen", () => {
       "Failed to save quiz session",
       expect.objectContaining({
         context: "QuizResultsScreen",
-        metadata: expect.objectContaining({ error: expect.stringContaining("AsyncStorage write failed") }),
-      })
+        metadata: expect.objectContaining({
+          error: expect.stringContaining("AsyncStorage write failed"),
+        }),
+      }),
     );
 
     loggerErrorSpy.mockRestore();

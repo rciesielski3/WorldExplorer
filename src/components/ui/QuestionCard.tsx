@@ -1,28 +1,25 @@
 import React from "react";
 import { View, Text, Image, ImageSourcePropType } from "react-native";
+import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { useTheme } from "../../../context/ThemeContext";
 import { commonTokens } from "../../../theme/tokens";
+import type { Difficulty, QuestionType } from "../../../utils/quizDifficulty";
+import { QUESTION_TYPE_UI } from "../../../utils/quizQuestionText";
 import { Badge } from "./Badge";
 import { Card } from "./Card";
 
 interface QuestionCardProps {
   question: string;
-  questionType: "flag" | "capital" | "country";
-  difficulty?: "easy" | "medium" | "hard";
+  questionType: QuestionType;
+  difficulty?: Difficulty;
   flagSource?: ImageSourcePropType;
 }
 
 const difficultyConfig = {
-  easy: { label: "Easy", variant: "success" as const, icon: "star-outline" },
-  medium: { label: "Medium", variant: "secondary" as const, icon: "star-half-full" },
-  hard: { label: "Hard", variant: "error" as const, icon: "star" },
-};
-
-const questionTypeIcons = {
-  flag: "flag-outline",
-  capital: "office-building-outline",
-  country: "earth",
+  easy: { variant: "success" as const, icon: "star-outline" },
+  medium: { variant: "secondary" as const, icon: "star-half-full" },
+  hard: { variant: "error" as const, icon: "star" },
 };
 
 export function QuestionCard({
@@ -32,6 +29,8 @@ export function QuestionCard({
   flagSource,
 }: QuestionCardProps) {
   const { theme } = useTheme();
+  const { t } = useTranslation();
+  const typeUi = QUESTION_TYPE_UI[questionType];
 
   return (
     <Card style={{ marginBottom: commonTokens.spacing.lg }}>
@@ -47,24 +46,19 @@ export function QuestionCard({
           <View
             style={{ flexDirection: "row", alignItems: "center", gap: commonTokens.spacing.sm }}
           >
-            <MaterialCommunityIcons
-              name={questionTypeIcons[questionType]}
-              size={20}
-              color={theme.colors.primary}
-            />
+            <MaterialCommunityIcons name={typeUi.icon} size={20} color={theme.colors.primary} />
             <Text
               style={{
-                color: theme.colors.textSecondary,
+                color: theme.colors.textSubtle,
                 fontSize: commonTokens.typography.bodySm.fontSize,
                 fontFamily: commonTokens.typography.bodySm.fontFamily,
-                textTransform: "capitalize",
               }}
             >
-              {questionType}
+              {t(typeUi.labelKey)}
             </Text>
           </View>
           <Badge
-            label={difficultyConfig[difficulty].label}
+            label={t(`difficulty_${difficulty}`)}
             icon={difficultyConfig[difficulty].icon}
             variant={difficultyConfig[difficulty].variant}
           />

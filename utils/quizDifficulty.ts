@@ -2,9 +2,18 @@ import { Country } from "./countries";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
+export const QUESTION_TYPES = ["capital", "country", "flag"] as const;
+
+export type QuestionType = (typeof QUESTION_TYPES)[number];
+
+/** Language-independent data; the UI composes the sentence (see quizQuestionText). */
+export interface QuestionParams {
+  countryCode: string;
+}
+
 export interface Question {
-  type: "capital" | "country" | "flag";
-  question: string;
+  type: QuestionType;
+  params: QuestionParams;
   options: string[];
   answer: string;
   difficulty: Difficulty;
@@ -63,29 +72,47 @@ function filterCountriesByDifficulty(countries: Country[], difficulty: Difficult
 }
 
 /**
- * Generate a single question for a country
+ * How each generated question type reads its answer from the dataset.
+ * To generate a new type, add its entry here.
  */
-function generateQuestion(
+const ANSWER_READERS = {
+  capital: (country: Country) => country.capital,
+} satisfies Partial<Record<QuestionType, (country: Country) => string>>;
+
+export type GeneratedQuestionType = keyof typeof ANSWER_READERS;
+
+/**
+ * Generate a single question about a country
+ * @param country - Country being asked about
+ * @param type - What is asked about it
+ * @param pool - Countries the wrong options are drawn from
+ * @param difficulty - Sets the number of options
+ * @param rng - Random source returning [0, 1)
+ */
+export function generateQuestion(
   country: Country,
-  allCapitals: string[],
+  type: GeneratedQuestionType,
+  pool: Country[],
   difficulty: Difficulty,
-  rng: () => number,
+  rng: () => number = Math.random,
 ): Question {
-  const countryName = country.translations?.en?.name || country.code;
-  const correctAnswer = country.capital;
+  const readAnswer = ANSWER_READERS[type];
+  const correctAnswer = readAnswer(country);
   const optionCount = getOptionCount(difficulty);
 
-  // Distractors: unique capital names (two countries may share one), never the
-  // correct answer, drawn from a shuffled pool so they differ between questions.
-  const candidates = [...new Set(allCapitals)].filter((capital) => capital !== correctAnswer);
+  // Distractors: unique non-blank values (two countries may share a capital),
+  // never the correct answer, shuffled so they differ between questions.
+  const candidates = [...new Set(pool.map(readAnswer))].filter(
+    (value) => !!value?.trim() && value !== correctAnswer,
+  );
   const wrongOptions = shuffleArray(candidates, rng).slice(0, optionCount - 1);
 
   // Combine correct answer with wrong options
   const options = shuffleArray([correctAnswer, ...wrongOptions], rng);
 
   return {
-    type: "capital",
-    question: `What is the capital of ${countryName}?`,
+    type,
+    params: { countryCode: country.code },
     options,
     answer: correctAnswer,
     difficulty,
@@ -125,9 +152,7 @@ export function generateQuestionsByDifficulty(
   const shuffledCountries = shuffleArray(filteredCountries, rng);
   const selectedCountries = shuffledCountries.slice(0, questionsToGenerate);
 
-  // Get all capitals for wrong options
-  const allCapitals = filteredCountries.map((c) => c.capital);
-
-  // Generate questions
-  return selectedCountries.map((country) => generateQuestion(country, allCapitals, difficulty, rng));
+  return selectedCountries.map((country) =>
+    generateQuestion(country, "capital", filteredCountries, difficulty, rng),
+  );
 }

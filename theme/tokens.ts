@@ -57,6 +57,7 @@ const palette = {
   // Dark mode text
   textDark: '#F0F6FC',
   textSecondaryDark: 'rgba(240,246,252,0.55)',
+  textSubtleDark: 'rgba(240,246,252,0.65)',
   textTertiaryDark: 'rgba(240,246,252,0.28)',
   textOnCard: '#FFFFFF',
   textOnCardSecondary: '#E5E5E7',
@@ -239,6 +240,22 @@ export type ThemeColors = {
   successStrong: string;
   /** Solid fill / text for an incorrect quiz answer or inline setting error */
   errorStrong: string;
+  /**
+   * Accent fills that carry `onFill` text at 4.5:1 (filled buttons, badges, the
+   * score badge). `successFill` is also the correct-answer outline.
+   */
+  primaryFill: string;
+  successFill: string;
+  errorFill: string;
+  /** Text/icons on the `*Fill` colours: white in light, dark in dark mode */
+  onFill: string;
+  /**
+   * Muted secondary text at 4.5:1 on screens, cards and dimmed answer rows,
+   * where `textSecondary` is just under that in both themes.
+   */
+  textSubtle: string;
+  /** Solid amber fill behind onAccent glyphs (skipped quiz answers) */
+  warningStrong: string;
   /** Informational blue for secondary actions and inline links */
   info: string;
   /** Fill of the call-to-action button on the country details screen */
@@ -356,6 +373,12 @@ export const lightTheme = {
     textMuted:     '#666666',
     successStrong: '#1B7F4C',
     errorStrong:   '#B42318',
+    textSubtle:    palette.lightTextOnCardSecondary,
+    warningStrong: '#B45309',
+    primaryFill:   palette.oceanBlue500,
+    successFill:   '#1B7F4C',
+    errorFill:     '#B42318',
+    onFill:        '#FFFFFF',
     info:          '#3B82F6',
     countryAction: '#6200EE',
     buttonStrong:  palette.skyBlue700,
@@ -425,6 +448,12 @@ export const darkTheme = {
     textMuted:     '#666666',
     successStrong: '#1B7F4C',
     errorStrong:   '#B42318',
+    textSubtle:    palette.textSubtleDark,
+    warningStrong: '#B45309',
+    primaryFill:   palette.skyBlue300,
+    successFill:   palette.successDark,
+    errorFill:     palette.errorDark,
+    onFill:        palette.dark900,
     info:          '#3B82F6',
     countryAction: '#6200EE',
     // Already ~7.5:1 against the tinted background in dark mode, so the

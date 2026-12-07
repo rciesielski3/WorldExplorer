@@ -26,10 +26,8 @@ import { useQuizHistory } from "../../context/QuizHistoryContext";
 interface QuizResultsRouteParams {
   score: number;
   questions: Array<{
-    question: string;
     answer: string;
     selectedAnswer?: string;
-    type?: string;
   }>;
   difficulty?: "easy" | "medium" | "hard";
   timeTaken?: number;
@@ -157,7 +155,7 @@ export function QuizResultsScreen() {
           style={[styles.badgeContainer, badgeAnimatedStyle]}
           entering={ZoomIn.springify().delay(300)}
         >
-          <View style={styles.scoreBadge}>
+          <View testID="score-badge" style={styles.scoreBadge}>
             <Text style={styles.scorePercentage}>{scorePercentage}%</Text>
             <Text style={styles.scoreLabel}>{t("quizCorrect", { defaultValue: "Correct" })}</Text>
           </View>
@@ -194,7 +192,10 @@ export function QuizResultsScreen() {
             {/* Correct Card */}
             <Card style={styles.breakdownCard}>
               <View style={styles.cardContent}>
-                <View style={[styles.cardIcon, { backgroundColor: theme.colors.success }]}>
+                <View
+                  testID="result-icon-correct"
+                  style={[styles.cardIcon, { backgroundColor: theme.colors.successStrong }]}
+                >
                   <MaterialCommunityIcons
                     name="check-circle"
                     size={24}
@@ -213,7 +214,10 @@ export function QuizResultsScreen() {
             {/* Incorrect Card */}
             <Card style={styles.breakdownCard}>
               <View style={styles.cardContent}>
-                <View style={[styles.cardIcon, { backgroundColor: theme.colors.error }]}>
+                <View
+                  testID="result-icon-incorrect"
+                  style={[styles.cardIcon, { backgroundColor: theme.colors.errorStrong }]}
+                >
                   <MaterialCommunityIcons
                     name="close-circle"
                     size={24}
@@ -232,7 +236,10 @@ export function QuizResultsScreen() {
             {/* Skipped Card */}
             <Card style={styles.breakdownCard}>
               <View style={styles.cardContent}>
-                <View style={[styles.cardIcon, { backgroundColor: theme.colors.amber }]}>
+                <View
+                  testID="result-icon-skipped"
+                  style={[styles.cardIcon, { backgroundColor: theme.colors.warningStrong }]}
+                >
                   <MaterialCommunityIcons
                     name="skip-next-circle"
                     size={24}
@@ -330,7 +337,7 @@ const createStyles = (theme: any) =>
       width: 180,
       height: 180,
       borderRadius: 90,
-      backgroundColor: theme.colors.primary,
+      backgroundColor: theme.colors.primaryFill,
       justifyContent: "center",
       alignItems: "center",
       ...theme.shadows.lg,
@@ -338,13 +345,13 @@ const createStyles = (theme: any) =>
     scorePercentage: {
       fontSize: 56,
       fontFamily: commonTokens.typography.displayMd.fontFamily,
-      color: theme.colors.onAccent,
+      color: theme.colors.onFill,
       fontWeight: "700",
     },
     scoreLabel: {
       fontSize: commonTokens.typography.bodyMd.fontSize,
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
-      color: "rgba(255, 255, 255, 0.8)",
+      color: theme.colors.onFill,
       marginTop: commonTokens.spacing.xs,
     },
     performanceSection: {
@@ -376,7 +383,7 @@ const createStyles = (theme: any) =>
     scoreText: {
       fontSize: commonTokens.typography.bodyMd.fontSize,
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
-      color: theme.colors.textSecondary,
+      color: theme.colors.textSubtle,
       textAlign: "center",
     },
     breakdownContainer: {
@@ -419,7 +426,7 @@ const createStyles = (theme: any) =>
     cardLabel: {
       fontSize: commonTokens.typography.bodyMd.fontSize,
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
-      color: theme.colors.textSecondary,
+      color: theme.colors.textSubtle,
       marginTop: commonTokens.spacing.xs,
     },
     actionsContainer: {
