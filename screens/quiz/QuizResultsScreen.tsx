@@ -155,7 +155,7 @@ export function QuizResultsScreen() {
           style={[styles.badgeContainer, badgeAnimatedStyle]}
           entering={ZoomIn.springify().delay(300)}
         >
-          <View style={styles.scoreBadge}>
+          <View testID="score-badge" style={styles.scoreBadge}>
             <Text style={styles.scorePercentage}>{scorePercentage}%</Text>
             <Text style={styles.scoreLabel}>{t("quizCorrect", { defaultValue: "Correct" })}</Text>
           </View>
@@ -337,7 +337,7 @@ const createStyles = (theme: any) =>
       width: 180,
       height: 180,
       borderRadius: 90,
-      backgroundColor: theme.colors.primary,
+      backgroundColor: theme.colors.primaryFill,
       justifyContent: "center",
       alignItems: "center",
       ...theme.shadows.lg,
@@ -345,13 +345,13 @@ const createStyles = (theme: any) =>
     scorePercentage: {
       fontSize: 56,
       fontFamily: commonTokens.typography.displayMd.fontFamily,
-      color: theme.colors.onAccent,
+      color: theme.colors.onFill,
       fontWeight: "700",
     },
     scoreLabel: {
       fontSize: commonTokens.typography.bodyMd.fontSize,
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
-      color: "rgba(255, 255, 255, 0.8)",
+      color: theme.colors.onFill,
       marginTop: commonTokens.spacing.xs,
     },
     performanceSection: {

@@ -49,7 +49,7 @@ describe("QuizScreen question localization", () => {
   it.each([
     ["en", "What is the capital of Germany?", "Capital", "Hard"],
     ["es", "¿Cuál es la capital de Alemania?", "Capital", "Difícil"],
-    ["fr", "Quelle est la capitale de Germany ?", "Capitale", "Difficile"],
+    ["fr", "Quelle est la capitale du pays suivant : Germany ?", "Capitale", "Difficile"],
     ["de", "Was ist die Hauptstadt des Landes Deutschland?", "Hauptstadt", "Schwer"],
     ["pl", "Jaka jest stolica kraju Niemcy?", "Stolica", "Trudny"],
   ])("shows question, type and difficulty in %s", async (language, question, type, difficulty) => {

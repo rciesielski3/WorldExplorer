@@ -29,7 +29,7 @@ export function getAnswerColors(colors: ThemeColors, state: AnswerState): Answer
     case "selectedCorrect":
       return {
         background: colors.successStrong,
-        border: colors.success,
+        border: colors.successFill,
         text: colors.onAccent,
         badgeBackground: colors.successStrong,
         badgeText: colors.onAccent,
@@ -46,7 +46,7 @@ export function getAnswerColors(colors: ThemeColors, state: AnswerState): Answer
     case "correct":
       return {
         background: colors.successBg,
-        border: colors.success,
+        border: colors.successFill,
         text: colors.text,
         badgeBackground: colors.successStrong,
         badgeText: colors.onAccent,
@@ -62,7 +62,7 @@ export function getAnswerColors(colors: ThemeColors, state: AnswerState): Answer
     default:
       return {
         background: colors.surface,
-        border: colors.primary,
+        border: colors.buttonStrong,
         text: colors.text,
         badgeBackground: colors.surfaceSubtle,
         badgeText: colors.text,

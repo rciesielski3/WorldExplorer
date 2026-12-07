@@ -63,14 +63,14 @@ export function Button({
         return [
           baseStyle,
           {
-            backgroundColor: disabled ? theme.colors.textTertiary : theme.colors.primary,
+            backgroundColor: disabled ? theme.colors.textTertiary : theme.colors.primaryFill,
           },
         ];
     }
   };
 
   const getTextColor = () => {
-    if (variant === "filled") return theme.colors.onAccent;
+    if (variant === "filled") return disabled ? theme.colors.onAccent : theme.colors.onFill;
     if (variant === "outlined")
       return disabled ? theme.colors.textTertiary : theme.colors.secondary;
     return theme.colors.primary;

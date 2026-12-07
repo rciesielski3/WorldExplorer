@@ -44,7 +44,7 @@
   "map": "Carte",
   "quiz": "Quiz",
   "quizFlagBelong": "À quel pays appartient ce drapeau ?",
-  "quizCapital": "Quelle est la capitale de {{country}} ?",
+  "quizCapital": "Quelle est la capitale du pays suivant : {{country}} ?",
   "quizCountryCapital": "Quel pays a pour capitale {{capital}} ?",
   "quizTypeCountry": "Pays",
   "quizTypeFlag": "Drapeau",

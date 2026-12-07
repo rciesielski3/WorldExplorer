@@ -35,3 +35,22 @@ describe("theme tokens replacing hardcoded hex colours", () => {
     expect(fixedColors.mapDark.geometry.toUpperCase()).toBe("#1D2C4D");
   });
 });
+
+describe("filled accent pairings", () => {
+  it("uses darker fills with white content in light mode", () => {
+    expect(lightTheme.colors).toMatchObject({
+      primaryFill: "#0277BD",
+      successFill: "#1B7F4C",
+      errorFill: "#B42318",
+      onFill: "#FFFFFF",
+    });
+  });
+
+  it("keeps the pastel fills with dark content in dark mode", () => {
+    const { colors } = darkTheme;
+    expect(colors.primaryFill).toBe(colors.primary);
+    expect(colors.successFill).toBe(colors.success);
+    expect(colors.errorFill).toBe(colors.error);
+    expect(colors.onFill).toBe(colors.background);
+  });
+});

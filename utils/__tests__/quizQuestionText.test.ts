@@ -32,7 +32,7 @@ describe("getQuestionText", () => {
     ["en", "What is the capital of Germany?"],
     ["es", "¿Cuál es la capital de Alemania?"],
     // The dataset has no French names: English is the accepted fallback.
-    ["fr", "Quelle est la capitale de Germany ?"],
+    ["fr", "Quelle est la capitale du pays suivant : Germany ?"],
     ["de", "Was ist die Hauptstadt des Landes Deutschland?"],
     ["pl", "Jaka jest stolica kraju Niemcy?"],
   ])("composes a localized capital question in %s", async (language, expected) => {

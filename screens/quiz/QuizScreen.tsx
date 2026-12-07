@@ -461,7 +461,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                 style={{
                   fontSize: commonTokens.typography.bodyMd.fontSize,
                   fontFamily: commonTokens.typography.bodyMd.fontFamily,
-                  color: theme.colors.textSecondary,
+                  color: theme.colors.textOnCardSecondary,
                   textAlign: "center",
                   marginTop: commonTokens.spacing.md,
                 }}

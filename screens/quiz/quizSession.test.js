@@ -10,12 +10,10 @@ const {
 
 const baseQuestions = [
   {
-    question: "Capital of Poland?",
     answer: "Warsaw",
     options: ["Warsaw", "Berlin", "Paris", "Madrid"],
   },
   {
-    question: "Capital of France?",
     answer: "Paris",
     options: ["Warsaw", "Berlin", "Paris", "Madrid"],
   },

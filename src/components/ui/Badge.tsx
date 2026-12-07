@@ -17,13 +17,13 @@ export function Badge({ label, icon, variant = "primary" }: BadgeProps) {
   const getBackgroundColor = () => {
     switch (variant) {
       case "secondary":
-        return theme.colors.secondary;
+        return theme.colors.successFill;
       case "success":
-        return theme.colors.success;
+        return theme.colors.successFill;
       case "error":
-        return theme.colors.error;
+        return theme.colors.errorFill;
       default:
-        return theme.colors.primary;
+        return theme.colors.primaryFill;
     }
   };
 
@@ -42,10 +42,10 @@ export function Badge({ label, icon, variant = "primary" }: BadgeProps) {
         ...commonTokens.shadows.sm,
       }}
     >
-      {icon && <MaterialCommunityIcons name={icon} size={12} color={theme.colors.onAccent} />}
+      {icon && <MaterialCommunityIcons name={icon} size={12} color={theme.colors.onFill} />}
       <Text
         style={{
-          color: theme.colors.onAccent,
+          color: theme.colors.onFill,
           fontSize: commonTokens.typography.caption.fontSize,
           fontFamily: commonTokens.typography.caption.fontFamily,
           fontWeight: "500",
