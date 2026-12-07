@@ -1,16 +1,16 @@
 # ESLint baseline
 
 Current warning count. `npm run lint` fails if the total exceeds
-`--max-warnings` in the `lint` script of `package.json`, the single source of truth for the total (170, measured 2026-12-07 on the quiz contrast branch). Lower it as warnings are fixed; never raise it. The table below is informational.
+`--max-warnings` in the `lint` script of `package.json`, the single source of truth for the total (169, measured 2026-12-07 on the country challenge quiz branch). Lower it as warnings are fixed; never raise it. The table below is informational.
 
-History: 316 (introduced with ESLint, PR #72) -> 172 -> 171 -> 170 (the results screen rgba literal moved to a theme token). PRs #77, #78 (hex colors to theme tokens) and #79 (accessibility labels) fixed warnings; this PR exempts `app.config.js` from the hex selector (2 hits) and lowers the limit.
+History: 316 (introduced with ESLint, PR #72) -> 172 -> 171 -> 170 (the results screen rgba literal moved to a theme token) -> 169 (one unused variable gone with the country quiz). PRs #77, #78 (hex colors to theme tokens) and #79 (accessibility labels) fixed warnings; an earlier PR exempted `app.config.js` from the hex selector (2 hits) and lowered the limit.
 
 | Rule | Warnings |
 | --- | ---: |
 | `no-restricted-syntax`: hardcoded hex color | 0 |
 | `no-restricted-syntax`: hardcoded rgb/hsl color | 33 |
 | `no-restricted-syntax`: interactive element missing `accessibilityLabel` | 0 |
-| `@typescript-eslint/no-unused-vars` | 42 |
+| `@typescript-eslint/no-unused-vars` | 41 |
 | `react-native-a11y/has-valid-accessibility-descriptors` | 0 |
 | `@typescript-eslint/no-floating-promises` | 35 |
 | `@typescript-eslint/no-explicit-any` | 17 |
@@ -19,7 +19,7 @@ History: 316 (introduced with ESLint, PR #72) -> 172 -> 171 -> 170 (the results 
 | `no-case-declarations` | 2 |
 | `react-hooks/exhaustive-deps` | 3 |
 | `prefer-const` | 0 |
-| **Total** | **170** |
+| **Total** | **169** |
 
 Rules at `error` (zero hits): `no-empty`, `react-hooks/rules-of-hooks`, all `eslint-plugin-react-native-a11y`
 rules except `has-valid-accessibility-descriptors`, and all remaining `@eslint/js` / `typescript-eslint` recommended rules.
