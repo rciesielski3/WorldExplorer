@@ -43,8 +43,8 @@ describe("QuizStatsScreen", () => {
     await AsyncStorage.setItem(
       QUIZ_SESSIONS_STORAGE_KEY,
       JSON.stringify([
-        { id: "1", timestamp: now, difficulty: "easy", score: 60, timeTaken: 30 },
-        { id: "2", timestamp: now, difficulty: "medium", score: 90, timeTaken: 45 },
+        { id: "1", timestamp: now, difficulty: "easy", score: 6, timeTaken: 30 },
+        { id: "2", timestamp: now, difficulty: "medium", score: 9, timeTaken: 45 },
       ]),
     );
 

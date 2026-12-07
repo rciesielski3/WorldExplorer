@@ -158,6 +158,7 @@ const QuizContent = ({ route, navigation }: any) => {
       timestamp: Date.now(),
       difficulty: practiceQuestions?.length ? "medium" : selectedDifficulty,
       score,
+      total: questions.length,
       timeTaken: quizStartTimeRef.current
         ? Math.round((Date.now() - quizStartTimeRef.current) / 1000)
         : 0,

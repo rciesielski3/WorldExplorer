@@ -6,9 +6,18 @@ export interface QuizSession {
   id: string;
   timestamp: number;
   difficulty: "easy" | "medium" | "hard";
+  /** Number of correct answers. */
   score: number;
+  /** Number of questions. Records saved without it had `DEFAULT_TOTAL`. */
+  total?: number;
   timeTaken: number;
 }
+
+/** Every released quiz had 10 questions before `total` was stored. */
+const DEFAULT_TOTAL = 10;
+
+const toPercentage = ({ score, total }: QuizSession) =>
+  Math.round((score / (total ?? DEFAULT_TOTAL)) * 100);
 
 export interface UserStats {
   totalQuizzes: number;
@@ -148,7 +157,7 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
       };
     }
 
-    const bestScore = Math.max(...sessionsData.map((s) => s.score));
+    const bestScore = Math.max(...sessionsData.map(toPercentage));
     const lastQuizDate = Math.max(...sessionsData.map((s) => s.timestamp));
     const currentStreak = calculateStreak(sessionsData);
 

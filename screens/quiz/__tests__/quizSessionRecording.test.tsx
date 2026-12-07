@@ -134,6 +134,21 @@ describe("quiz session recording", () => {
     expect(JSON.parse(stored!)).toHaveLength(1);
   });
 
+  it.each([
+    ["a country quiz", { countryQuiz: "CH" }, 5],
+    ["a shorter country quiz", { countryQuiz: "AQ" }, 3],
+    ["a practice quiz", { practiceQuestions }, 2],
+    ["a random quiz", undefined, 10],
+  ])("saves how many questions %s had", async (_case, params, total) => {
+    const screen = await renderApp(params);
+    if (!params) {
+      await press(screen.getByText("Easy"));
+    }
+    await finishQuiz(screen);
+
+    expect(history.getSessions()).toEqual([expect.objectContaining({ total })]);
+  });
+
   it("saves the number of correct answers", async () => {
     const screen = await renderApp({ practiceQuestions });
 
