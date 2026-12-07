@@ -22,23 +22,14 @@ import { Button } from "../../src/components/ui/Button";
 import { Card } from "../../src/components/ui/Card";
 import { logger } from "../../utils/logger";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
-
-interface QuizResultsRouteParams {
-  score: number;
-  questions: Array<{
-    answer: string;
-    selectedAnswer?: string;
-  }>;
-  difficulty?: "easy" | "medium" | "hard";
-  timeTaken?: number;
-}
+import type { QuizResultsParams } from "../../types/navigation";
 
 const AnimatedView = Animated.createAnimatedComponent(View);
 
 export function QuizResultsScreen() {
   const route = useRoute();
   const navigation = useNavigation<StackNavigationProp<any>>();
-  const { score, questions } = route.params as QuizResultsRouteParams;
+  const { score, questions, countryQuiz } = route.params as QuizResultsParams;
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { addQuizSession } = useQuizHistory();
@@ -71,12 +62,12 @@ export function QuizResultsScreen() {
   }, []);
 
   React.useEffect(() => {
-    const difficulty = (route.params as QuizResultsRouteParams)?.difficulty || "medium";
+    const params = route.params as QuizResultsParams | undefined;
     addQuizSession({
       timestamp: Date.now(),
-      difficulty: difficulty as "easy" | "medium" | "hard",
-      score: (route.params as QuizResultsRouteParams)?.score || 0,
-      timeTaken: (route.params as QuizResultsRouteParams)?.timeTaken || 0,
+      difficulty: params?.difficulty || "medium",
+      score: params?.score || 0,
+      timeTaken: params?.timeTaken || 0,
     }).catch((error) => {
       logger.error("Failed to save quiz session", {
         context: "QuizResultsScreen",
@@ -89,7 +80,7 @@ export function QuizResultsScreen() {
 
   const handlePlayAgain = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    navigation.replace("Quiz");
+    navigation.replace("Quiz", countryQuiz ? { countryQuiz } : undefined);
   };
 
   const handleShareScore = async () => {

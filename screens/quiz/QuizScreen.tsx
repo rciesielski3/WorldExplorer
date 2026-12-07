@@ -38,13 +38,19 @@ type QuizQuestion = Omit<Question, "difficulty"> & {
   isCorrect?: boolean;
 };
 
-/** The image of a "flag" question, found from the asked country. */
-const getFlagSource = ({ type, params }: QuizQuestion) => {
-  const flagPath = type === "flag" ? getCountryByCode(params.countryCode)?.flagPath : undefined;
+const getCountryFlag = (countryCode: string) => {
+  const flagPath = getCountryByCode(countryCode)?.flagPath;
   return flagPath ? FLAG_ASSETS[flagPath] : undefined;
 };
 
-const QuizScreen = ({ route, navigation }: any) => {
+/** The image of a "flag" question, found from the asked country. */
+const getFlagSource = ({ type, params }: QuizQuestion) =>
+  type === "flag" ? getCountryFlag(params.countryCode) : undefined;
+
+/** A, B, C, D, E, ... */
+const getLetter = (index: number) => String.fromCharCode(65 + index);
+
+const QuizContent = ({ route, navigation }: any) => {
   const [currentQuestion, setCurrentQuestion] = React.useState(0);
   const [questions, setQuestions] = React.useState<QuizQuestion[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -53,22 +59,17 @@ const QuizScreen = ({ route, navigation }: any) => {
   const { t, i18n } = useTranslation();
   const {
     startQuiz,
+    startCountryQuiz,
     selectedDifficulty,
     questions: difficultyQuestions,
     hasFailed,
     resetQuiz,
   } = useQuizDifficulty();
   const practiceQuestions = route.params?.practiceQuestions;
-  // Daily challenge deep link (see HomeScreen's DailyChallengeCard): the
-  // country picker step doesn't exist in this screen today (quizzes always
-  // draw questions from every country, filtered by difficulty), so a
-  // pre-selected countryCode has nothing to "skip" on its own. It does,
-  // however, gate the auto-start behavior below.
-  const preSelectedCountryCode: string | undefined = route.params?.countryCode;
-  const preSelectedDifficulty: Difficulty | undefined = route.params?.difficulty;
+  // Set when the quiz is about one country (daily challenge): no difficulty choice.
+  const countryQuiz: string | undefined = route.params?.countryQuiz;
   const localStyles = React.useMemo(() => createLocalStyles(theme), [theme]);
   const quizStartTimeRef = React.useRef<number | null>(null);
-  const hasAutoStartedRef = React.useRef(false);
 
   React.useEffect(() => {
     if (practiceQuestions?.length) {
@@ -103,23 +104,23 @@ const QuizScreen = ({ route, navigation }: any) => {
     }
   }, [difficultyQuestions, practiceQuestions]);
 
-  // Daily challenge deep link: when both a country and a difficulty are
-  // pre-selected via route params (e.g. tapping "Learn & Quiz" on the
-  // HomeScreen daily challenge card), skip the manual difficulty selection
-  // step and start the quiz immediately. Guarded by a ref so this only ever
-  // fires once, even though `startQuiz` isn't referentially stable across
-  // renders.
+  // A country quiz starts by itself. `startCountryQuiz` isn't referentially
+  // stable, so only the country is a dependency.
   React.useEffect(() => {
-    if (
-      !practiceQuestions?.length &&
-      preSelectedCountryCode &&
-      preSelectedDifficulty &&
-      !hasAutoStartedRef.current
-    ) {
-      hasAutoStartedRef.current = true;
-      startQuiz(preSelectedDifficulty);
+    if (countryQuiz) {
+      startCountryQuiz(countryQuiz);
     }
-  }, [practiceQuestions, preSelectedCountryCode, preSelectedDifficulty]);
+  }, [countryQuiz]);
+
+  const restartQuiz = () => {
+    setCurrentQuestion(0);
+    setSelectedAnswer(null);
+    if (countryQuiz) {
+      startCountryQuiz(countryQuiz);
+    } else {
+      startQuiz(selectedDifficulty);
+    }
+  };
 
   const getDifficultyForQuestion = (question: QuizQuestion): "easy" | "medium" | "hard" => {
     // Derive difficulty from question type
@@ -166,6 +167,11 @@ const QuizScreen = ({ route, navigation }: any) => {
   };
 
   const answeredQuestion = questions[currentQuestion];
+  /** Flag options are country codes, which must not be shown or read out. */
+  const getOptionLabel = (option: string) =>
+    answeredQuestion.type === "countryFlag"
+      ? t("quizFlagOption", { letter: getLetter(answeredQuestion.options.indexOf(option)) })
+      : option;
   const hasAnsweredCurrentQuestion = Boolean(selectedAnswer);
   const score = countCorrectAnswers(questions);
   const progress = currentQuestion / Math.max(questions.length, 1);
@@ -223,17 +229,18 @@ const QuizScreen = ({ route, navigation }: any) => {
               <Button
                 label={t("quizTryAgain")}
                 accessibilityLabel={t("quizTryAgain")}
-                onPress={() => {
-                  setCurrentQuestion(0);
-                  setSelectedAnswer(null);
-                  startQuiz(selectedDifficulty);
-                }}
+                onPress={restartQuiz}
               />
               <Button
                 label={t("quizChooseDifficulty")}
                 accessibilityLabel={t("quizChooseDifficulty")}
                 variant="outlined"
                 onPress={() => {
+                  if (countryQuiz) {
+                    // Clearing the params leaves the country quiz.
+                    navigation.navigate("Quiz", undefined);
+                    return;
+                  }
                   setCurrentQuestion(0);
                   setSelectedAnswer(null);
                   setQuestions([]);
@@ -244,7 +251,7 @@ const QuizScreen = ({ route, navigation }: any) => {
           )}
 
           {/* Difficulty Selector */}
-          {!hasFailed && !questions.length && (
+          {!countryQuiz && !hasFailed && !questions.length && (
             <ScrollView
               style={{ flex: 1 }}
               contentContainerStyle={{
@@ -316,7 +323,9 @@ const QuizScreen = ({ route, navigation }: any) => {
                 }}
               >
                 {answeredQuestion.options.map((option: string, index: number) => {
-                  const letter = String.fromCharCode(65 + index); // A, B, C, D, E, ...
+                  const letter = getLetter(index);
+                  const flagSource =
+                    answeredQuestion.type === "countryFlag" ? getCountryFlag(option) : undefined;
                   const colors = getAnswerColors(
                     theme.colors,
                     getAnswerState(option, answeredQuestion.answer, selectedAnswer),
@@ -358,7 +367,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                         onPress={() => handleAnswer(option)}
                         disabled={hasAnsweredCurrentQuestion}
                         accessibilityRole="button"
-                        accessibilityLabel={option}
+                        accessibilityLabel={getOptionLabel(option)}
                         accessibilityState={{
                           disabled: hasAnsweredCurrentQuestion,
                           selected: selectedAnswer === option,
@@ -376,15 +385,23 @@ const QuizScreen = ({ route, navigation }: any) => {
                           opacity: pressed ? 0.8 : 1,
                         })}
                       >
-                        <Text
-                          style={{
-                            fontSize: commonTokens.typography.bodyMd.fontSize,
-                            fontFamily: commonTokens.typography.bodyMd.fontFamily,
-                            color: colors.text,
-                          }}
-                        >
-                          {option}
-                        </Text>
+                        {flagSource ? (
+                          <Image
+                            source={flagSource}
+                            style={localStyles.optionFlag}
+                            resizeMode="contain"
+                          />
+                        ) : (
+                          <Text
+                            style={{
+                              fontSize: commonTokens.typography.bodyMd.fontSize,
+                              fontFamily: commonTokens.typography.bodyMd.fontFamily,
+                              color: colors.text,
+                            }}
+                          >
+                            {option}
+                          </Text>
+                        )}
                       </Pressable>
                     </View>
                   );
@@ -428,7 +445,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                       marginBottom: commonTokens.spacing.sm,
                     }}
                   >
-                    {t("quizYourAnswer")}: {selectedAnswer}
+                    {t("quizYourAnswer")}: {selectedAnswer && getOptionLabel(selectedAnswer)}
                   </Text>
 
                   {!answeredQuestion.isCorrect && (
@@ -440,7 +457,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                         marginBottom: commonTokens.spacing.md,
                       }}
                     >
-                      {t("quizCorrectAnswer")}: {answeredQuestion.answer}
+                      {t("quizCorrectAnswer")}: {getOptionLabel(answeredQuestion.answer)}
                     </Text>
                   )}
 
@@ -547,17 +564,14 @@ const QuizScreen = ({ route, navigation }: any) => {
                         questions,
                         difficulty: practiceQuestions?.length ? undefined : selectedDifficulty,
                         timeTaken,
+                        countryQuiz,
                       });
                     }}
                   />
                   <Button
                     label={t("quizTryAgain")}
                     accessibilityLabel={t("quizTryAgain")}
-                    onPress={() => {
-                      setCurrentQuestion(0);
-                      setSelectedAnswer(null);
-                      startQuiz(selectedDifficulty);
-                    }}
+                    onPress={restartQuiz}
                     variant="outlined"
                   />
                 </View>
@@ -595,6 +609,13 @@ const createLocalStyles = (theme: any) =>
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
       color: theme.colors.text,
       textAlign: "center",
+    },
+    optionFlag: {
+      width: 96,
+      height: 64,
+      alignSelf: "center",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.border,
     },
     difficultySelector: {
       paddingHorizontal: commonTokens.spacing.lg,
@@ -635,5 +656,13 @@ const createLocalStyles = (theme: any) =>
       fontWeight: "700",
     },
   });
+
+/**
+ * A change of country (e.g. the Quiz tab clearing the params while the screen
+ * is open) starts the screen from scratch.
+ */
+const QuizScreen = (props: React.ComponentProps<typeof QuizContent>) => (
+  <QuizContent key={props.route.params?.countryQuiz ?? "random"} {...props} />
+);
 
 export default QuizScreen;
