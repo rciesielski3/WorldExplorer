@@ -199,7 +199,11 @@ const QuizScreen = ({ route, navigation }: any) => {
         <ContentContainer>
           {/* Progress Bar */}
           <View style={{ paddingHorizontal: commonTokens.spacing.lg }}>
-            <ProgressBar progress={progress} />
+            <ProgressBar
+              testID="quiz-progress"
+              progress={progress}
+              color={theme.colors.buttonStrong}
+            />
           </View>
 
           {/* Generation failed: explain and offer a retry instead of a blank screen */}
@@ -390,6 +394,7 @@ const QuizScreen = ({ route, navigation }: any) => {
               {/* Feedback and Next Button */}
               {hasAnsweredCurrentQuestion && (
                 <View
+                  testID="quiz-feedback"
                   style={{
                     backgroundColor: answeredQuestion.isCorrect
                       ? theme.colors.successBg
@@ -399,7 +404,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                     marginBottom: commonTokens.spacing.lg,
                     borderLeftWidth: 4,
                     borderLeftColor: answeredQuestion.isCorrect
-                      ? theme.colors.success
+                      ? theme.colors.successFill
                       : theme.colors.error,
                   }}
                 >
@@ -488,7 +493,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                     fontSize: commonTokens.typography.displayMd.fontSize,
                     fontFamily: commonTokens.typography.displayMd.fontFamily,
                     fontWeight: "700",
-                    color: theme.colors.primary,
+                    color: theme.colors.buttonStrong,
                     marginBottom: commonTokens.spacing.lg,
                   }}
                 >
@@ -520,7 +525,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                     style={{
                       fontSize: commonTokens.typography.bodyLg.fontSize,
                       fontFamily: commonTokens.typography.bodyLg.fontFamily,
-                      color: theme.colors.textSecondary,
+                      color: theme.colors.textOnCardSecondary,
                       marginTop: commonTokens.spacing.md,
                       textAlign: "center",
                     }}
@@ -617,7 +622,7 @@ const createLocalStyles = (theme: any) =>
       paddingHorizontal: commonTokens.spacing.xl,
     },
     difficultyButtonActive: {
-      borderColor: theme.colors.primary,
+      borderColor: theme.colors.buttonStrong,
       backgroundColor: theme.colors.surfaceSubtle,
     },
     difficultyButtonText: {
@@ -626,7 +631,7 @@ const createLocalStyles = (theme: any) =>
       color: theme.colors.text,
     },
     difficultyButtonTextActive: {
-      color: theme.colors.primary,
+      color: theme.colors.buttonStrong,
       fontWeight: "700",
     },
   });

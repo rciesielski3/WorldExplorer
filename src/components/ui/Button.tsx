@@ -54,7 +54,8 @@ export function Button({
           baseStyle,
           {
             borderWidth: 2,
-            borderColor: disabled ? theme.colors.textTertiary : theme.colors.secondary,
+            borderColor: disabled ? theme.colors.textTertiary : theme.colors.successFill,
+            backgroundColor: theme.colors.surface,
           },
         ];
       case "text":
@@ -72,7 +73,7 @@ export function Button({
   const getTextColor = () => {
     if (variant === "filled") return disabled ? theme.colors.onAccent : theme.colors.onFill;
     if (variant === "outlined")
-      return disabled ? theme.colors.textTertiary : theme.colors.secondary;
+      return disabled ? theme.colors.textTertiary : theme.colors.successFill;
     return theme.colors.primary;
   };
 

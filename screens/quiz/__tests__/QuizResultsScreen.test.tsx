@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { render, act, within } from "@testing-library/react-native";
 import { THEMES, over, parse, ratio } from "../../../tests/contrast";
 import { withTheme } from "../../../tests/renderWithTheme";
+import { auditContrast } from "../../../tests/auditContrast";
 import { lightTheme } from "../../../theme/tokens";
 import { QuizResultsScreen } from "../QuizResultsScreen";
 import { ThemeProvider } from "../../../context/ThemeContext";
@@ -85,6 +86,36 @@ describe.each(THEMES)("QuizResultsScreen score badge (%s theme)", (_name, theme)
       const color = StyleSheet.flatten(node.props.style).color as string;
       expect(ratio(over(parse(color), parse(fill)), parse(fill))).toBeGreaterThanOrEqual(4.5);
     });
+  });
+});
+
+describe.each(THEMES)("QuizResultsScreen contrast (%s theme)", (_name, theme) => {
+  it("has no text or icon below AA", async () => {
+    mockRouteParams = {
+      score: 1,
+      questions: [
+        { answer: "A", selectedAnswer: "A" },
+        { answer: "B", selectedAnswer: "C" },
+      ],
+    };
+    const screen = render(
+      withTheme(
+        theme,
+        <QuizHistoryProvider>
+          <QuizResultsScreen />
+        </QuizHistoryProvider>,
+      ),
+    );
+    await act(async () => {});
+
+    const { failures, checked, icons } = auditContrast(screen.toJSON(), [
+      parse(theme.colors.background),
+    ]);
+    // Close button and the three breakdown cards.
+    expect(icons).toBeGreaterThanOrEqual(4);
+
+    expect(checked).toBeGreaterThan(10);
+    expect(failures).toEqual([]);
   });
 });
 
