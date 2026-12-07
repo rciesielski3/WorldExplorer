@@ -2,7 +2,12 @@ import { createHash } from "crypto";
 import { readFileSync } from "fs";
 import path from "path";
 import { countries, getCountryByCode, type Country } from "../countries";
-import { generateCountryQuestions, SAME_FLAG_GROUPS } from "../quizDifficulty";
+import {
+  generateCountryQuestions,
+  generateQuestion,
+  SAME_FLAG_GROUPS,
+  type GeneratedQuestionType,
+} from "../quizDifficulty";
 
 /** Deterministic random source so a failure can be reproduced. */
 const seeded = (seed: number) => () => {
@@ -107,6 +112,68 @@ describe("generateCountryQuestions", () => {
       const wrong = question.options.filter((option) => option !== question.answer);
       polar.forEach((region) => expect(wrong).not.toContain(region));
     }
+  });
+
+  it.each(["UM", "CU", "ZW"])(
+    "skips the currency question for %s, where the dataset is unreliable",
+    (code) => {
+      const types = questionsFor(code).map((question) => question.type);
+
+      expect(types).not.toContain("currency");
+      expect(types).toContain("language");
+    },
+  );
+
+  /** Wrong options when only the listed countries can supply them. */
+  const wrongFrom = (code: string, type: GeneratedQuestionType, others: string[]) => {
+    const pool = [code, ...others].map((other) => getCountryByCode(other)!);
+    const { options, answer } = generateQuestion(pool[0], type, pool, "medium", seeded(1));
+    return options.filter((option) => option !== answer).sort();
+  };
+
+  it.each([
+    ["SH", "GB"],
+    ["FK", "GB"],
+    ["GI", "GB"],
+    ["SZ", "ZA"],
+  ])("does not offer %s the currency of %s, which it also uses", (code, other) => {
+    expect(wrongFrom(code, "currency", [other, "PL"])).toEqual(["PLN"]);
+  });
+
+  it("still offers pounds elsewhere", () => {
+    expect(wrongFrom("PL", "currency", ["GB"])).toEqual(["GBP"]);
+  });
+
+  it.each([
+    ["AF", ["IR", "TJ"]],
+    ["IR", ["TJ"]],
+    ["TJ", ["IR"]],
+  ])("does not offer %s another name of Persian", (code, others) => {
+    const wrong = wrongFrom(code, "language", [...others, "PL"]);
+
+    expect(wrong).not.toContain("Persian (Farsi)");
+    expect(wrong).not.toContain("Tajik");
+    expect(wrong).toContain("Polish");
+  });
+
+  it("offers only one name of Persian at a time", () => {
+    const wrong = wrongFrom("PL", "language", ["IR", "TJ"]);
+    const persian = wrong.filter((option) => ["Persian (Farsi)", "Tajik"].includes(option));
+
+    expect(persian).toHaveLength(1);
+  });
+
+  it.each([
+    ["KN", "GP"],
+    ["GP", "KN"],
+    ["GY", "KY"],
+    ["KY", "GY"],
+  ])("does not offer %s the near-identical capital of %s", (code, other) => {
+    expect(wrongFrom(code, "capital", [other, "PL"])).toEqual(["Warsaw"]);
+  });
+
+  it("does not offer two near-identical capitals together", () => {
+    expect(wrongFrom("PL", "capital", ["KN", "GP"])).toHaveLength(1);
   });
 
   it("lists every group of identical flag images", () => {

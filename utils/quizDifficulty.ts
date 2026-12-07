@@ -98,13 +98,36 @@ const SAME_LANGUAGE_GROUPS: readonly (readonly string[])[] = [
   ["Norwegian", "Norwegian Bokmål", "Norwegian Nynorsk"],
   ["Māori", "Cook Islands Māori"],
   ["Hindi", "Fiji Hindi"],
+  ["Persian (Farsi)", "Tajik"],
 ];
 
 /** The dataset spells the same far south in three ways, so none is a wrong option. */
 const POLAR_REGIONS: readonly string[] = ["Polar", "Antarctic", "Antarctic Ocean"];
 
-const withGroups = (values: string[], groups: readonly (readonly string[])[]) =>
-  values.flatMap((value) => groups.find((group) => group.includes(value)) ?? [value]);
+/*
+ * Corrections by country code. They live here because data/countries.json is
+ * regenerated every month, which would undo edits made there.
+ */
+
+/** Currencies in use besides the listed one. */
+const UNLISTED_CURRENCIES: Record<string, readonly string[]> = {
+  FK: ["GBP"],
+  GI: ["GBP"],
+  SH: ["GBP"],
+  SZ: ["ZAR"],
+};
+
+/** Languages spoken besides the listed ones (Dari is a form of Persian). */
+const UNLISTED_LANGUAGES: Record<string, readonly string[]> = {
+  AF: ["Persian (Farsi)"],
+};
+
+/** Countries whose listed currency is wrong or ambiguous: it is not asked about. */
+const UNRELIABLE_CURRENCY: readonly string[] = ["CU", "UM", "ZW"];
+
+/** A value stands for its whole group. */
+const groupKey = (groups: readonly (readonly string[])[]) => (value: string) =>
+  groups.find((group) => group.includes(value))?.[0] ?? value;
 
 const present = (values: string[]) => values.filter((value) => !!value?.trim());
 
@@ -112,9 +135,9 @@ interface AnswerReader {
   /** The country's values; the first one is the answer. */
   values: (country: Country) => string[];
   /** Values that must not be offered as wrong ones, besides `values`. */
-  notWrong?: (values: string[]) => readonly string[];
-  /** Groups of which only one member may be offered. */
-  lookAlikes?: readonly (readonly string[])[];
+  notWrong?: (country: Country) => readonly string[];
+  /** Values with the same key count as one and the same option. */
+  key?: (value: string) => string;
 }
 
 /**
@@ -122,21 +145,26 @@ interface AnswerReader {
  * To generate a new type, add its entry here.
  */
 const ANSWER_READERS = {
-  capital: { values: (country: Country) => present([country.capital]) },
+  capital: {
+    values: (country: Country) => present([country.capital]),
+    // "Georgetown" and "George Town" would look like the same answer.
+    key: (capital: string) => capital.replace(/[\s-]/g, "").toLowerCase(),
+  },
   /** Options are country codes; the screen draws their flags. */
   countryFlag: {
     values: (country: Country) => [country.code],
-    notWrong: (codes: string[]) => withGroups(codes, SAME_FLAG_GROUPS),
-    lookAlikes: SAME_FLAG_GROUPS,
+    key: groupKey(SAME_FLAG_GROUPS),
   },
   currency: {
     // Some codes carry a footnote mark, e.g. "IMP[G]".
     values: (country: Country) =>
       present(country.currencies.map((code) => code.replace(/\[.*\]$/, ""))),
+    notWrong: (country: Country) => UNLISTED_CURRENCIES[country.code] ?? [],
   },
   language: {
     values: (country: Country) => present(country.languages),
-    notWrong: (languages: string[]) => withGroups(languages, SAME_LANGUAGE_GROUPS),
+    notWrong: (country: Country) => UNLISTED_LANGUAGES[country.code] ?? [],
+    key: groupKey(SAME_LANGUAGE_GROUPS),
   },
   region: {
     values: (country: Country) => present([country.region]),
@@ -166,17 +194,16 @@ export function generateQuestion(
   const correctAnswer = ownValues[0];
   const optionCount = getOptionCount(difficulty);
 
-  // Distractors: unique non-blank values (two countries may share a capital),
-  // never one the country also has, shuffled so they differ between questions.
-  const excluded = new Set([...ownValues, ...(reader.notWrong?.(ownValues) ?? [])]);
-  const candidates = [...new Set(pool.flatMap(reader.values))].filter(
-    (value) => !excluded.has(value),
-  );
+  // Distractors: non-blank values, never one the country also has, and no two
+  // alike (two countries may share a capital), shuffled so they differ.
+  const key = reader.key ?? ((value: string) => value);
+  const taken = new Set([...ownValues, ...(reader.notWrong?.(country) ?? [])].map(key));
+  const candidates = [...new Set(pool.flatMap(reader.values))];
   const wrongOptions: string[] = [];
   for (const candidate of shuffleArray(candidates, rng)) {
     if (wrongOptions.length === optionCount - 1) break;
-    const group = reader.lookAlikes?.find((values) => values.includes(candidate));
-    if (!group?.some((value) => wrongOptions.includes(value))) {
+    if (!taken.has(key(candidate))) {
+      taken.add(key(candidate));
       wrongOptions.push(candidate);
     }
   }
@@ -257,7 +284,9 @@ export function generateCountryQuestions(
     return [];
   }
 
-  return COUNTRY_QUIZ_TYPES.filter((type) => ANSWER_READERS[type].values(country).length > 0).map(
-    (type) => generateQuestion(country, type, countries, COUNTRY_QUIZ_DIFFICULTY, rng),
-  );
+  return COUNTRY_QUIZ_TYPES.filter(
+    (type) =>
+      ANSWER_READERS[type].values(country).length > 0 &&
+      !(type === "currency" && UNRELIABLE_CURRENCY.includes(country.code)),
+  ).map((type) => generateQuestion(country, type, countries, COUNTRY_QUIZ_DIFFICULTY, rng));
 }
