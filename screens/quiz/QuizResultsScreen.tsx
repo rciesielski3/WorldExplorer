@@ -21,7 +21,6 @@ import { commonTokens } from "../../theme/tokens";
 import { Button } from "../../src/components/ui/Button";
 import { Card } from "../../src/components/ui/Card";
 import { logger } from "../../utils/logger";
-import { useQuizHistory } from "../../context/QuizHistoryContext";
 import type { QuizResultsParams } from "../../types/navigation";
 
 const AnimatedView = Animated.createAnimatedComponent(View);
@@ -32,7 +31,6 @@ export function QuizResultsScreen() {
   const { score, questions, countryQuiz } = route.params as QuizResultsParams;
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
-  const { addQuizSession } = useQuizHistory();
   const lottieRef = React.useRef<LottieView>(null);
   const badgeScale = useSharedValue(0);
 
@@ -60,23 +58,6 @@ export function QuizResultsScreen() {
       withSpring(1, { damping: 8, mass: 1, overshootClamping: false }),
     );
   }, []);
-
-  React.useEffect(() => {
-    const params = route.params as QuizResultsParams | undefined;
-    addQuizSession({
-      timestamp: Date.now(),
-      difficulty: params?.difficulty || "medium",
-      score: params?.score || 0,
-      timeTaken: params?.timeTaken || 0,
-    }).catch((error) => {
-      logger.error("Failed to save quiz session", {
-        context: "QuizResultsScreen",
-        timestamp: new Date().toISOString(),
-        metadata: { error: String(error) },
-      });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.params]);
 
   const handlePlayAgain = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);

@@ -8,7 +8,6 @@ import { lightTheme } from "../../../theme/tokens";
 import { QuizResultsScreen } from "../QuizResultsScreen";
 import { ThemeProvider } from "../../../context/ThemeContext";
 import { QuizHistoryProvider } from "../../../context/QuizHistoryContext";
-import { logger } from "../../../utils/logger";
 // Side effect: initializes the shared i18next instance so `useTranslation()`
 // inside QuizResultsScreen resolves real strings, matching App.tsx.
 import "../../../i18n";
@@ -133,145 +132,39 @@ describe("QuizResultsScreen", () => {
     expect(style.backgroundColor).toBe(fill);
   });
 
-  let addQuizSessionSpy: jest.SpyInstance;
-
   beforeEach(() => {
     mockReplace.mockClear();
-    addQuizSessionSpy = jest.spyOn(
-      require("../../../context/QuizHistoryContext"),
-      "useQuizHistory",
-    );
   });
 
-  afterEach(() => {
-    addQuizSessionSpy.mockRestore();
-  });
-
-  it("auto-saves the quiz session with the difficulty and timeTaken from route params", async () => {
-    mockRouteParams = {
-      score: 7,
-      questions: [
-        { answer: "A", selectedAnswer: "A" },
-        { answer: "B", selectedAnswer: "C" },
-      ],
-      difficulty: "hard",
-      timeTaken: 42,
-    };
-
+  // QuizScreen records the session; opening the results must not add another.
+  it("does not record a quiz session", async () => {
     const addQuizSession = jest.fn().mockResolvedValue(undefined);
-    addQuizSessionSpy.mockReturnValue({ addQuizSession });
-
-    renderQuizResultsScreen();
-
-    await act(async () => {});
-
-    expect(addQuizSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        difficulty: "hard",
-        score: 7,
-        timeTaken: 42,
-        timestamp: expect.any(Number),
-      }),
-    );
-  });
-
-  it("defaults to medium difficulty, 0 score, and 0 timeTaken when route params omit them", async () => {
-    mockRouteParams = {
-      score: 0,
-      questions: [],
-    };
-
-    const addQuizSession = jest.fn().mockResolvedValue(undefined);
-    addQuizSessionSpy.mockReturnValue({ addQuizSession });
-
-    renderQuizResultsScreen();
-
-    await act(async () => {});
-
-    expect(addQuizSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        difficulty: "medium",
-        score: 0,
-        timeTaken: 0,
-      }),
-    );
-  });
-
-  it("records a country quiz in the history like any other quiz", async () => {
-    mockRouteParams = {
-      score: 4,
-      questions: [{ answer: "A", selectedAnswer: "A" }],
-      difficulty: "medium",
-      timeTaken: 30,
-      countryQuiz: "CH",
-    };
-    const addQuizSession = jest.fn().mockResolvedValue(undefined);
-    addQuizSessionSpy.mockReturnValue({ addQuizSession });
+    const spy = jest
+      .spyOn(require("../../../context/QuizHistoryContext"), "useQuizHistory")
+      .mockReturnValue({ addQuizSession });
+    mockRouteParams = { score: 1, questions: [{ answer: "A", selectedAnswer: "A" }] };
 
     renderQuizResultsScreen();
     await act(async () => {});
 
-    expect(addQuizSession).toHaveBeenCalledTimes(1);
-    expect(addQuizSession).toHaveBeenCalledWith({
-      difficulty: "medium",
-      score: 4,
-      timeTaken: 30,
-      timestamp: expect.any(Number),
-    });
+    expect(addQuizSession).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it.each([
     ["repeats the country quiz", "CH", ["Quiz", { countryQuiz: "CH" }]],
     ["starts a normal quiz", undefined, ["Quiz", undefined]],
   ])("on Play Again %s", async (_case, countryQuiz, expected) => {
-    mockReplace.mockClear();
     mockRouteParams = {
       score: 1,
       questions: [{ answer: "A", selectedAnswer: "A" }],
       countryQuiz,
     };
-    addQuizSessionSpy.mockReturnValue({
-      addQuizSession: jest.fn().mockResolvedValue(undefined),
-    });
     const screen = renderQuizResultsScreen();
     await act(async () => {});
 
     fireEvent.press(screen.getByText("Play Again"));
 
     expect(mockReplace).toHaveBeenCalledWith(...expected);
-  });
-
-  it("logs an error via the shared logger when saving the quiz session fails", async () => {
-    mockRouteParams = {
-      score: 3,
-      questions: [{ answer: "A", selectedAnswer: "A" }],
-      difficulty: "easy",
-      timeTaken: 10,
-    };
-
-    const failure = new Error("AsyncStorage write failed");
-    const addQuizSession = jest.fn().mockRejectedValue(failure);
-    addQuizSessionSpy.mockReturnValue({ addQuizSession });
-
-    const loggerErrorSpy = jest.spyOn(logger, "error").mockImplementation(() => {});
-
-    renderQuizResultsScreen();
-
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(loggerErrorSpy).toHaveBeenCalledWith(
-      "Failed to save quiz session",
-      expect.objectContaining({
-        context: "QuizResultsScreen",
-        metadata: expect.objectContaining({
-          error: expect.stringContaining("AsyncStorage write failed"),
-        }),
-      }),
-    );
-
-    loggerErrorSpy.mockRestore();
   });
 });

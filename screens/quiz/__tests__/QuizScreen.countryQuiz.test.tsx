@@ -161,7 +161,7 @@ describe("QuizScreen country quiz", () => {
     expect(screen.getByText("What is the capital of Switzerland?")).toBeTruthy();
   });
 
-  it("hands the country, medium difficulty and the time to the results", async () => {
+  it("hands the country and its answers to the results", async () => {
     const screen = await renderCountryQuiz();
     await finishQuiz(screen);
 
@@ -171,8 +171,6 @@ describe("QuizScreen country quiz", () => {
       "QuizResults",
       expect.objectContaining({
         countryQuiz: "CH",
-        difficulty: "medium",
-        timeTaken: expect.any(Number),
         score: expect.any(Number),
       }),
     );

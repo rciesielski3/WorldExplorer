@@ -25,6 +25,8 @@ import AdBanner from "../../src/components/AdBanner";
 import { FLAG_ASSETS } from "../../utils/flagAssets";
 import { getCountryByCode } from "../../utils/countries";
 import { triggerMediumHaptic } from "../../utils/haptics";
+import { logger } from "../../utils/logger";
+import { useQuizHistory } from "../../context/QuizHistoryContext";
 import { useQuizDifficulty } from "../../src/hooks/useQuizDifficulty";
 import type { Difficulty, Question } from "../../utils/quizDifficulty";
 import { getQuestionText } from "../../utils/quizQuestionText";
@@ -69,11 +71,19 @@ const QuizContent = ({ route, navigation }: any) => {
   // Set when the quiz is about one country (daily challenge): no difficulty choice.
   const countryQuiz: string | undefined = route.params?.countryQuiz;
   const localStyles = React.useMemo(() => createLocalStyles(theme), [theme]);
+  const { addQuizSession } = useQuizHistory();
   const quizStartTimeRef = React.useRef<number | null>(null);
+  const hasRecordedRef = React.useRef(false);
+
+  /** Each run of the quiz is timed and recorded in the history on its own. */
+  const beginRun = () => {
+    quizStartTimeRef.current = Date.now();
+    hasRecordedRef.current = false;
+  };
 
   React.useEffect(() => {
     if (practiceQuestions?.length) {
-      quizStartTimeRef.current = Date.now();
+      beginRun();
       setQuestions(
         practiceQuestions.map(
           ({ selectedAnswer: _selectedAnswer, isCorrect: _isCorrect, ...question }: any) => ({
@@ -97,7 +107,7 @@ const QuizContent = ({ route, navigation }: any) => {
   // `startQuiz`) into local state once the user selects a difficulty.
   React.useEffect(() => {
     if (!practiceQuestions?.length && difficultyQuestions.length) {
-      quizStartTimeRef.current = Date.now();
+      beginRun();
       setQuestions(difficultyQuestions);
       setCurrentQuestion(0);
       setSelectedAnswer(null);
@@ -113,6 +123,8 @@ const QuizContent = ({ route, navigation }: any) => {
   }, [countryQuiz]);
 
   const restartQuiz = () => {
+    // A practice quiz replays the same questions, so no effect would do this.
+    beginRun();
     setCurrentQuestion(0);
     setSelectedAnswer(null);
     if (countryQuiz) {
@@ -136,6 +148,28 @@ const QuizContent = ({ route, navigation }: any) => {
     }
   };
 
+  const recordSession = (score: number) => {
+    if (hasRecordedRef.current) {
+      return;
+    }
+    hasRecordedRef.current = true;
+
+    addQuizSession({
+      timestamp: Date.now(),
+      difficulty: practiceQuestions?.length ? "medium" : selectedDifficulty,
+      score,
+      timeTaken: quizStartTimeRef.current
+        ? Math.round((Date.now() - quizStartTimeRef.current) / 1000)
+        : 0,
+    }).catch((error) => {
+      logger.error("Failed to save quiz session", {
+        context: "QuizScreen",
+        timestamp: new Date().toISOString(),
+        metadata: { error: String(error) },
+      });
+    });
+  };
+
   const handleAnswer = (answer: string) => {
     if (selectedAnswer) {
       return;
@@ -145,16 +179,17 @@ const QuizContent = ({ route, navigation }: any) => {
     triggerMediumHaptic();
 
     setSelectedAnswer(answer);
-    setQuestions((prevQuestions) =>
-      prevQuestions.map((question, index) =>
-        index === currentQuestion
-          ? {
-              ...answerQuestion(question, answer),
-              difficulty: question.difficulty,
-            }
-          : question,
-      ),
+    const answered = questions.map((question, index) =>
+      index === currentQuestion
+        ? { ...answerQuestion(question, answer), difficulty: question.difficulty }
+        : question,
     );
+    setQuestions(answered);
+
+    // Recorded on the last answer, so leaving the score view cannot lose it.
+    if (currentQuestion + 1 === questions.length) {
+      recordSession(countCorrectAnswers(answered));
+    }
   };
 
   const handleNextQuestion = () => {
@@ -555,18 +590,9 @@ const QuizContent = ({ route, navigation }: any) => {
                   <Button
                     label={t("quizViewAnswers")}
                     accessibilityLabel={t("quizViewAnswers")}
-                    onPress={() => {
-                      const timeTaken = quizStartTimeRef.current
-                        ? Math.round((Date.now() - quizStartTimeRef.current) / 1000)
-                        : 0;
-                      navigation.navigate("QuizResults", {
-                        score,
-                        questions,
-                        difficulty: practiceQuestions?.length ? undefined : selectedDifficulty,
-                        timeTaken,
-                        countryQuiz,
-                      });
-                    }}
+                    onPress={() =>
+                      navigation.navigate("QuizResults", { score, questions, countryQuiz })
+                    }
                   />
                   <Button
                     label={t("quizTryAgain")}

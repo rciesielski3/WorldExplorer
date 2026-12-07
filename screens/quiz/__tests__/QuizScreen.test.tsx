@@ -73,7 +73,7 @@ describe("QuizScreen", () => {
     expect(getByText(/Question 1 of \d+/)).toBeTruthy();
   });
 
-  it("passes the selected difficulty and a timeTaken to QuizResults when finishing", async () => {
+  it("passes the score and the answered questions to QuizResults when finishing", async () => {
     const { getByText, getByTestId, queryByTestId } = renderQuizScreen();
 
     await act(async () => {});
@@ -106,8 +106,8 @@ describe("QuizScreen", () => {
     expect(navigate).toHaveBeenCalledWith(
       "QuizResults",
       expect.objectContaining({
-        difficulty: "hard",
-        timeTaken: expect.any(Number),
+        score: expect.any(Number),
+        questions: expect.arrayContaining([expect.objectContaining({ difficulty: "hard" })]),
       }),
     );
   });
