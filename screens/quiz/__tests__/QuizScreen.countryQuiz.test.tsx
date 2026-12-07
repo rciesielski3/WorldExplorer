@@ -22,7 +22,7 @@ const screenWith = (params: object | undefined) => (
     <NavigationContainer>
       <ThemeProvider>
         <QuizScreen
-          navigation={{ navigate }}
+          navigation={{ navigate } as never}
           route={{ key: "Quiz", name: "Quiz", params: params }}
         />
       </ThemeProvider>

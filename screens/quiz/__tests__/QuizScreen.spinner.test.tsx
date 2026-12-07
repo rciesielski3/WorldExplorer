@@ -34,7 +34,7 @@ describe.each(THEMES)("QuizScreen loading spinner (%s theme)", (_name, theme) =>
         >
           <NavigationContainer>
             <QuizScreen
-              navigation={{ navigate: jest.fn() }}
+              navigation={{ navigate: jest.fn() } as never}
               route={{ key: "Quiz", name: "Quiz", params: {} }}
             />
           </NavigationContainer>

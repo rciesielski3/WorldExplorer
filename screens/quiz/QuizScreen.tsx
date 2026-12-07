@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { useTranslation } from "react-i18next";
+import type { StackScreenProps } from "@react-navigation/stack";
 
 import { useTheme } from "../../context/ThemeContext";
 import { commonTokens } from "../../theme/tokens";
@@ -28,17 +29,21 @@ import { triggerMediumHaptic } from "../../utils/haptics";
 import { logger } from "../../utils/logger";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
 import { useQuizDifficulty } from "../../src/hooks/useQuizDifficulty";
-import type { Difficulty, Question } from "../../utils/quizDifficulty";
+import type { Difficulty } from "../../utils/quizDifficulty";
+import type { QuizQuestion, RootStackParamList } from "../../types/navigation";
 import { getQuestionText } from "../../utils/quizQuestionText";
 import { getAnswerColors, getAnswerState } from "./answerColors";
 
 const { answerQuestion, countCorrectAnswers, getScoreMessageKey } = require("./quizSession");
 
-type QuizQuestion = Omit<Question, "difficulty"> & {
-  difficulty?: Difficulty;
-  selectedAnswer?: string;
-  isCorrect?: boolean;
-};
+type QuizScreenProps = StackScreenProps<RootStackParamList, "Quiz">;
+
+/** The routes of the floating navigation bar. */
+type NavRoute = "Home" | "Explore" | "Quiz" | "Favorites" | "Settings";
+
+/** Size of a flag offered as an answer. */
+const OPTION_FLAG_WIDTH = 96;
+const OPTION_FLAG_HEIGHT = 64;
 
 const getCountryFlag = (countryCode: string) => {
   const flagPath = getCountryByCode(countryCode)?.flagPath;
@@ -52,7 +57,7 @@ const getFlagSource = ({ type, params }: QuizQuestion) =>
 /** A, B, C, D, E, ... */
 const getLetter = (index: number) => String.fromCharCode(65 + index);
 
-const QuizContent = ({ route, navigation }: any) => {
+const QuizContent = ({ route, navigation }: QuizScreenProps) => {
   const [currentQuestion, setCurrentQuestion] = React.useState(0);
   const [questions, setQuestions] = React.useState<QuizQuestion[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -69,7 +74,7 @@ const QuizContent = ({ route, navigation }: any) => {
   } = useQuizDifficulty();
   const practiceQuestions = route.params?.practiceQuestions;
   // Set when the quiz is about one country (daily challenge): no difficulty choice.
-  const countryQuiz: string | undefined = route.params?.countryQuiz;
+  const countryQuiz = route.params?.countryQuiz;
   const localStyles = React.useMemo(() => createLocalStyles(theme), [theme]);
   const { addQuizSession } = useQuizHistory();
   const quizStartTimeRef = React.useRef<number | null>(null);
@@ -86,7 +91,7 @@ const QuizContent = ({ route, navigation }: any) => {
       beginRun();
       setQuestions(
         practiceQuestions.map(
-          ({ selectedAnswer: _selectedAnswer, isCorrect: _isCorrect, ...question }: any) => ({
+          ({ selectedAnswer: _selectedAnswer, isCorrect: _isCorrect, ...question }) => ({
             ...question,
             difficulty: getDifficultyForQuestion(question),
           }),
@@ -199,7 +204,7 @@ const QuizContent = ({ route, navigation }: any) => {
   };
 
   const handleNavigate = (routeName: string) => {
-    navigation.navigate(routeName);
+    navigation.navigate(routeName as NavRoute);
   };
 
   const answeredQuestion = questions[currentQuestion];
@@ -638,8 +643,8 @@ const createLocalStyles = (theme: any) =>
       textAlign: "center",
     },
     optionFlag: {
-      width: 96,
-      height: 64,
+      width: OPTION_FLAG_WIDTH,
+      height: OPTION_FLAG_HEIGHT,
       alignSelf: "center",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.border,
@@ -688,7 +693,7 @@ const createLocalStyles = (theme: any) =>
  * A change of country (e.g. the Quiz tab clearing the params while the screen
  * is open) starts the screen from scratch.
  */
-const QuizScreen = (props: React.ComponentProps<typeof QuizContent>) => (
+const QuizScreen = (props: QuizScreenProps) => (
   <QuizContent key={props.route.params?.countryQuiz ?? "random"} {...props} />
 );
 

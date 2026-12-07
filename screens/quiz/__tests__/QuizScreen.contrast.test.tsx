@@ -34,7 +34,7 @@ const renderQuiz = async (theme: TokenTheme, params: object = { practiceQuestion
       >
         <NavigationContainer>
           <QuizScreen
-            navigation={{ navigate: jest.fn() }}
+            navigation={{ navigate: jest.fn() } as never}
             route={{ key: "Quiz", name: "Quiz", params }}
           />
         </NavigationContainer>

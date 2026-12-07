@@ -181,8 +181,8 @@ describe("QuizScreen", () => {
         >
           <NavigationContainer>
             <QuizScreen
-              navigation={{ navigate }}
-              route={{ key: "Quiz", name: "Quiz", params: { practiceQuestions } }}
+              navigation={{ navigate } as never}
+              route={{ key: "Quiz", name: "Quiz", params: { practiceQuestions } } as never}
             />
           </NavigationContainer>
         </SafeAreaProvider>,

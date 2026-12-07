@@ -39,7 +39,9 @@ const screens: Record<string, (nav: NavMock) => React.ReactElement> = {
   Explore: (nav) => (
     <ExploreScreen navigation={nav as never} route={{ key: "Explore", name: "Explore" } as never} />
   ),
-  Quiz: (nav) => <QuizScreen navigation={nav} route={{ key: "Quiz", name: "Quiz", params: {} }} />,
+  Quiz: (nav) => (
+    <QuizScreen navigation={nav as never} route={{ key: "Quiz", name: "Quiz", params: {} }} />
+  ),
   Favorites: (nav) => (
     <FavoritesScreen
       navigation={nav as never}
