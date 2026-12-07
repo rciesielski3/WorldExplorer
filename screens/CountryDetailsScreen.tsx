@@ -71,7 +71,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   const [facts, setFacts] = React.useState<string[]>([]);
   const [factsLoading, setFactsLoading] = React.useState(false);
 
-  const { country } = route.params;
+  const { country, fromDailyChallenge } = route.params;
   const coordinates = getCoordinates(country);
 
   React.useEffect(() => {
@@ -171,7 +171,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   };
 
   const handleNavigateToQuiz = (): void => {
-    navigation.navigate("Quiz", { country });
+    navigation.navigate("Quiz", fromDailyChallenge ? { countryQuiz: country.code } : { country });
   };
 
   return (
