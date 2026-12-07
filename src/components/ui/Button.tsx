@@ -1,14 +1,14 @@
-import React from 'react';
-import { Pressable, Text, ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
-import { useTheme } from '../../../context/ThemeContext';
-import { commonTokens } from '../../../theme/tokens';
+import React from "react";
+import { Pressable, Text, ViewStyle } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
+import { useTheme } from "../../../context/ThemeContext";
+import { commonTokens } from "../../../theme/tokens";
 
 interface ButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'filled' | 'outlined' | 'text';
+  variant?: "filled" | "outlined" | "text";
   disabled?: boolean;
   style?: ViewStyle;
   accessibilityLabel?: string;
@@ -18,7 +18,7 @@ interface ButtonProps {
 export function Button({
   label,
   onPress,
-  variant = 'filled',
+  variant = "filled",
   disabled = false,
   style,
   accessibilityLabel,
@@ -44,12 +44,12 @@ export function Button({
       minWidth: 48,
       paddingHorizontal: commonTokens.spacing.lg,
       borderRadius: commonTokens.borderRadius.md,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
     };
 
     switch (variant) {
-      case 'outlined':
+      case "outlined":
         return [
           baseStyle,
           {
@@ -57,7 +57,7 @@ export function Button({
             borderColor: disabled ? theme.colors.textTertiary : theme.colors.secondary,
           },
         ];
-      case 'text':
+      case "text":
         return [baseStyle, { paddingHorizontal: commonTokens.spacing.md }];
       default:
         return [
@@ -70,8 +70,9 @@ export function Button({
   };
 
   const getTextColor = () => {
-    if (variant === 'filled') return theme.colors.onAccent;
-    if (variant === 'outlined') return disabled ? theme.colors.textTertiary : theme.colors.secondary;
+    if (variant === "filled") return theme.colors.onAccent;
+    if (variant === "outlined")
+      return disabled ? theme.colors.textTertiary : theme.colors.secondary;
     return theme.colors.primary;
   };
 
@@ -93,7 +94,7 @@ export function Button({
               color: getTextColor(),
               fontSize: commonTokens.typography.label.fontSize,
               fontFamily: commonTokens.typography.label.fontFamily,
-              fontWeight: '500',
+              fontWeight: "500",
             }}
           >
             {label}

@@ -1,25 +1,29 @@
-import React from 'react';
-import { View, Text } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { useTheme } from '../../../context/ThemeContext';
-import { commonTokens } from '../../../theme/tokens';
+import React from "react";
+import { View, Text } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+import { useTheme } from "../../../context/ThemeContext";
+import { commonTokens } from "../../../theme/tokens";
 
 interface BadgeProps {
   label: string;
   icon?: string;
-  variant?: 'primary' | 'secondary' | 'success' | 'error';
+  variant?: "primary" | "secondary" | "success" | "error";
 }
 
-export function Badge({ label, icon, variant = 'primary' }: BadgeProps) {
+export function Badge({ label, icon, variant = "primary" }: BadgeProps) {
   const { theme } = useTheme();
 
   const getBackgroundColor = () => {
     switch (variant) {
-      case 'secondary': return theme.colors.secondary;
-      case 'success': return theme.colors.success;
-      case 'error': return theme.colors.error;
-      default: return theme.colors.primary;
+      case "secondary":
+        return theme.colors.secondary;
+      case "success":
+        return theme.colors.success;
+      case "error":
+        return theme.colors.error;
+      default:
+        return theme.colors.primary;
     }
   };
 
@@ -31,10 +35,10 @@ export function Badge({ label, icon, variant = 'primary' }: BadgeProps) {
         borderRadius: 20,
         paddingHorizontal: commonTokens.spacing.sm,
         paddingVertical: commonTokens.spacing.xs,
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: "row",
+        alignItems: "center",
         gap: commonTokens.spacing.xs,
-        alignSelf: 'flex-start',
+        alignSelf: "flex-start",
         ...commonTokens.shadows.sm,
       }}
     >
@@ -44,7 +48,7 @@ export function Badge({ label, icon, variant = 'primary' }: BadgeProps) {
           color: theme.colors.onAccent,
           fontSize: commonTokens.typography.caption.fontSize,
           fontFamily: commonTokens.typography.caption.fontFamily,
-          fontWeight: '500',
+          fontWeight: "500",
         }}
       >
         {label}
