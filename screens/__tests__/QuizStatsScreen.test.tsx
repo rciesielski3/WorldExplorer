@@ -20,7 +20,7 @@ const renderQuizStatsScreen = () =>
           <QuizStatsScreen navigation={{ navigate: jest.fn() } as any} />
         </QuizHistoryProvider>
       </ThemeProvider>
-    </NavigationContainer>
+    </NavigationContainer>,
   );
 
 describe("QuizStatsScreen", () => {
@@ -45,7 +45,7 @@ describe("QuizStatsScreen", () => {
       JSON.stringify([
         { id: "1", timestamp: now, difficulty: "easy", score: 60, timeTaken: 30 },
         { id: "2", timestamp: now, difficulty: "medium", score: 90, timeTaken: 45 },
-      ])
+      ]),
     );
 
     const { getByTestId } = renderQuizStatsScreen();
@@ -70,7 +70,7 @@ describe("QuizStatsScreen", () => {
       QUIZ_SESSIONS_STORAGE_KEY,
       JSON.stringify([
         { id: "1", timestamp: Date.now(), difficulty: "easy", score: 50, timeTaken: 20 },
-      ])
+      ]),
     );
 
     const { getByTestId } = renderQuizStatsScreen();
