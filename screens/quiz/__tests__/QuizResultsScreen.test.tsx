@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { render, act, within } from "@testing-library/react-native";
+import { render, fireEvent, act, within } from "@testing-library/react-native";
 import { THEMES, over, parse, ratio } from "../../../tests/contrast";
 import { withTheme } from "../../../tests/renderWithTheme";
 import { auditContrast } from "../../../tests/auditContrast";
@@ -195,6 +195,50 @@ describe("QuizResultsScreen", () => {
         timeTaken: 0,
       }),
     );
+  });
+
+  it("records a country quiz in the history like any other quiz", async () => {
+    mockRouteParams = {
+      score: 4,
+      questions: [{ answer: "A", selectedAnswer: "A" }],
+      difficulty: "medium",
+      timeTaken: 30,
+      countryQuiz: "CH",
+    };
+    const addQuizSession = jest.fn().mockResolvedValue(undefined);
+    addQuizSessionSpy.mockReturnValue({ addQuizSession });
+
+    renderQuizResultsScreen();
+    await act(async () => {});
+
+    expect(addQuizSession).toHaveBeenCalledTimes(1);
+    expect(addQuizSession).toHaveBeenCalledWith({
+      difficulty: "medium",
+      score: 4,
+      timeTaken: 30,
+      timestamp: expect.any(Number),
+    });
+  });
+
+  it.each([
+    ["repeats the country quiz", "CH", ["Quiz", { countryQuiz: "CH" }]],
+    ["starts a normal quiz", undefined, ["Quiz", undefined]],
+  ])("on Play Again %s", async (_case, countryQuiz, expected) => {
+    mockReplace.mockClear();
+    mockRouteParams = {
+      score: 1,
+      questions: [{ answer: "A", selectedAnswer: "A" }],
+      countryQuiz,
+    };
+    addQuizSessionSpy.mockReturnValue({
+      addQuizSession: jest.fn().mockResolvedValue(undefined),
+    });
+    const screen = renderQuizResultsScreen();
+    await act(async () => {});
+
+    fireEvent.press(screen.getByText("Play Again"));
+
+    expect(mockReplace).toHaveBeenCalledWith(...expected);
   });
 
   it("logs an error via the shared logger when saving the quiz session fails", async () => {
