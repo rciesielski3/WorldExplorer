@@ -11,7 +11,7 @@ function sessionAt(
     id: `session-${timestamp}`,
     timestamp,
     difficulty: "easy",
-    score: 80,
+    score: 8,
     timeTaken: 30,
     ...overrides,
   };
@@ -69,35 +69,48 @@ describe("checkAchievementUnlock", () => {
   });
 
   it("unlocks country_master for a perfect hard-difficulty score", () => {
-    const session = sessionAt(NOW, { difficulty: "hard", score: 100 });
+    const session = sessionAt(NOW, { difficulty: "hard", score: 10 });
     const unlocked = checkAchievementUnlock(session, [session]);
     expect(unlocked).toContain("country_master");
   });
 
   it("does not unlock country_master for a non-perfect hard score", () => {
-    const session = sessionAt(NOW, { difficulty: "hard", score: 90 });
+    const session = sessionAt(NOW, { difficulty: "hard", score: 9 });
     const unlocked = checkAchievementUnlock(session, [session]);
     expect(unlocked).not.toContain("country_master");
   });
 
   it("does not unlock country_master for a perfect score on easy/medium", () => {
-    const session = sessionAt(NOW, { difficulty: "easy", score: 100 });
+    const session = sessionAt(NOW, { difficulty: "easy", score: 10 });
     const unlocked = checkAchievementUnlock(session, [session]);
     expect(unlocked).not.toContain("country_master");
   });
 
   it("unlocks improver when score improves by at least 20 points over the previous session", () => {
-    const previous = sessionAt(NOW - DAY_MS, { score: 60 });
-    const current = sessionAt(NOW, { score: 85 });
+    const previous = sessionAt(NOW - DAY_MS, { score: 6 });
+    const current = sessionAt(NOW, { score: 8 });
     const unlocked = checkAchievementUnlock(current, [previous, current]);
     expect(unlocked).toContain("improver");
   });
 
   it("does not unlock improver for a smaller improvement", () => {
-    const previous = sessionAt(NOW - DAY_MS, { score: 60 });
-    const current = sessionAt(NOW, { score: 70 });
+    const previous = sessionAt(NOW - DAY_MS, { score: 6 });
+    const current = sessionAt(NOW, { score: 7 });
     const unlocked = checkAchievementUnlock(current, [previous, current]);
     expect(unlocked).not.toContain("improver");
+  });
+
+  it("unlocks country_master for a perfect hard quiz of any length", () => {
+    const session = sessionAt(NOW, { difficulty: "hard", score: 3, total: 3 });
+    const unlocked = checkAchievementUnlock(session, [session]);
+    expect(unlocked).toContain("country_master");
+  });
+
+  it("compares quizzes of different length by percentage for improver", () => {
+    const previous = sessionAt(NOW - DAY_MS, { score: 6 });
+    const current = sessionAt(NOW, { score: 5, total: 5 });
+    const unlocked = checkAchievementUnlock(current, [previous, current]);
+    expect(unlocked).toContain("improver");
   });
 
   it("does not mutate the sessions array", () => {

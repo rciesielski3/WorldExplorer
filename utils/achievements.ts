@@ -1,4 +1,4 @@
-import { QuizSession, calculateStreak } from "../context/QuizHistoryContext";
+import { QuizSession, calculateStreak, toPercentage } from "../context/QuizHistoryContext";
 
 export interface Achievement {
   id: string;
@@ -55,12 +55,12 @@ export function checkAchievementUnlock(
     unlocked.push("on_fire");
   }
 
-  if (newSession.difficulty === "hard" && newSession.score >= 100) {
+  if (newSession.difficulty === "hard" && toPercentage(newSession) >= 100) {
     unlocked.push("country_master");
   }
 
   const previousSession = allSessions[allSessions.length - 2];
-  if (previousSession && newSession.score - previousSession.score >= 20) {
+  if (previousSession && toPercentage(newSession) - toPercentage(previousSession) >= 20) {
     unlocked.push("improver");
   }
 

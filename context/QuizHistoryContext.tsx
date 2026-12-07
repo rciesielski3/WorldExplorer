@@ -16,7 +16,7 @@ export interface QuizSession {
 /** Every released quiz had 10 questions before `total` was stored. */
 const DEFAULT_TOTAL = 10;
 
-const toPercentage = ({ score, total }: QuizSession) =>
+export const toPercentage = ({ score, total }: QuizSession) =>
   Math.round((score / (total ?? DEFAULT_TOTAL)) * 100);
 
 export interface UserStats {
