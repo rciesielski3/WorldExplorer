@@ -1,4 +1,4 @@
-import { QuizSession, calculateStreak } from '../context/QuizHistoryContext';
+import { QuizSession, calculateStreak } from "../context/QuizHistoryContext";
 
 export interface Achievement {
   id: string;
@@ -9,28 +9,28 @@ export interface Achievement {
 
 export const ACHIEVEMENTS: Achievement[] = [
   {
-    id: 'first_quiz',
-    labelKey: 'achievementFirstQuiz',
-    descriptionKey: 'achievementFirstQuizDesc',
-    icon: '🎯',
+    id: "first_quiz",
+    labelKey: "achievementFirstQuiz",
+    descriptionKey: "achievementFirstQuizDesc",
+    icon: "🎯",
   },
   {
-    id: 'on_fire',
-    labelKey: 'achievementOnFire',
-    descriptionKey: 'achievementOnFireDesc',
-    icon: '🔥',
+    id: "on_fire",
+    labelKey: "achievementOnFire",
+    descriptionKey: "achievementOnFireDesc",
+    icon: "🔥",
   },
   {
-    id: 'country_master',
-    labelKey: 'achievementCountryMaster',
-    descriptionKey: 'achievementCountryMasterDesc',
-    icon: '🌍',
+    id: "country_master",
+    labelKey: "achievementCountryMaster",
+    descriptionKey: "achievementCountryMasterDesc",
+    icon: "🌍",
   },
   {
-    id: 'improver',
-    labelKey: 'achievementImprover',
-    descriptionKey: 'achievementImproverDesc',
-    icon: '📈',
+    id: "improver",
+    labelKey: "achievementImprover",
+    descriptionKey: "achievementImproverDesc",
+    icon: "📈",
   },
 ];
 
@@ -43,25 +43,25 @@ export const ACHIEVEMENTS: Achievement[] = [
  */
 export function checkAchievementUnlock(
   newSession: QuizSession,
-  allSessions: QuizSession[]
+  allSessions: QuizSession[],
 ): string[] {
   const unlocked: string[] = [];
 
   if (allSessions.length === 1) {
-    unlocked.push('first_quiz');
+    unlocked.push("first_quiz");
   }
 
   if (calculateStreak(allSessions) >= 3) {
-    unlocked.push('on_fire');
+    unlocked.push("on_fire");
   }
 
-  if (newSession.difficulty === 'hard' && newSession.score >= 100) {
-    unlocked.push('country_master');
+  if (newSession.difficulty === "hard" && newSession.score >= 100) {
+    unlocked.push("country_master");
   }
 
   const previousSession = allSessions[allSessions.length - 2];
   if (previousSession && newSession.score - previousSession.score >= 20) {
-    unlocked.push('improver');
+    unlocked.push("improver");
   }
 
   return unlocked;
