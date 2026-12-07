@@ -175,7 +175,7 @@ const QuizScreen = ({ route, navigation }: any) => {
       <View style={{ flex: 1 }}>
         <ScreenBackground gradient="map" />
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <ActivityIndicator size="large" color={theme.colors.buttonStrong} />
         </View>
       </View>
     );
@@ -466,7 +466,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                 style={{
                   fontSize: commonTokens.typography.bodyMd.fontSize,
                   fontFamily: commonTokens.typography.bodyMd.fontFamily,
-                  color: theme.colors.textOnCardSecondary,
+                  color: theme.colors.textSubtle,
                   textAlign: "center",
                   marginTop: commonTokens.spacing.md,
                 }}
@@ -525,7 +525,7 @@ const QuizScreen = ({ route, navigation }: any) => {
                     style={{
                       fontSize: commonTokens.typography.bodyLg.fontSize,
                       fontFamily: commonTokens.typography.bodyLg.fontFamily,
-                      color: theme.colors.textOnCardSecondary,
+                      color: theme.colors.textSubtle,
                       marginTop: commonTokens.spacing.md,
                       textAlign: "center",
                     }}

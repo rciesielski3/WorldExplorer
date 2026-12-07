@@ -148,6 +148,21 @@ describe.each(THEMES)("QuizScreen contrast (%s theme)", (_name, theme) => {
     expect(worstRatio(backdrops, borderLeftColor as string)).toBeGreaterThanOrEqual(3);
   });
 
+  it("draws secondary lines muted, not as primary text", async () => {
+    const screen = await renderQuiz(theme);
+    await press(screen, "quiz-answer-option-1");
+
+    [
+      screen.getByTestId("question-progress"),
+      screen.getByText("Capital"),
+      screen.getByText("Oslo"),
+    ].forEach((node) => {
+      expect(StyleSheet.flatten(node.props.style)).toEqual(
+        expect.objectContaining({ color: theme.colors.textSubtle }),
+      );
+    });
+  });
+
   it("outlines an outlined button at 3:1", async () => {
     const screen = await renderQuiz(theme);
     await finish(screen);

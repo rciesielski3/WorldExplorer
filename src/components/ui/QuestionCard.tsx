@@ -49,7 +49,7 @@ export function QuestionCard({
             <MaterialCommunityIcons name={typeUi.icon} size={20} color={theme.colors.primary} />
             <Text
               style={{
-                color: theme.colors.textOnCardSecondary,
+                color: theme.colors.textSubtle,
                 fontSize: commonTokens.typography.bodySm.fontSize,
                 fontFamily: commonTokens.typography.bodySm.fontFamily,
               }}

@@ -55,7 +55,7 @@ export function getAnswerColors(colors: ThemeColors, state: AnswerState): Answer
       return {
         background: colors.surfaceSubtle,
         border: colors.textTertiary,
-        text: colors.textOnCardSecondary,
+        text: colors.textSubtle,
         badgeBackground: colors.surfaceSubtle,
         badgeText: colors.text,
       };

@@ -54,3 +54,13 @@ describe("filled accent pairings", () => {
     expect(colors.onFill).toBe(colors.background);
   });
 });
+
+describe("secondary text that meets AA (textSubtle)", () => {
+  it("is a dark grey in light mode, where textSecondary is under 4.5:1", () => {
+    expect(lightTheme.colors.textSubtle).toBe("#424245");
+  });
+
+  it("stays muted in dark mode, keeping the hierarchy under the primary text", () => {
+    expect(darkTheme.colors.textSubtle).toBe("rgba(240,246,252,0.65)");
+  });
+});

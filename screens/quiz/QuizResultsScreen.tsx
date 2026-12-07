@@ -383,7 +383,7 @@ const createStyles = (theme: any) =>
     scoreText: {
       fontSize: commonTokens.typography.bodyMd.fontSize,
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
-      color: theme.colors.textOnCardSecondary,
+      color: theme.colors.textSubtle,
       textAlign: "center",
     },
     breakdownContainer: {
@@ -426,7 +426,7 @@ const createStyles = (theme: any) =>
     cardLabel: {
       fontSize: commonTokens.typography.bodyMd.fontSize,
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
-      color: theme.colors.textOnCardSecondary,
+      color: theme.colors.textSubtle,
       marginTop: commonTokens.spacing.xs,
     },
     actionsContainer: {
