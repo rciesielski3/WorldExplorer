@@ -1,6 +1,23 @@
 # WorldExplorer Release Notes
 
-## 🚀 Latest Release: v2.1.2
+## 🚀 Latest Release: v2.1.3
+
+**Release Date:** December 2026
+**Version:** 2.1.3 (versionCode 157)
+**Platform:** Android (Google Play Store)
+
+**What's New:**
+- New: the daily challenge now has its own short quiz about the country of the challenge (capital, flag, currency, language and region)
+- The daily challenge opens the country page first, so you can learn before you take the quiz
+- Fixed: quiz answers were not visible
+- Quiz questions now follow the app language, and answers are easier to read
+- A finished quiz now always counts toward your history and streak, and the best score is shown correctly as a percentage
+- Added back buttons to the Explore, Quiz and Favorites screens
+- Fixed cut-off region filters on Explore and missing icons
+
+---
+
+## v2.1.2
 
 **Release Date:** December 2026
 **Version:** 2.1.2 (versionCode 156)
