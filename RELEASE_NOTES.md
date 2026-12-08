@@ -11,6 +11,7 @@
 - The daily challenge opens the country page first, so you can learn before you take the quiz
 - Fixed: quiz answers were not visible
 - Quiz questions now follow the app language, and answers are easier to read
+- Country names on the country page now follow the app language
 - A finished quiz now always counts toward your history and streak, and the best score is shown correctly as a percentage
 - Added back buttons to the Explore, Quiz and Favorites screens
 - Fixed cut-off region filters on Explore and missing icons
