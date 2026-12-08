@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { render, act, within } from "@testing-library/react-native";
+import { render, fireEvent, act, within } from "@testing-library/react-native";
 import { THEMES, over, parse, ratio } from "../../../tests/contrast";
 import { withTheme } from "../../../tests/renderWithTheme";
 import { auditContrast } from "../../../tests/auditContrast";
@@ -8,7 +8,6 @@ import { lightTheme } from "../../../theme/tokens";
 import { QuizResultsScreen } from "../QuizResultsScreen";
 import { ThemeProvider } from "../../../context/ThemeContext";
 import { QuizHistoryProvider } from "../../../context/QuizHistoryContext";
-import { logger } from "../../../utils/logger";
 // Side effect: initializes the shared i18next instance so `useTranslation()`
 // inside QuizResultsScreen resolves real strings, matching App.tsx.
 import "../../../i18n";
@@ -133,101 +132,39 @@ describe("QuizResultsScreen", () => {
     expect(style.backgroundColor).toBe(fill);
   });
 
-  let addQuizSessionSpy: jest.SpyInstance;
-
   beforeEach(() => {
     mockReplace.mockClear();
-    addQuizSessionSpy = jest.spyOn(
-      require("../../../context/QuizHistoryContext"),
-      "useQuizHistory",
-    );
   });
 
-  afterEach(() => {
-    addQuizSessionSpy.mockRestore();
-  });
-
-  it("auto-saves the quiz session with the difficulty and timeTaken from route params", async () => {
-    mockRouteParams = {
-      score: 7,
-      questions: [
-        { answer: "A", selectedAnswer: "A" },
-        { answer: "B", selectedAnswer: "C" },
-      ],
-      difficulty: "hard",
-      timeTaken: 42,
-    };
-
+  // QuizScreen records the session; opening the results must not add another.
+  it("does not record a quiz session", async () => {
     const addQuizSession = jest.fn().mockResolvedValue(undefined);
-    addQuizSessionSpy.mockReturnValue({ addQuizSession });
+    const spy = jest
+      .spyOn(require("../../../context/QuizHistoryContext"), "useQuizHistory")
+      .mockReturnValue({ addQuizSession });
+    mockRouteParams = { score: 1, questions: [{ answer: "A", selectedAnswer: "A" }] };
 
     renderQuizResultsScreen();
-
     await act(async () => {});
 
-    expect(addQuizSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        difficulty: "hard",
-        score: 7,
-        timeTaken: 42,
-        timestamp: expect.any(Number),
-      }),
-    );
+    expect(addQuizSession).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
-  it("defaults to medium difficulty, 0 score, and 0 timeTaken when route params omit them", async () => {
+  it.each([
+    ["repeats the country quiz", "CH", ["Quiz", { countryQuiz: "CH" }]],
+    ["starts a normal quiz", undefined, ["Quiz", undefined]],
+  ])("on Play Again %s", async (_case, countryQuiz, expected) => {
     mockRouteParams = {
-      score: 0,
-      questions: [],
-    };
-
-    const addQuizSession = jest.fn().mockResolvedValue(undefined);
-    addQuizSessionSpy.mockReturnValue({ addQuizSession });
-
-    renderQuizResultsScreen();
-
-    await act(async () => {});
-
-    expect(addQuizSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        difficulty: "medium",
-        score: 0,
-        timeTaken: 0,
-      }),
-    );
-  });
-
-  it("logs an error via the shared logger when saving the quiz session fails", async () => {
-    mockRouteParams = {
-      score: 3,
+      score: 1,
       questions: [{ answer: "A", selectedAnswer: "A" }],
-      difficulty: "easy",
-      timeTaken: 10,
+      countryQuiz,
     };
+    const screen = renderQuizResultsScreen();
+    await act(async () => {});
 
-    const failure = new Error("AsyncStorage write failed");
-    const addQuizSession = jest.fn().mockRejectedValue(failure);
-    addQuizSessionSpy.mockReturnValue({ addQuizSession });
+    fireEvent.press(screen.getByText("Play Again"));
 
-    const loggerErrorSpy = jest.spyOn(logger, "error").mockImplementation(() => {});
-
-    renderQuizResultsScreen();
-
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(loggerErrorSpy).toHaveBeenCalledWith(
-      "Failed to save quiz session",
-      expect.objectContaining({
-        context: "QuizResultsScreen",
-        metadata: expect.objectContaining({
-          error: expect.stringContaining("AsyncStorage write failed"),
-        }),
-      }),
-    );
-
-    loggerErrorSpy.mockRestore();
+    expect(mockReplace).toHaveBeenCalledWith(...expected);
   });
 });

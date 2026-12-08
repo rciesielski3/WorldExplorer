@@ -30,8 +30,8 @@ const renderQuizScreen = (questions: object[] = practiceQuestions) =>
       <NavigationContainer>
         <ThemeProvider>
           <QuizScreen
-            navigation={{ navigate: jest.fn() }}
-            route={{ key: "Quiz", name: "Quiz", params: { practiceQuestions: questions } }}
+            navigation={{ navigate: jest.fn() } as never}
+            route={{ key: "Quiz", name: "Quiz", params: { practiceQuestions: questions } } as never}
           />
         </ThemeProvider>
       </NavigationContainer>

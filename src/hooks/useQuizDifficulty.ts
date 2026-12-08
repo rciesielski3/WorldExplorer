@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Difficulty, Question, generateQuestionsByDifficulty } from "../../utils/quizDifficulty";
+import {
+  COUNTRY_QUIZ_DIFFICULTY,
+  Difficulty,
+  Question,
+  generateCountryQuestions,
+  generateQuestionsByDifficulty,
+} from "../../utils/quizDifficulty";
 import { countries } from "../../utils/countries";
 import { logger } from "../../utils/logger";
 
@@ -9,6 +15,8 @@ export interface UseQuizDifficultyReturn {
   /** True when the last `startQuiz` could not produce any question. */
   hasFailed: boolean;
   startQuiz: (difficulty: Difficulty, count?: number) => void;
+  /** Generates the questions about one country. */
+  startCountryQuiz: (countryCode: string) => void;
   /** Clears generated questions and the failure flag. */
   resetQuiz: () => void;
 }
@@ -23,27 +31,43 @@ export const useQuizDifficulty = (): UseQuizDifficultyReturn => {
 
   const [hasFailed, setHasFailed] = useState(false);
 
-  const startQuiz = (difficulty: Difficulty, count: number = 10) => {
-    setSelectedDifficulty(difficulty);
+  const publishQuestions = (
+    generate: () => Question[],
+    metadata: { difficulty: Difficulty; countryCode?: string },
+  ) => {
+    setSelectedDifficulty(metadata.difficulty);
     let generated: Question[] = [];
     try {
-      generated = generateQuestionsByDifficulty(countries, difficulty, count);
+      generated = generate();
       if (generated.length === 0) {
         logger.warn("Quiz question generation returned no questions", {
           context: "useQuizDifficulty",
           timestamp: new Date().toISOString(),
-          metadata: { difficulty },
+          metadata,
         });
       }
     } catch (error) {
       logger.error("Quiz question generation failed", {
         context: "useQuizDifficulty",
         timestamp: new Date().toISOString(),
-        metadata: { difficulty, error: error instanceof Error ? error.message : String(error) },
+        metadata: { ...metadata, error: error instanceof Error ? error.message : String(error) },
       });
     }
     setHasFailed(generated.length === 0);
     setQuestions(generated);
+  };
+
+  const startQuiz = (difficulty: Difficulty, count: number = 10) => {
+    publishQuestions(() => generateQuestionsByDifficulty(countries, difficulty, count), {
+      difficulty,
+    });
+  };
+
+  const startCountryQuiz = (countryCode: string) => {
+    publishQuestions(() => generateCountryQuestions(countryCode, countries), {
+      difficulty: COUNTRY_QUIZ_DIFFICULTY,
+      countryCode,
+    });
   };
 
   const resetQuiz = () => {
@@ -51,5 +75,5 @@ export const useQuizDifficulty = (): UseQuizDifficultyReturn => {
     setQuestions([]);
   };
 
-  return { selectedDifficulty, questions, hasFailed, startQuiz, resetQuiz };
+  return { selectedDifficulty, questions, hasFailed, startQuiz, startCountryQuiz, resetQuiz };
 };

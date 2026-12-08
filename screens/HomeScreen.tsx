@@ -192,7 +192,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       ? countries.find((c) => c.code === todayChallenge.countryCode)
       : undefined;
     if (country) {
-      navigation.navigate("CountryDetails", { country });
+      navigation.navigate("CountryDetails", { country, fromDailyChallenge: true });
     }
   };
 

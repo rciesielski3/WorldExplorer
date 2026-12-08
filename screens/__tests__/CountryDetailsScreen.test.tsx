@@ -39,14 +39,14 @@ const mockCountry = countries[0];
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
 
-const renderScreen = (country = mockCountry) =>
+const renderScreen = (country = mockCountry, params: { fromDailyChallenge?: boolean } = {}) =>
   render(
     <WithSafeArea>
       <NavigationContainer>
         <ThemeProvider>
           <FavoritesProvider>
             <CountryDetailsScreen
-              route={{ params: { country } } as any}
+              route={{ params: { country, ...params } } as any}
               navigation={
                 { setOptions: jest.fn(), navigate: mockNavigate, goBack: mockGoBack } as any
               }
@@ -114,7 +114,7 @@ describe("CountryDetailsScreen", () => {
     expect(getByText("Test Your Knowledge")).toBeTruthy();
   });
 
-  it("starts the quiz for this country from the quiz button (daily challenge entry point)", async () => {
+  it("keeps the usual quiz button behaviour outside the daily challenge", async () => {
     mockNavigate.mockClear();
     const { getByLabelText } = renderScreen();
     await act(async () => {});
@@ -122,6 +122,17 @@ describe("CountryDetailsScreen", () => {
     fireEvent.press(getByLabelText("Test Your Knowledge"));
 
     expect(mockNavigate).toHaveBeenCalledWith("Quiz", { country: mockCountry });
+  });
+
+  it("starts the quiz about this country when opened from the daily challenge", async () => {
+    mockNavigate.mockClear();
+    const { getByLabelText } = renderScreen(mockCountry, { fromDailyChallenge: true });
+    await act(async () => {});
+
+    fireEvent.press(getByLabelText("Test Your Knowledge"));
+
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith("Quiz", { countryQuiz: mockCountry.code });
   });
 
   it("goes back to the previous screen with the back button", async () => {

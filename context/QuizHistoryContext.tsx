@@ -1,14 +1,23 @@
-import React, { ReactNode, useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { logger } from '../utils/logger';
+import React, { ReactNode, useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { logger } from "../utils/logger";
 
 export interface QuizSession {
   id: string;
   timestamp: number;
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty: "easy" | "medium" | "hard";
+  /** Number of correct answers. */
   score: number;
+  /** Number of questions. Records saved without it had `DEFAULT_TOTAL`. */
+  total?: number;
   timeTaken: number;
 }
+
+/** Every released quiz had 10 questions before `total` was stored. */
+const DEFAULT_TOTAL = 10;
+
+export const toPercentage = ({ score, total }: QuizSession) =>
+  Math.round((score / (total ?? DEFAULT_TOTAL)) * 100);
 
 export interface UserStats {
   totalQuizzes: number;
@@ -18,7 +27,7 @@ export interface UserStats {
 }
 
 export interface QuizHistoryContextType {
-  addQuizSession: (session: Omit<QuizSession, 'id'>) => Promise<void>;
+  addQuizSession: (session: Omit<QuizSession, "id">) => Promise<void>;
   getStats: () => UserStats;
   getSessions: () => QuizSession[];
   clearHistory: () => Promise<void>;
@@ -41,12 +50,12 @@ const QuizHistoryContext = React.createContext<QuizHistoryContextType>({
 export const useQuizHistory = () => {
   const context = React.useContext(QuizHistoryContext);
   if (!context) {
-    throw new Error('useQuizHistory must be used within QuizHistoryProvider');
+    throw new Error("useQuizHistory must be used within QuizHistoryProvider");
   }
   return context;
 };
 
-const QUIZ_SESSIONS_STORAGE_KEY = 'worldexplorer_quiz_sessions';
+const QUIZ_SESSIONS_STORAGE_KEY = "worldexplorer_quiz_sessions";
 
 /**
  * Format a timestamp as a local (device timezone) `YYYY-MM-DD` key. Using
@@ -55,14 +64,14 @@ const QUIZ_SESSIONS_STORAGE_KEY = 'worldexplorer_quiz_sessions';
  */
 function toLocalDateKey(timestamp: number): string {
   const d = new Date(timestamp);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate()
-  ).padStart(2, '0')}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
 }
 
 /** Parse a `YYYY-MM-DD` key back into a local-midnight Date. */
 function parseLocalDateKey(key: string): Date {
-  const [year, month, day] = key.split('-').map(Number);
+  const [year, month, day] = key.split("-").map(Number);
   return new Date(year, month - 1, day);
 }
 
@@ -76,9 +85,9 @@ function parseLocalDateKey(key: string): Date {
 export function calculateStreak(sessions: QuizSession[]): number {
   if (sessions.length === 0) return 0;
 
-  const uniqueDateKeys = Array.from(
-    new Set(sessions.map((s) => toLocalDateKey(s.timestamp)))
-  ).sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+  const uniqueDateKeys = Array.from(new Set(sessions.map((s) => toLocalDateKey(s.timestamp)))).sort(
+    (a, b) => (a < b ? 1 : a > b ? -1 : 0),
+  );
 
   const todayKey = toLocalDateKey(Date.now());
   const yesterday = new Date();
@@ -108,9 +117,7 @@ export function calculateStreak(sessions: QuizSession[]): number {
   return streak;
 }
 
-export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({
-  children,
-}) => {
+export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [sessions, setSessions] = useState<QuizSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -124,8 +131,8 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({
         }
         setIsLoading(false);
       } catch (error) {
-        logger.error('Failed to load quiz sessions', {
-          context: 'QuizHistoryContext',
+        logger.error("Failed to load quiz sessions", {
+          context: "QuizHistoryContext",
           timestamp: new Date().toISOString(),
           metadata: {
             error: error instanceof Error ? error.message : String(error),
@@ -150,8 +157,8 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({
       };
     }
 
-    const bestScore = Math.max(...sessionsData.map(s => s.score));
-    const lastQuizDate = Math.max(...sessionsData.map(s => s.timestamp));
+    const bestScore = Math.max(...sessionsData.map(toPercentage));
+    const lastQuizDate = Math.max(...sessionsData.map((s) => s.timestamp));
     const currentStreak = calculateStreak(sessionsData);
 
     return {
@@ -169,19 +176,19 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({
     try {
       // Placeholder for Firebase sync
       // TODO: Implement Firebase sync when auth is integrated
-      const userId = 'user-123';
+      const userId = "user-123";
       // const db = getFirestore();
       // const userQuizzesRef = collection(db, 'users', userId, 'quizSessions');
       // for (const session of sessionsData) {
       //   await setDoc(doc(userQuizzesRef, session.id), session);
       // }
-      logger.info('Quiz sessions synced to Firebase', {
-        context: 'QuizHistoryContext',
+      logger.info("Quiz sessions synced to Firebase", {
+        context: "QuizHistoryContext",
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
-      logger.warn('Failed to sync quiz sessions to Firebase', {
-        context: 'QuizHistoryContext',
+      logger.warn("Failed to sync quiz sessions to Firebase", {
+        context: "QuizHistoryContext",
         timestamp: new Date().toISOString(),
         metadata: {
           error: error instanceof Error ? error.message : String(error),
@@ -193,37 +200,35 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({
   /**
    * Add a quiz session with auto-generated ID
    */
-  const addQuizSession = React.useCallback(async (
-    session: Omit<QuizSession, 'id'>
-  ): Promise<void> => {
-    const newSession: QuizSession = {
-      ...session,
-      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-    };
+  const addQuizSession = React.useCallback(
+    async (session: Omit<QuizSession, "id">): Promise<void> => {
+      const newSession: QuizSession = {
+        ...session,
+        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      };
 
-    setSessions(prevSessions => {
-      const updated = [...prevSessions, newSession];
+      setSessions((prevSessions) => {
+        const updated = [...prevSessions, newSession];
 
-      // Persist to AsyncStorage
-      AsyncStorage.setItem(
-        QUIZ_SESSIONS_STORAGE_KEY,
-        JSON.stringify(updated)
-      ).catch(error => {
-        logger.error('Failed to save quiz session', {
-          context: 'QuizHistoryContext',
-          timestamp: new Date().toISOString(),
-          metadata: {
-            error: error instanceof Error ? error.message : String(error),
-          },
+        // Persist to AsyncStorage
+        AsyncStorage.setItem(QUIZ_SESSIONS_STORAGE_KEY, JSON.stringify(updated)).catch((error) => {
+          logger.error("Failed to save quiz session", {
+            context: "QuizHistoryContext",
+            timestamp: new Date().toISOString(),
+            metadata: {
+              error: error instanceof Error ? error.message : String(error),
+            },
+          });
         });
+
+        // Sync to Firebase (non-blocking)
+        syncToFirebase(updated);
+
+        return updated;
       });
-
-      // Sync to Firebase (non-blocking)
-      syncToFirebase(updated);
-
-      return updated;
-    });
-  }, [syncToFirebase]);
+    },
+    [syncToFirebase],
+  );
 
   /**
    * Get current user stats
@@ -248,8 +253,8 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({
     try {
       await AsyncStorage.removeItem(QUIZ_SESSIONS_STORAGE_KEY);
     } catch (error) {
-      logger.error('Failed to clear quiz history', {
-        context: 'QuizHistoryContext',
+      logger.error("Failed to clear quiz history", {
+        context: "QuizHistoryContext",
         timestamp: new Date().toISOString(),
         metadata: {
           error: error instanceof Error ? error.message : String(error),
@@ -267,12 +272,8 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({
       clearHistory,
       isLoading,
     }),
-    [addQuizSession, getStats, getSessions, clearHistory, isLoading]
+    [addQuizSession, getStats, getSessions, clearHistory, isLoading],
   );
 
-  return (
-    <QuizHistoryContext.Provider value={value}>
-      {children}
-    </QuizHistoryContext.Provider>
-  );
+  return <QuizHistoryContext.Provider value={value}>{children}</QuizHistoryContext.Provider>;
 };

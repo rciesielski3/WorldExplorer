@@ -131,6 +131,18 @@ describe("HomeScreen", () => {
         }),
       );
       expect(mockNavigate).not.toHaveBeenCalledWith("Quiz", expect.anything());
+      expect(mockNavigate.mock.calls[0][1].fromDailyChallenge).toBe(true);
+    });
+
+    it("does not mark the country of the day as a daily challenge", async () => {
+      const { getByLabelText } = renderHomeScreen();
+      await act(async () => {});
+
+      fireEvent.press(getByLabelText(/View country/));
+
+      expect(mockNavigate).toHaveBeenCalledWith("CountryDetails", {
+        country: expect.objectContaining({ code: expect.any(String) }),
+      });
     });
   });
 });

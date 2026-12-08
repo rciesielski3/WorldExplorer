@@ -19,6 +19,10 @@ export const QUESTION_TYPE_UI: Record<
   },
   country: { promptKey: "quizCountryCapital", labelKey: "quizTypeCountry", icon: "earth" },
   flag: { promptKey: "quizFlagBelong", labelKey: "quizTypeFlag", icon: "flag-outline" },
+  countryFlag: { promptKey: "quizCountryFlag", labelKey: "quizTypeFlag", icon: "flag-outline" },
+  currency: { promptKey: "quizCurrency", labelKey: "currency", icon: "cash" },
+  language: { promptKey: "quizLanguage", labelKey: "language", icon: "translate" },
+  region: { promptKey: "quizRegion", labelKey: "region", icon: "map-marker-outline" },
 };
 
 export function getQuestionText(
