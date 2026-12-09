@@ -1,0 +1,73 @@
+import React from "react";
+import { Alert } from "react-native";
+import { act, fireEvent } from "@testing-library/react-native";
+import { QuizSection } from "../QuizSection";
+import { renderSection } from "./helpers";
+import en from "../../../locales/en.json";
+import { logger } from "../../../utils/logger";
+
+jest.mock("../../../utils/logger", () => ({
+  logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn(), debug: jest.fn() },
+}));
+
+let mockTotalQuizzes = 0;
+jest.mock("../../../context/QuizHistoryContext", () => ({
+  useQuizHistory: () => ({ getStats: () => ({ totalQuizzes: mockTotalQuizzes }) }),
+}));
+
+const mockLoad = jest.fn();
+const mockUpdate = jest.fn();
+jest.mock("../../../src/components/NotificationService", () => ({
+  loadNotificationSettings: (...a: unknown[]) => mockLoad(...a),
+  updateNotificationSettings: (...a: unknown[]) => mockUpdate(...a),
+}));
+jest.mock("../../../utils/dailyChallenge", () => ({
+  getTodayChallenge: jest.fn().mockResolvedValue({ countryName: "Japan" }),
+}));
+
+describe("QuizSection", () => {
+  let alertSpy: jest.SpyInstance;
+  beforeEach(() => {
+    mockTotalQuizzes = 0;
+    mockLoad.mockReset().mockResolvedValue({ enabled: false, time: "09:00" });
+    mockUpdate.mockReset().mockResolvedValue(undefined);
+    alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    jest.clearAllMocks();
+  });
+  afterEach(() => alertSpy.mockRestore());
+
+  it("hides the quiz statistics link until a quiz was played", async () => {
+    const view = await renderSection(<QuizSection onOpenQuizStats={jest.fn()} />);
+    expect(view.queryByTestId("quiz-stats-menu")).toBeNull();
+  });
+
+  it("opens the quiz statistics screen", async () => {
+    mockTotalQuizzes = 3;
+    const open = jest.fn();
+    const view = await renderSection(<QuizSection onOpenQuizStats={open} />);
+    fireEvent.press(view.getByTestId("quiz-stats-menu"));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed reminder update in a localized dialog, not an Alert", async () => {
+    mockUpdate.mockRejectedValue(new Error("boom"));
+    const view = await renderSection(<QuizSection onOpenQuizStats={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(view.getByTestId("notification-toggle"));
+    });
+    expect(view.getByText(en.notificationSettingsFailed)).toBeTruthy();
+    expect(view.getByText(en.error)).toBeTruthy();
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(alertSpy).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
+    });
+    expect(view.queryByText(en.notificationSettingsFailed)).toBeNull();
+  });
+
+  it("shows each piece of copy once, whatever the toggle state", async () => {
+    mockLoad.mockResolvedValue({ enabled: true, time: "09:00" });
+    const view = await renderSection(<QuizSection onOpenQuizStats={jest.fn()} />);
+    expect(view.getAllByText(en.dailyChallengeReminder)).toHaveLength(1);
+  });
+});
