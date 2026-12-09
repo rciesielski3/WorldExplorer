@@ -1,5 +1,6 @@
 import countriesData from "../data/countries.json";
 import { retryWithBackoffNamed } from "./retry";
+import { normalizeSearchText } from "./normalize";
 
 export type Country = (typeof countriesData.countries)[number];
 
@@ -10,14 +11,10 @@ export const countries = countriesData.countries;
  * This function loads countries from local storage and retries on failure
  */
 export const fetchCountries = async () => {
-  return retryWithBackoffNamed(
-    async () => countries,
-    "fetchCountries",
-    {
-      maxRetries: 3,
-      baseDelay: 1000,
-    }
-  );
+  return retryWithBackoffNamed(async () => countries, "fetchCountries", {
+    maxRetries: 3,
+    baseDelay: 1000,
+  });
 };
 
 export const getCountryByCode = (code: string) =>
@@ -32,21 +29,18 @@ export const getLocalizedCountryName = (country: Country, language: string) => {
         ? "es"
         : "en";
 
-  return (
-    country.translations?.[lang]?.name ??
-    country.translations?.en?.name ??
-    country.code
-  );
+  return country.translations?.[lang]?.name ?? country.translations?.en?.name ?? country.code;
 };
 
 export const getSearchableCountryText = (country: Country) =>
-  [
-    country.translations?.en?.name,
-    country.translations?.pl?.name,
-    country.translations?.de?.name,
-    country.translations?.es?.name,
-    country.capital,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+  normalizeSearchText(
+    [
+      country.translations?.en?.name,
+      country.translations?.pl?.name,
+      country.translations?.de?.name,
+      country.translations?.es?.name,
+      country.capital,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );

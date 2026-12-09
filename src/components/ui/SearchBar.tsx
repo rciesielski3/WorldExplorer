@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, TextInput, TouchableOpacity, StyleSheet, ViewStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
@@ -11,6 +11,11 @@ interface SearchBarProps {
   style?: ViewStyle;
   /** Text to start with, so a remounted input shows the query still applied. */
   initialValue?: string;
+  /**
+   * Optional controlled text. When it changes the input follows it, so a parent
+   * can reset the field (e.g. "clear filters") without remounting it.
+   */
+  value?: string;
 }
 
 export const SearchBar: React.FC<SearchBarProps> = ({
@@ -18,11 +23,17 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   placeholder = "Search countries...",
   style,
   initialValue = "",
+  value,
 }) => {
-  const [query, setQuery] = useState(initialValue);
+  const [query, setQuery] = useState(value ?? initialValue);
+  const [focused, setFocused] = useState(false);
   const { theme } = useTheme();
   const { t } = useTranslation();
   const { colors } = theme;
+
+  useEffect(() => {
+    if (value !== undefined) setQuery(value);
+  }, [value]);
 
   const handleClear = () => {
     setQuery("");
@@ -30,7 +41,17 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   };
 
   return (
-    <View style={[styles.container, style]}>
+    <View
+      testID="search-container"
+      style={[
+        styles.container,
+        style,
+        {
+          borderWidth: commonTokens.focusRingWidth,
+          borderColor: focused ? colors.primary : "transparent",
+        },
+      ]}
+    >
       <MaterialCommunityIcons name="magnify" size={20} color={colors.text} style={styles.icon} />
       <TextInput
         style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceVariant }]}
@@ -42,6 +63,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           setQuery(text);
           onSearch(text);
         }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         testID="search-input"
       />
       {query.length > 0 && (
@@ -50,13 +73,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           accessibilityRole="button"
           accessibilityLabel={t("a11yClearSearch")}
           testID="clear-btn"
+          style={styles.clearButton}
         >
-          <MaterialCommunityIcons
-            name="close-circle"
-            size={20}
-            color={colors.text}
-            style={styles.clearIcon}
-          />
+          <MaterialCommunityIcons name="close-circle" size={20} color={colors.text} />
         </TouchableOpacity>
       )}
     </View>
@@ -81,7 +100,10 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     fontSize: 14,
   },
-  clearIcon: {
-    marginLeft: commonTokens.spacing.sm,
+  clearButton: {
+    minWidth: commonTokens.touchTarget.minimum,
+    minHeight: commonTokens.touchTarget.minimum,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

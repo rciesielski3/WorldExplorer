@@ -180,5 +180,11 @@
   "weekdayThu": "C",
   "weekdayFri": "P",
   "weekdaySat": "S",
-  "weekdaySun": "N"
+  "weekdaySun": "N",
+  "exploreEmptyHint": "Spróbuj innej nazwy lub wyczyść filtry.",
+  "clearFilters": "Wyczyść filtry",
+  "a11yAddFavorite": "Dodaj {{name}} do ulubionych",
+  "a11yRemoveFavorite": "Usuń {{name}} z ulubionych",
+  "addToComparison": "Dodaj {{country}} do porównania",
+  "exploreResultCount": "Kraje: {{count}}"
 }
