@@ -165,6 +165,8 @@ export const commonTokens = {
   touchTarget: {
     minimum: 48,
   },
+  /** Width of the border drawn around a focused input. */
+  focusRingWidth: 2,
   layout: {
     // Content wider than this (dp) is capped and centered on tablets,
     // foldables and phones in landscape.
