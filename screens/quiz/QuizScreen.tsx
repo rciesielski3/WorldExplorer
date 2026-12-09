@@ -89,12 +89,18 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
   const hasRecordedRef = React.useRef(false);
   /** Whether the finished run beat every earlier one; read when opening the results. */
   const isNewBestRef = React.useRef(false);
+  /**
+   * Set synchronously on the first press of a question: state would still read
+   * "unanswered" for a second press that lands before the next render.
+   */
+  const answeredRef = React.useRef(false);
 
   /** Each run of the quiz is timed and recorded in the history on its own. */
   const beginRun = () => {
     quizStartTimeRef.current = Date.now();
     hasRecordedRef.current = false;
     isNewBestRef.current = false;
+    answeredRef.current = false;
     setCombo(0);
   };
 
@@ -197,9 +203,10 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
   };
 
   const handleAnswer = (answer: string) => {
-    if (selectedAnswer) {
+    if (answeredRef.current || selectedAnswer) {
       return;
     }
+    answeredRef.current = true;
 
     const isCorrect = answer === questions[currentQuestion].answer;
     // One haptic per answer, telling right from wrong.
@@ -221,6 +228,11 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
   };
 
   const handleNextQuestion = () => {
+    // A second press before the re-render would skip a question.
+    if (!answeredRef.current) {
+      return;
+    }
+    answeredRef.current = false;
     setSelectedAnswer(null);
     setCurrentQuestion((prev) => prev + 1);
   };

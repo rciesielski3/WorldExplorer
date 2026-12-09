@@ -212,6 +212,42 @@ describe("QuizScreen combo", () => {
   });
 });
 
+describe("QuizScreen quick repeated presses", () => {
+  // Both presses run before React re-renders, so state-based guards see the old render.
+  const pressTwice = async (screen: Screen, first: string, second: string) => {
+    await act(async () => {
+      fireEvent.press(screen.getByTestId(first));
+      fireEvent.press(screen.getByTestId(second));
+    });
+  };
+
+  it.each([
+    ["the same option", "quiz-answer-option-0", "quiz-answer-option-0"],
+    ["two different options", "quiz-answer-option-0", "quiz-answer-option-1"],
+  ])("counts one answer when %s is pressed twice at once", async (_c, first, second) => {
+    const screen = await renderQuiz();
+    await pressTwice(screen, first, second);
+
+    expect(screen.queryByTestId("combo-badge")).toBeNull();
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    // The first press wins: option 0 is the right one.
+    expect(fillOf(screen, RIGHT)).toBe(
+      getAnswerColors(lightTheme.colors, "selectedCorrect").background,
+    );
+  });
+
+  it("advances one question when Next is pressed twice at once", async () => {
+    const screen = await renderQuiz();
+    await answer(screen, RIGHT);
+    await act(async () => {
+      const next = screen.getByText("Next question");
+      fireEvent.press(next);
+      fireEvent.press(next);
+    });
+    expect(screen.getByText("Question 2 of 4")).toBeTruthy();
+  });
+});
+
 describe("QuizScreen new best", () => {
   const finishAndOpenResults = async (
     history: { bestScore: number; totalQuizzes: number },
