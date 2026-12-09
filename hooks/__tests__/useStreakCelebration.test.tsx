@@ -1,0 +1,117 @@
+import { act, renderHook } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useReducedMotion } from "react-native-reanimated";
+import { useStreakCelebration } from "../useStreakCelebration";
+import { CELEBRATED_KEY } from "../../utils/streak";
+import { motion } from "../../theme/tokens";
+import { logger } from "../../utils/logger";
+
+const reduced = useReducedMotion as jest.Mock;
+const flush = () =>
+  act(async () => {
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+  });
+
+describe("useStreakCelebration", () => {
+  beforeEach(async () => {
+    jest.useFakeTimers();
+    reduced.mockReturnValue(false);
+    jest.spyOn(logger, "warn").mockImplementation(() => undefined);
+    await AsyncStorage.clear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("celebrates a reached milestone once and persists it", async () => {
+    const { result } = renderHook(() => useStreakCelebration(7));
+    await flush();
+    expect(result.current).toBe(7);
+    expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBe("7");
+  });
+
+  it("ends the celebration after the celebrate duration", async () => {
+    const { result } = renderHook(() => useStreakCelebration(7));
+    await flush();
+    act(() => {
+      jest.advanceTimersByTime(motion.duration.celebrate);
+    });
+    expect(result.current).toBeNull();
+  });
+
+  it("does not celebrate again after a remount", async () => {
+    const first = renderHook(() => useStreakCelebration(7));
+    await flush();
+    first.unmount();
+    const second = renderHook(() => useStreakCelebration(7));
+    await flush();
+    expect(second.result.current).toBeNull();
+  });
+
+  it("celebrates the next milestone but not days in between", async () => {
+    const { result, rerender } = renderHook(({ s }: { s: number }) => useStreakCelebration(s), {
+      initialProps: { s: 7 },
+    });
+    await flush();
+    act(() => {
+      jest.advanceTimersByTime(motion.duration.celebrate);
+    });
+    rerender({ s: 8 });
+    await flush();
+    expect(result.current).toBeNull();
+    rerender({ s: 30 });
+    await flush();
+    expect(result.current).toBe(30);
+    expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBe("30");
+  });
+
+  it("does nothing below the first milestone", async () => {
+    const { result } = renderHook(() => useStreakCelebration(6));
+    await flush();
+    expect(result.current).toBeNull();
+    expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBeNull();
+  });
+
+  it.each(["garbage", "{", "-1", "8"])("treats corrupt stored value %p as 0", async (raw) => {
+    await AsyncStorage.setItem(CELEBRATED_KEY, raw);
+    const { result } = renderHook(() => useStreakCelebration(7));
+    await flush();
+    expect(result.current).toBe(7);
+  });
+
+  it("does not celebrate a milestone that was already celebrated", async () => {
+    await AsyncStorage.setItem(CELEBRATED_KEY, "30");
+    const { result } = renderHook(() => useStreakCelebration(30));
+    await flush();
+    expect(result.current).toBeNull();
+  });
+
+  it("does not crash when storage fails and still celebrates", async () => {
+    jest.spyOn(AsyncStorage, "getItem").mockRejectedValueOnce(new Error("boom"));
+    const { result } = renderHook(() => useStreakCelebration(7));
+    await flush();
+    expect(result.current).toBe(7);
+  });
+
+  it("neither celebrates nor marks the milestone under reduced motion", async () => {
+    reduced.mockReturnValue(true);
+    const { result } = renderHook(() => useStreakCelebration(7));
+    await flush();
+    expect(result.current).toBeNull();
+    expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBeNull();
+  });
+
+  it("clears its timer on unmount", async () => {
+    const setSpy = jest.spyOn(global, "setTimeout");
+    const clearSpy = jest.spyOn(global, "clearTimeout");
+    const { result, unmount } = renderHook(() => useStreakCelebration(7));
+    await flush();
+    expect(result.current).toBe(7);
+    const call = setSpy.mock.calls.findIndex(([, ms]) => ms === motion.duration.celebrate);
+    expect(call).toBeGreaterThanOrEqual(0);
+    const id = setSpy.mock.results[call].value;
+    unmount();
+    expect(clearSpy).toHaveBeenCalledWith(id);
+  });
+});

@@ -156,9 +156,6 @@
   "achievementCountryMasterDesc": "Zdobądź 100% w trudności trudnej",
   "achievementImprover": "Poprawiacz",
   "achievementImproverDesc": "Wynik 20 punktów lub więcej wyższy niż poprzednia próba",
-  "notifications": "Powiadomienia",
-  "dailyChallengeReminder": "Codzienne Przypomnienie o Wyzwaniu",
-  "remindMeAt": "Przypomnienie o",
   "a11ySearchCountries": "Szukaj krajów",
   "a11ySelectCountry": "Wybierz: {{name}}",
   "a11yGoBack": "Wróć",
@@ -171,5 +168,17 @@
   "a11yTryAgain": "Spróbuj ponownie",
   "a11yDismiss": "Odrzuć",
   "a11yStartDailyChallenge": "Rozpocznij wyzwanie dnia: {{name}}",
-  "a11yClearSearch": "Wyczyść wyszukiwanie"
+  "a11yClearSearch": "Wyczyść wyszukiwanie",
+  "streakNextMilestone": "Następny próg: {{target}} dni (jeszcze {{remaining}})",
+  "streakMilestoneMax": "Osiągnięto najwyższy próg",
+  "streakMilestoneReached": "Osiągnięto próg {{target}} dni!",
+  "streakWeekActive": "{{count}} z 7 aktywnych dni w tym tygodniu",
+  "streakRingA11y": "Postęp do następnego progu passy",
+  "weekdayMon": "P",
+  "weekdayTue": "W",
+  "weekdayWed": "Ś",
+  "weekdayThu": "C",
+  "weekdayFri": "P",
+  "weekdaySat": "S",
+  "weekdaySun": "N"
 }

@@ -156,9 +156,6 @@
   "achievementCountryMasterDesc": "Erreiche 100% bei schwieriger Schwierigkeit",
   "achievementImprover": "Aufsteiger",
   "achievementImproverDesc": "Verbessere Punkte um 20 oder mehr",
-  "notifications": "Benachrichtigungen",
-  "dailyChallengeReminder": "Tägliche Herausforderungserinnerung",
-  "remindMeAt": "Erinnern Sie mich um",
   "a11ySearchCountries": "Länder suchen",
   "a11ySelectCountry": "{{name}} auswählen",
   "a11yGoBack": "Zurück",
@@ -171,5 +168,17 @@
   "a11yTryAgain": "Erneut versuchen",
   "a11yDismiss": "Verwerfen",
   "a11yStartDailyChallenge": "Tägliche Herausforderung starten: {{name}}",
-  "a11yClearSearch": "Suche löschen"
+  "a11yClearSearch": "Suche löschen",
+  "streakNextMilestone": "Nächster Meilenstein: {{target}} Tage (noch {{remaining}})",
+  "streakMilestoneMax": "Höchster Meilenstein erreicht",
+  "streakMilestoneReached": "{{target}}-Tage-Meilenstein erreicht!",
+  "streakWeekActive": "{{count}} von 7 Tagen aktiv diese Woche",
+  "streakRingA11y": "Fortschritt zum nächsten Serien-Meilenstein",
+  "weekdayMon": "M",
+  "weekdayTue": "D",
+  "weekdayWed": "M",
+  "weekdayThu": "D",
+  "weekdayFri": "F",
+  "weekdaySat": "S",
+  "weekdaySun": "S"
 }
