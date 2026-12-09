@@ -46,7 +46,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
       style={[
         styles.container,
         style,
-        focused && { borderColor: colors.primary, borderWidth: commonTokens.focusRingWidth },
+        {
+          borderWidth: commonTokens.focusRingWidth,
+          borderColor: focused ? colors.primary : "transparent",
+        },
       ]}
     >
       <MaterialCommunityIcons name="magnify" size={20} color={colors.text} style={styles.icon} />
@@ -72,12 +75,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           testID="clear-btn"
           style={styles.clearButton}
         >
-          <MaterialCommunityIcons
-            name="close-circle"
-            size={20}
-            color={colors.text}
-            style={styles.clearIcon}
-          />
+          <MaterialCommunityIcons name="close-circle" size={20} color={colors.text} />
         </TouchableOpacity>
       )}
     </View>
@@ -108,5 +106,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  clearIcon: {},
 });

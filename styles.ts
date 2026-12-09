@@ -16,6 +16,8 @@ interface Theme {
     errorStrong: string;
     info: string;
     countryAction: string;
+    primaryFill: string;
+    onFill: string;
   };
 }
 
@@ -335,7 +337,7 @@ export const getStyles = (theme: Theme) =>
       minWidth: commonTokens.touchTarget.minimum,
       paddingHorizontal: 14,
       paddingVertical: commonTokens.spacing.xs,
-      borderRadius: 8,
+      borderRadius: commonTokens.borderRadius.md,
       borderWidth: 1,
       borderColor: theme.colors.border,
       backgroundColor: theme.colors.card,
@@ -343,18 +345,19 @@ export const getStyles = (theme: Theme) =>
       justifyContent: "center",
     },
     regionFilterChipActive: {
-      backgroundColor: theme.colors.button,
-      borderColor: theme.colors.button,
+      backgroundColor: theme.colors.primaryFill,
+      borderColor: theme.colors.primaryFill,
     },
     // The sliding indicator provides the fill; the chip only matches its border.
     regionFilterChipSelected: {
-      borderColor: theme.colors.button,
+      backgroundColor: "transparent",
+      borderColor: theme.colors.primaryFill,
     },
     regionFilterIndicator: {
       position: "absolute",
       left: 0,
-      borderRadius: 8,
-      backgroundColor: theme.colors.button,
+      borderRadius: commonTokens.borderRadius.md,
+      backgroundColor: theme.colors.primaryFill,
     },
     exploreResultCount: {
       ...commonTokens.typography.bodyMd,
@@ -367,7 +370,7 @@ export const getStyles = (theme: Theme) =>
       fontSize: 13,
     },
     regionFilterChipTextActive: {
-      color: theme.colors.buttonText,
+      color: theme.colors.onFill,
     },
     flag: {
       width: 62,

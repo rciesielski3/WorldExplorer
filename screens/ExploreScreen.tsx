@@ -22,14 +22,14 @@ import { useMotion } from "../hooks/useMotion";
 import { useNavBarInset } from "../hooks/useNavBarInset";
 import AdBanner from "../src/components/AdBanner";
 import { SearchBar } from "../src/components/ui/SearchBar";
-import { CountryCard } from "../src/components/ui/CountryCard";
+import { CountryCard, COUNTRY_CARD_MIN_HEIGHT } from "../src/components/ui/CountryCard";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { Skeleton } from "../src/components/ui/Skeleton";
 import { BackButton, goBackOrHome } from "../src/components/ui/BackButton";
 import { fetchCountries, getSearchableCountryText, type Country } from "../utils/countries";
 import { normalizeSearchText } from "../utils/normalize";
 import { logger } from "../utils/logger";
-import { motion } from "../theme/tokens";
+import { commonTokens, motion } from "../theme/tokens";
 import type { RootStackParamList } from "../types/navigation";
 
 type ExploreScreenProps = StackScreenProps<RootStackParamList, "Explore">;
@@ -56,7 +56,6 @@ const PINNED_EXTRA_HEIGHT_PER_FONT_SCALE = 300;
 
 const COLUMNS = 2;
 const SKELETON_CARDS = 6;
-const SKELETON_CARD_HEIGHT = 168;
 
 interface ChipLayout {
   x: number;
@@ -84,12 +83,13 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
   const indicatorX = useSharedValue(0);
   const indicatorWidth = useSharedValue(0);
   const placedFor = React.useRef<string | null>(null);
+  const [placed, setPlaced] = React.useState(false);
 
   const activeKey = (REGION_FILTERS.find((f) => f.value === selectedRegion) ?? REGION_FILTERS[0])
     .key;
   const target = layouts[activeKey];
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!target) return;
     // Snap on the first measurement, when only the chip's own size changed
     // (rotation, font scale) and under reduced motion; slide otherwise.
@@ -101,6 +101,7 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
       indicatorWidth.value = withSpring(target.width, motion.spring.soft);
     }
     placedFor.current = activeKey;
+    setPlaced(true);
   }, [activeKey, target, reduced, indicatorX, indicatorWidth]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
@@ -128,7 +129,7 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
       style={styles.regionFilterRow}
       contentContainerStyle={styles.regionFilterContent}
     >
-      {target && (
+      {target && placed && (
         <Animated.View
           testID="region-indicator"
           pointerEvents="none"
@@ -153,7 +154,9 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
               styles.regionFilterChip,
               // Until the indicator is measured the chip paints its own fill
               isActive &&
-                (target ? styles.regionFilterChipSelected : styles.regionFilterChipActive),
+                (target && placed
+                  ? styles.regionFilterChipSelected
+                  : styles.regionFilterChipActive),
             ]}
             onPress={() => onSelect(filter.value)}
             accessibilityRole="button"
@@ -177,8 +180,8 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
 const SkeletonGrid: React.FC = () => (
   <View testID="explore-skeleton" style={{ flexDirection: "row", flexWrap: "wrap" }}>
     {Array.from({ length: SKELETON_CARDS }).map((_, index) => (
-      <View key={index} style={{ width: "50%", padding: 4 }}>
-        <Skeleton height={SKELETON_CARD_HEIGHT} />
+      <View key={index} style={{ width: "50%", padding: commonTokens.spacing.xs }}>
+        <Skeleton height={COUNTRY_CARD_MIN_HEIGHT} />
       </View>
     ))}
   </View>

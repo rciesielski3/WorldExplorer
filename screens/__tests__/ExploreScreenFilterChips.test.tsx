@@ -6,6 +6,9 @@ import { NavigationContainer } from "@react-navigation/native";
 import ExploreScreen from "../ExploreScreen";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { commonTokens, motion } from "../../theme/tokens";
+import { lightTheme, darkTheme } from "../../theme/tokens";
+import { getStyles } from "../../styles";
+import { over, parse, ratio } from "../../tests/contrast";
 import { useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
 import * as countriesUtils from "../../utils/countries";
 import { WithSafeArea } from "../../tests/safeAreaTestUtils";
@@ -275,6 +278,37 @@ describe("ExploreScreen sliding chip indicator", () => {
     const indicator = screen.getByTestId("region-indicator", { includeHiddenElements: true });
     expect(indicator.props.pointerEvents).toBe("none");
     expect(indicator.props.importantForAccessibility).toBe("no-hide-descendants");
+  });
+
+  it("drops the chip fill only once the indicator is placed, so the selection never flickers", async () => {
+    const screen = await renderExploreScreen();
+    const fill = () => StyleSheet.flatten(screen.getByLabelText("All").props.style).backgroundColor;
+    layoutAllChips(screen);
+    // Layout effect places the indicator in the same commit that drops the fill
+    expect(screen.getByTestId("region-indicator", { includeHiddenElements: true })).toBeTruthy();
+    expect(fill()).toBe("transparent");
+  });
+
+  it("lets the indicator show through the selected chip", async () => {
+    const screen = await renderExploreScreen();
+    layoutAllChips(screen);
+    const selected = StyleSheet.flatten(screen.getByLabelText("All").props.style);
+    const other = StyleSheet.flatten(screen.getByLabelText("Asia").props.style);
+    expect(selected.backgroundColor).toBe("transparent");
+    expect(other.backgroundColor).not.toBe("transparent");
+  });
+
+  describe.each([
+    ["light", lightTheme],
+    ["dark", darkTheme],
+  ])("%s theme", (_name, theme) => {
+    it("keeps the active chip text >= 4.5:1 on the indicator fill", () => {
+      const styles = getStyles({ ...theme, isDarkMode: theme === darkTheme });
+      const fill = StyleSheet.flatten(styles.regionFilterIndicator).backgroundColor as string;
+      const text = StyleSheet.flatten(styles.regionFilterChipTextActive).color as string;
+      expect(fill).toBe(theme.colors.primaryFill);
+      expect(ratio(over(parse(text), parse(fill)), parse(fill))).toBeGreaterThanOrEqual(4.5);
+    });
   });
 
   it("keeps every chip's text unclipped at 2x font scale (scrollable row, free chip height)", async () => {

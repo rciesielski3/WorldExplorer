@@ -16,6 +16,8 @@ const createTestTheme = (isDarkMode: boolean) => ({
     errorStrong: "#B42318",
     info: "#3B82F6",
     countryAction: "#6200EE",
+    primaryFill: "#1565C0",
+    onFill: "#FFFFFF",
   },
 });
 

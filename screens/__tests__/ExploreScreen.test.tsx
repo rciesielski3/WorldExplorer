@@ -55,6 +55,10 @@ describe("ExploreScreen", () => {
     mockFavorites = new Set();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("filters the country list by name or capital as the user types", async () => {
     const { getByTestId, queryByText } = renderExploreScreen();
 
@@ -192,7 +196,6 @@ describe("ExploreScreen", () => {
     const { queryByTestId } = renderExploreScreen();
     await act(async () => {});
     expect(queryByTestId("explore-result-count")).toBeNull();
-    jest.restoreAllMocks();
   });
 
   it("opens CountryDetails when a card is pressed", async () => {

@@ -25,6 +25,8 @@ export interface CountryCardProps {
 
 /** Cards past this index are already on screen when the list appears. */
 export const ENTERING_ANIMATION_LIMIT = 6;
+/** Minimum card height; the Explore skeleton uses the same value. */
+export const COUNTRY_CARD_MIN_HEIGHT = 168;
 const FLAG_WIDTH = 48;
 const FLAG_HEIGHT = 36;
 const POP_FROM_SCALE = 0.6;
@@ -148,7 +150,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, maxWidth: "50%", padding: commonTokens.spacing.xs },
   container: {
     flexGrow: 1,
-    minHeight: 168,
+    minHeight: COUNTRY_CARD_MIN_HEIGHT,
     borderRadius: commonTokens.borderRadius.xl,
     overflow: "hidden",
   },

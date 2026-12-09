@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { render, fireEvent, act, waitFor } from "@testing-library/react-native";
 import { SearchBar } from "../SearchBar";
 import { ThemeProvider } from "../../../../context/ThemeContext";
+import { commonTokens } from "../../../../theme/tokens";
 import { renderWithTheme, themeFor } from "./renderWithTheme";
 
 describe("SearchBar", () => {
@@ -59,6 +60,15 @@ describe("SearchBar focus ring, controlled value and clear target", () => {
     expect(ringColor()).toBe(themeFor("light").colors.primary);
     fireEvent(getByTestId("search-input"), "blur");
     expect(ringColor()).not.toBe(themeFor("light").colors.primary);
+  });
+
+  it("keeps the border width constant so focusing does not shift the layout", async () => {
+    const { getByTestId } = await renderBar();
+    const width = () => StyleSheet.flatten(getByTestId("search-container").props.style).borderWidth;
+    const before = width();
+    fireEvent(getByTestId("search-input"), "focus");
+    expect(width()).toBe(before);
+    expect(before).toBe(commonTokens.focusRingWidth);
   });
 
   it("shows a changed `value` prop in the input without calling onSearch", async () => {
