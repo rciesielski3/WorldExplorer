@@ -2,10 +2,10 @@ import React from "react";
 import { fireEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { withSpring } from "react-native-reanimated";
-
-const spring = withSpring as jest.Mock;
 import { SegmentedControl } from "../SegmentedControl";
 import { MODES, renderWithTheme } from "./renderWithTheme";
+
+const spring = withSpring as jest.Mock;
 
 type Key = "auto" | "light" | "dark";
 const options: { key: Key; label: string }[] = [

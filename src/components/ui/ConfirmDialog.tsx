@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -22,6 +22,10 @@ export interface ConfirmDialogProps {
  * Themed confirm dialog. Backdrop press and Android back both cancel, never
  * confirm. `Modal` keeps Android focus inside; `accessibilityViewIsModal`
  * does the same for iOS VoiceOver.
+ *
+ * Every press on Confirm calls `onConfirm`; there is no built-in double-tap
+ * guard. The parent must close the dialog (set `visible` to false)
+ * synchronously from `onConfirm`, or make `onConfirm` idempotent.
  */
 export function ConfirmDialog({
   visible,
@@ -36,17 +40,6 @@ export function ConfirmDialog({
   const { theme } = useTheme();
   const { reduced, entering } = useMotion();
   const colors = theme.colors;
-
-  // onConfirm fires at most once per open, so a double tap cannot run it twice.
-  const confirmed = useRef(false);
-  useEffect(() => {
-    confirmed.current = false;
-  }, [visible]);
-  const handleConfirm = useCallback(() => {
-    if (confirmed.current) return;
-    confirmed.current = true;
-    onConfirm();
-  }, [onConfirm]);
 
   return (
     <Modal
@@ -102,7 +95,7 @@ export function ConfirmDialog({
               testID="confirm-dialog-confirm"
               accessibilityRole="button"
               accessibilityLabel={confirmLabel}
-              onPress={handleConfirm}
+              onPress={onConfirm}
               style={[
                 styles.button,
                 {

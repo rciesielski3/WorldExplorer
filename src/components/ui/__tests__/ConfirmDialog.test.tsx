@@ -122,26 +122,12 @@ describe.each(MODES)("ConfirmDialog (%s)", (mode) => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it("fires onConfirm at most once per open and re-arms when reopened", async () => {
-    const { utils, onConfirm } = setup();
-    const { findByText, rerenderUi } = await utils;
-    const confirm = await findByText("Reset");
+  it("calls onConfirm on every press, never onCancel, even if the parent keeps visible=true", async () => {
+    const { utils, onConfirm, onCancel } = setup();
+    const confirm = await (await utils).findByText("Reset");
     fireEvent.press(confirm);
     fireEvent.press(confirm);
-    expect(onConfirm).toHaveBeenCalledTimes(1);
-    const again = (visible: boolean) => (
-      <ConfirmDialog
-        visible={visible}
-        title="Reset progress?"
-        confirmLabel="Reset"
-        cancelLabel="Keep"
-        onConfirm={onConfirm}
-        onCancel={jest.fn()}
-      />
-    );
-    rerenderUi(again(false));
-    rerenderUi(again(true));
-    fireEvent.press(await findByText("Reset"));
     expect(onConfirm).toHaveBeenCalledTimes(2);
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });
