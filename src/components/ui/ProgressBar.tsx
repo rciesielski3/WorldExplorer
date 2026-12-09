@@ -23,7 +23,7 @@ export function ProgressBar({ progress, color, gradient, testID }: ProgressBarPr
 
   useEffect(() => {
     animatedWidth.value = withTiming(clamped * 100, { duration: 300 });
-  }, [clamped]);
+  }, [clamped, animatedWidth]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     width: `${animatedWidth.value}%`,

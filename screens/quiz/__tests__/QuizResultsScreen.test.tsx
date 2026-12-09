@@ -6,6 +6,7 @@ import { withTheme } from "../../../tests/renderWithTheme";
 import { auditContrast } from "../../../tests/auditContrast";
 import { lightTheme } from "../../../theme/tokens";
 import { QuizResultsScreen } from "../QuizResultsScreen";
+import { useReducedMotion } from "react-native-reanimated";
 import { ThemeProvider } from "../../../context/ThemeContext";
 import { QuizHistoryProvider } from "../../../context/QuizHistoryContext";
 // Side effect: initializes the shared i18next instance so `useTranslation()`
@@ -22,31 +23,6 @@ jest.mock("lottie-react-native", () => {
   });
 });
 
-// The global react-native-reanimated mock (jest.setup.js) only covers what
-// other already-tested screens use (ZoomIn, useSharedValue, withSpring, a
-// bare `View`). QuizResultsScreen additionally uses the default `Animated`
-// export's `createAnimatedComponent`, `FadeInUp`, and `withDelay`, none of
-// which the shared mock provides, so it's extended locally here.
-jest.mock("react-native-reanimated", () => {
-  const RN = require("react-native");
-  const chainable = () => ({ delay: () => chainable(), springify: () => chainable() });
-  return {
-    __esModule: true,
-    default: {
-      createAnimatedComponent: (Component: any) => Component,
-      View: RN.View,
-    },
-    useAnimatedStyle: jest.fn(() => ({})),
-    useSharedValue: jest.fn((value: any) => ({ value })),
-    withSpring: jest.fn((value: any) => value),
-    withTiming: jest.fn((value: any) => value),
-    withDelay: jest.fn((_delay: number, value: any) => value),
-    View: RN.View,
-    ZoomIn: chainable(),
-    FadeInUp: chainable(),
-  };
-});
-
 let mockRouteParams: any = {};
 const mockReplace = jest.fn();
 
@@ -54,6 +30,7 @@ jest.mock("@react-navigation/native", () => ({
   useRoute: () => ({ params: mockRouteParams }),
   useNavigation: () => ({ replace: mockReplace }),
   StackActions: {},
+  NavigationContext: require("react").createContext(undefined),
 }));
 
 const renderQuizResultsScreen = () =>
@@ -65,8 +42,12 @@ const renderQuizResultsScreen = () =>
     </ThemeProvider>,
   );
 
+afterEach(() => (useReducedMotion as jest.Mock).mockReturnValue(false));
+
 describe.each(THEMES)("QuizResultsScreen score badge (%s theme)", (_name, theme) => {
   it("draws the percentage and its label at 4.5:1 on the badge", async () => {
+    // Reduced motion shows the final percentage at once instead of counting up.
+    (useReducedMotion as jest.Mock).mockReturnValue(true);
     mockRouteParams = { score: 1, questions: [{ answer: "A", selectedAnswer: "A" }] };
     const screen = render(
       withTheme(

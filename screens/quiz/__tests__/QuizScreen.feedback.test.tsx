@@ -7,6 +7,7 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { cancelAnimation, useReducedMotion, withTiming } from "react-native-reanimated";
 import QuizScreen from "../QuizScreen";
+import * as QuizHistory from "../../../context/QuizHistoryContext";
 import { lightTheme, motion } from "../../../theme/tokens";
 import { getAnswerColors } from "../answerColors";
 import { withTheme } from "../../../tests/renderWithTheme";
@@ -208,5 +209,41 @@ describe("QuizScreen combo", () => {
     await answerAndNext(screen, WRONG);
     await answer(screen, RIGHT);
     expect(combo(screen)).toBeNull();
+  });
+});
+
+describe("QuizScreen new best", () => {
+  const finishAndOpenResults = async (
+    history: { bestScore: number; totalQuizzes: number },
+    wrongAnswers: number,
+  ) => {
+    jest.spyOn(QuizHistory, "useQuizHistory").mockReturnValue({
+      addQuizSession: jest.fn().mockResolvedValue(undefined),
+      getSessions: () => [],
+      clearHistory: jest.fn().mockResolvedValue(undefined),
+      isLoading: false,
+      getStats: () => ({ ...history, currentStreak: 0, lastQuizDate: 0 }),
+    });
+    const screen = await renderQuiz();
+    for (let i = 0; i < practiceQuestions.length; i++) {
+      await answerAndNext(screen, i < wrongAnswers ? WRONG : RIGHT);
+    }
+    await act(async () => {
+      fireEvent.press(screen.getByText("View answers"));
+    });
+    return navigate.mock.calls.pop()?.[1];
+  };
+
+  afterEach(() => jest.restoreAllMocks());
+
+  // Four questions: no wrong answer is 100 %, one is 75 %.
+  it.each([
+    ["beats the best", { bestScore: 75, totalQuizzes: 3 }, 0, true],
+    ["only equals the best", { bestScore: 100, totalQuizzes: 3 }, 0, false],
+    ["falls short of the best", { bestScore: 100, totalQuizzes: 3 }, 1, false],
+    ["is the first run ever", { bestScore: 0, totalQuizzes: 0 }, 0, false],
+  ])("a run that %s", async (_case, history, wrongAnswers, expected) => {
+    const params = await finishAndOpenResults(history, wrongAnswers);
+    expect(params.isNewBest).toBe(expected);
   });
 });
