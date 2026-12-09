@@ -158,7 +158,7 @@ export function ScreenBackground({
   const appActive = useAppActive();
   const gradientColors = theme.gradients[gradient] ?? theme.gradients.default;
   const { backdrop } = theme;
-  const baseColors = [backdrop.a, theme.colors.background, backdrop.b];
+  const baseColors = [backdrop.a, theme.colors.background, backdrop.b] as const;
   // On a theme change the previous base gradient stays on top and fades out (D6).
   const { from: previousBase, fadeStyle: baseFadeStyle } = useThemeFade(
     baseColors,
