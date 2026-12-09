@@ -17,6 +17,7 @@ import { useTheme } from "../context/ThemeContext";
 import { getStyles } from "../styles";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { ContentContainer } from "../src/components/ContentContainer";
+import { useNavBarInset } from "../hooks/useNavBarInset";
 import AdBanner from "../src/components/AdBanner";
 import { SearchBar } from "../src/components/ui/SearchBar";
 import { BackButton, goBackOrHome } from "../src/components/ui/BackButton";
@@ -60,6 +61,7 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
   const [loading, setLoading] = React.useState<boolean>(true);
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const navBarInset = useNavBarInset();
   const { height, fontScale } = useWindowDimensions();
   const scrollsHeader =
     height <
@@ -198,7 +200,7 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
   );
 
   return (
-    <View style={[styles.screenRoot, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View style={[styles.screenRoot, { paddingTop: insets.top, paddingBottom: navBarInset }]}>
       <ScreenBackground gradient="explore" />
       <ContentContainer>
         <View style={styles.containerContent}>

@@ -17,7 +17,7 @@ const mockUseWindowDimensions = useWindowDimensions as jest.Mock;
 const setWidth = (width: number) =>
   mockUseWindowDimensions.mockReturnValue({ width, height: 800, scale: 2, fontScale: 1 });
 
-const items = [{ name: "home", icon: "home", color: "#1E88E5" }];
+const items = [{ name: "home", icon: "home" }];
 
 const renderBar = (insets = { top: 0, left: 0, right: 0, bottom: 0 }) =>
   render(

@@ -40,7 +40,12 @@ export const getAdWidthBucket = (windowWidth: number) => {
   return Math.max(AD_WIDTH_BUCKET, Math.round(capped / AD_WIDTH_BUCKET) * AD_WIDTH_BUCKET);
 };
 
-const AdBanner = () => {
+interface AdBannerProps {
+  /** Clearance (dp) kept below the banner (default: the nav bar ad spacer). */
+  bottomSpacing?: number;
+}
+
+const AdBanner = ({ bottomSpacing = commonTokens.navBar.adSpacer }: AdBannerProps) => {
   const { isPremium, isLoading } = usePremium();
   const { canRequestAds } = useAdsConsent();
   const { width } = useWindowDimensions();
@@ -59,7 +64,7 @@ const AdBanner = () => {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { marginBottom: bottomSpacing }]}>
       <BannerAd
         key={widthBucket}
         unitId={adUnitId}

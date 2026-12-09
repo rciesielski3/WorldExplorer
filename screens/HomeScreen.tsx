@@ -9,6 +9,7 @@ import {
   StyleSheet,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNavBarInset } from "../hooks/useNavBarInset";
 import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { StackScreenProps } from "@react-navigation/stack";
@@ -33,7 +34,7 @@ import type { RootStackParamList } from "../types/navigation";
 
 type HomeScreenProps = StackScreenProps<RootStackParamList, "Home">;
 
-type HomeActionScreen = "Explore" | "Map" | "Quiz" | "Settings";
+type HomeActionScreen = "Explore" | "Map" | "Quiz" | "Favorites" | "Settings";
 
 interface HomeAction {
   key: string;
@@ -50,6 +51,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const navBarInset = useNavBarInset();
   const styles = getStyles(theme);
   const { getStats } = useQuizHistory();
   const stats = getStats();
@@ -140,6 +142,13 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       screen: "Quiz",
     },
     {
+      key: "favorites",
+      icon: "heart-outline",
+      label: t("favorites"),
+      subtitle: t("homeFavoritesSubtitle"),
+      screen: "Favorites",
+    },
+    {
       key: "settings",
       icon: "cog-outline",
       label: t("settings"),
@@ -197,7 +206,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   };
 
   return (
-    <View style={[styles.screenRoot, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View style={[styles.screenRoot, { paddingTop: insets.top, paddingBottom: navBarInset }]}>
       <ScreenBackground gradient="home" />
       <ContentContainer>
         <ScrollView

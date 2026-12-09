@@ -12,6 +12,7 @@ import { QuizResultsScreen } from "../quiz/QuizResultsScreen";
 import HomeScreen from "../HomeScreen";
 import ExploreScreen from "../ExploreScreen";
 import CountryDetailsScreen from "../CountryDetailsScreen";
+import { commonTokens } from "../../theme/tokens";
 import { countries } from "../../utils/countries";
 import { WithSafeArea, TEST_SAFE_AREA_METRICS } from "../../tests/safeAreaTestUtils";
 // Side effect: initializes the shared i18next instance, matching App.tsx.
@@ -135,6 +136,10 @@ const insetPaddingScreens: Array<[string, () => React.ReactElement]> = [
   ],
 ];
 
+// Roots that sit behind the floating nav bar reserve bar height + gap + inset.
+const NAV_BAR_INSET = commonTokens.navBar.height + commonTokens.navBar.gap + bottom;
+const rootsAboveNavBar = new Set(["HomeScreen", "ExploreScreen"]);
+
 type FlatStyle = { paddingTop?: number; paddingBottom?: number };
 
 const collectStyles = (tree: unknown): FlatStyle[] => {
@@ -169,12 +174,15 @@ describe("edge-to-edge safe area handling", () => {
 
   it.each(insetPaddingScreens)(
     "%s pads its root view by the top and bottom insets",
-    async (_name, build) => {
+    async (name, build) => {
       const { toJSON } = renderWithInsets(build());
       await act(async () => {});
 
+      const expectedBottom = rootsAboveNavBar.has(name) ? NAV_BAR_INSET : bottom;
       const styles = collectStyles(toJSON());
-      expect(styles.some((s) => s.paddingTop === top && s.paddingBottom === bottom)).toBe(true);
+      expect(styles.some((s) => s.paddingTop === top && s.paddingBottom === expectedBottom)).toBe(
+        true,
+      );
     },
   );
 });

@@ -19,7 +19,7 @@ import { goBackOrHome } from "../../src/components/ui/BackButton";
 import { ProgressBar } from "../../src/components/ui/ProgressBar";
 import { QuestionCard } from "../../src/components/ui/QuestionCard";
 import { Button } from "../../src/components/ui/Button";
-import { FloatingNavBar } from "../../src/components/Navigation/FloatingNavBar";
+import { useNavBarInset } from "../../hooks/useNavBarInset";
 import { ScreenBackground } from "../../src/components/ScreenBackground";
 import { ContentContainer } from "../../src/components/ContentContainer";
 import AdBanner from "../../src/components/AdBanner";
@@ -39,7 +39,6 @@ const { answerQuestion, countCorrectAnswers, getScoreMessageKey } = require("./q
 type QuizScreenProps = StackScreenProps<RootStackParamList, "Quiz">;
 
 /** The routes of the floating navigation bar. */
-type NavRoute = "Home" | "Explore" | "Quiz" | "Favorites" | "Settings";
 
 /** Size of a flag offered as an answer. */
 const OPTION_FLAG_WIDTH = 96;
@@ -63,6 +62,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
   const [loading, setLoading] = React.useState(true);
   const [selectedAnswer, setSelectedAnswer] = React.useState<string | null>(null);
   const { theme } = useTheme();
+  const navBarInset = useNavBarInset();
   const { t, i18n } = useTranslation();
   const {
     startQuiz,
@@ -203,10 +203,6 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
     setCurrentQuestion((prev) => prev + 1);
   };
 
-  const handleNavigate = (routeName: string) => {
-    navigation.navigate(routeName as NavRoute);
-  };
-
   const answeredQuestion = questions[currentQuestion];
   /** Flag options are country codes, which must not be shown or read out. */
   const getOptionLabel = (option: string) =>
@@ -228,18 +224,10 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
     );
   }
 
-  const navItems = [
-    { name: "Home", icon: "home-outline", color: theme.colors.primary },
-    { name: "Explore", icon: "map-outline", color: theme.colors.primary },
-    { name: "Quiz", icon: "lightbulb-outline", color: theme.colors.primary },
-    { name: "Favorites", icon: "heart-outline", color: theme.colors.primary },
-    { name: "Settings", icon: "cog-outline", color: theme.colors.primary },
-  ];
-
   return (
     <View style={{ flex: 1 }}>
       <ScreenBackground gradient="map" />
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, paddingBottom: navBarInset }}>
         {/* Top Bar */}
         <TopBar title={t("quiz")} showBack onBackPress={() => goBackOrHome(navigation)} />
 
@@ -612,10 +600,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
           )}
         </ContentContainer>
 
-        {/* Floating Navigation Bar */}
-        <FloatingNavBar currentRoute="Quiz" onNavigate={handleNavigate} items={navItems} />
-
-        {/* Ad Banner */}
+        {/* Ad Banner: sits above the app-level nav bar with a clear spacer */}
         <AdBanner />
       </View>
     </View>

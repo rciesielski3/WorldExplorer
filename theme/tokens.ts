@@ -170,6 +170,16 @@ export const commonTokens = {
     // foldables and phones in landscape.
     maxContentWidth: 720,
   },
+  // Floating nav bar (App-level overlay). `gap` is the space between the bar
+  // and the bottom safe-area inset; `adSpacer` is the minimum clearance
+  // between an ad banner and the bar (AdMob accidental-click policy).
+  navBar: {
+    height: 56,
+    gap: 16,
+    adSpacer: 16,
+    touchTarget: 48,
+    iconSize: 24,
+  },
 } as const;
 
 // ─── Motion tokens (durations in ms; springs for Reanimated withSpring) ─────

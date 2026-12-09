@@ -1,5 +1,6 @@
+import React from "react";
 import { render } from "@testing-library/react-native";
-import { useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import AdBanner, { getAdWidthBucket, resetAdBannerWarningForTests } from "../AdBanner";
 import { logger } from "../../../utils/logger";
 import { commonTokens } from "../../../theme/tokens";
@@ -114,6 +115,26 @@ describe("AdBanner", () => {
     setWidth(400);
     const { queryByTestId } = render(<AdBanner />);
     expect(queryByTestId("banner-ad")).toBeTruthy();
+  });
+
+  it("defaults to the nav bar ad spacer and allows an explicit override", () => {
+    setWidth(400);
+    const spacing = (el: React.ReactElement) => {
+      const root = render(el).toJSON() as { props: { style: unknown } };
+      return (StyleSheet.flatten(root.props.style as never) as { marginBottom?: number })
+        .marginBottom;
+    };
+    expect(spacing(<AdBanner />)).toBe(commonTokens.navBar.adSpacer);
+    expect(spacing(<AdBanner bottomSpacing={0} />)).toBe(0);
+  });
+
+  it("keeps the requested clearance below the banner (nav bar spacer)", () => {
+    setWidth(400);
+    const { toJSON } = render(<AdBanner bottomSpacing={commonTokens.navBar.adSpacer} />);
+    const root = toJSON() as { props: { style: unknown } };
+    const flat = StyleSheet.flatten(root.props.style as never) as { marginBottom?: number };
+    expect(commonTokens.navBar.adSpacer).toBeGreaterThanOrEqual(16);
+    expect(flat.marginBottom).toBe(commonTokens.navBar.adSpacer);
   });
 
   it("renders nothing for a premium user", () => {
