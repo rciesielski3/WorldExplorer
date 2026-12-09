@@ -1,15 +1,19 @@
 import React from "react";
-import { useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useTheme } from "../../../context/ThemeContext";
-import { commonTokens } from "../../../theme/tokens";
+import { useMotion } from "../../../hooks/useMotion";
+import { commonTokens, motion } from "../../../theme/tokens";
+import { triggerLightHaptic } from "../../../utils/haptics";
 import { NavBarIcon } from "./NavBarIcon";
 
 interface NavItem {
   name: string;
   icon: string;
   color: string;
+  /** Localized label, used as the accessibility label of the tab. */
+  label?: string;
 }
 
 interface FloatingNavBarProps {
@@ -29,6 +33,26 @@ export function FloatingNavBar({
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const colors = theme.colors;
+  const { reduced } = useMotion();
+  const [innerWidth, setInnerWidth] = React.useState(0);
+  const pillX = useSharedValue(0);
+
+  const activeIndex = items.findIndex((item) => item.name === currentRoute);
+  const itemWidth = items.length > 0 ? innerWidth / items.length : 0;
+
+  // The pill slides to the selected item; with reduced motion it jumps.
+  React.useEffect(() => {
+    if (activeIndex < 0 || itemWidth === 0) return;
+    const target = activeIndex * itemWidth;
+    pillX.value = reduced ? target : withSpring(target, motion.spring.soft);
+  }, [activeIndex, itemWidth, reduced, pillX]);
+
+  const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: pillX.value }] }));
+
+  const handlePress = (name: string) => {
+    if (name !== currentRoute) void triggerLightHaptic();
+    onNavigate(name);
+  };
 
   // No dedicated "surfaceOverlay" design token exists yet (see theme/tokens.ts).
   // Named constant (not an inline literal) applies a 95% opacity hex suffix
@@ -50,11 +74,11 @@ export function FloatingNavBar({
       testID={testID}
       style={{
         position: "absolute",
-        bottom: insets.bottom + 16,
+        bottom: insets.bottom + commonTokens.navBar.gap,
         left: sideLeft + extra,
         right: sideRight + extra,
-        height: 56,
-        borderRadius: 28,
+        height: commonTokens.navBar.height,
+        borderRadius: commonTokens.navBar.height / 2,
         backgroundColor: navBarBackgroundColor,
         flexDirection: "row",
         alignItems: "center",
@@ -63,16 +87,46 @@ export function FloatingNavBar({
         ...theme.shadows.lg,
       }}
     >
-      {items.map((item) => (
-        <NavBarIcon
-          key={item.name}
-          name={item.icon}
-          isActive={currentRoute === item.name}
-          onPress={() => onNavigate(item.name)}
-          color={item.color}
-          testID={`${testID}-item-${item.name}`}
-        />
-      ))}
+      <View
+        accessibilityRole="tablist"
+        onLayout={(e) => setInnerWidth(e.nativeEvent.layout.width)}
+        style={{
+          flex: 1,
+          flexDirection: "row",
+          alignItems: "center",
+          alignSelf: "stretch",
+        }}
+      >
+        {activeIndex >= 0 && itemWidth > 0 && (
+          <Animated.View
+            testID={`${testID}-pill`}
+            pointerEvents="none"
+            style={[
+              {
+                position: "absolute",
+                top: commonTokens.spacing.xs,
+                bottom: commonTokens.spacing.xs,
+                left: 0,
+                width: itemWidth,
+                borderRadius: (commonTokens.navBar.height - commonTokens.spacing.sm) / 2,
+                backgroundColor: colors.primaryLight,
+              },
+              pillStyle,
+            ]}
+          />
+        )}
+        {items.map((item) => (
+          <NavBarIcon
+            key={item.name}
+            name={item.icon}
+            isActive={currentRoute === item.name}
+            onPress={() => handlePress(item.name)}
+            color={colors.buttonStrong}
+            accessibilityLabel={item.label ?? item.name}
+            testID={`${testID}-item-${item.name}`}
+          />
+        ))}
+      </View>
     </Animated.View>
   );
 }

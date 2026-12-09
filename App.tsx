@@ -13,10 +13,11 @@ import "./i18n";
 import { logger } from "./utils/logger";
 
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, useNavigationContainerRef } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 
 import { ErrorBoundary } from "./src/components/ErrorBoundary";
+import { AppNavBar } from "./src/components/Navigation/AppNavBar";
 import { ThemedStatusBar } from "./src/components/ThemedStatusBar";
 import { ThemeProvider } from "./context/ThemeContext";
 import { PreferencesProvider } from "./context/PreferencesContext";
@@ -54,9 +55,61 @@ function QuizStatsScreenWrapper(props: React.ComponentProps<typeof LazyQuizStats
 
 const Stack = createStackNavigator<RootStackParamList>();
 
-export default function App() {
+// Owns the focused-route state so route changes re-render only the navigator
+// and the overlay nav bar, not the provider tree above.
+function RootNavigation() {
   const { t } = useTranslation();
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  const [routeName, setRouteName] = React.useState<string | undefined>(undefined);
+  const syncRoute = React.useCallback(() => {
+    setRouteName(navigationRef.getCurrentRoute()?.name);
+  }, [navigationRef]);
 
+  return (
+    <NavigationContainer ref={navigationRef} onReady={syncRoute} onStateChange={syncRoute}>
+      <Stack.Navigator initialRouteName="Home" screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Home" component={HomeScreen} options={{ title: "World Explorer" }} />
+        <Stack.Screen name="Explore" component={ExploreScreen} options={{ title: t("explore") }} />
+        <Stack.Screen name="Map" component={MapScreen} options={{ title: t("map") }} />
+        <Stack.Screen name="Quiz" component={QuizScreen} options={{ title: t("quiz") }} />
+        <Stack.Screen
+          name="QuizResults"
+          component={QuizResultsScreen}
+          options={{ title: t("yourScore") }}
+        />
+        <Stack.Screen
+          name="Settings"
+          component={SettingsScreen}
+          options={{ title: t("settings") }}
+        />
+        <Stack.Screen
+          name="CountryDetails"
+          component={CountryDetailsScreen}
+          options={{ title: t("countryDetails") }}
+        />
+        <Stack.Screen
+          name="Comparison"
+          component={ComparisonScreen}
+          options={{ title: t("compareCountries") }}
+        />
+        <Stack.Screen
+          name="Favorites"
+          component={FavoritesScreen}
+          options={{ title: t("favorites") }}
+        />
+        <Stack.Screen
+          name="QuizStats"
+          component={QuizStatsScreenWrapper}
+          options={{ title: t("quizStatistics") }}
+        />
+      </Stack.Navigator>
+      <AppNavBar navigationRef={navigationRef} routeName={routeName} />
+      <Toast />
+    </NavigationContainer>
+  );
+}
+
+export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     "Inter-Regular": Inter_400Regular,
     "Inter-Medium": Inter_500Medium,
@@ -93,64 +146,7 @@ export default function App() {
                 <ThemedStatusBar />
                 <FavoritesProvider>
                   <QuizHistoryProvider>
-                    <NavigationContainer>
-                      <Stack.Navigator
-                        initialRouteName="Home"
-                        screenOptions={{ headerShown: false }}
-                      >
-                        <Stack.Screen
-                          name="Home"
-                          component={HomeScreen}
-                          options={{ title: "World Explorer" }}
-                        />
-                        <Stack.Screen
-                          name="Explore"
-                          component={ExploreScreen}
-                          options={{ title: t("explore") }}
-                        />
-                        <Stack.Screen
-                          name="Map"
-                          component={MapScreen}
-                          options={{ title: t("map") }}
-                        />
-                        <Stack.Screen
-                          name="Quiz"
-                          component={QuizScreen}
-                          options={{ title: t("quiz") }}
-                        />
-                        <Stack.Screen
-                          name="QuizResults"
-                          component={QuizResultsScreen}
-                          options={{ title: t("yourScore") }}
-                        />
-                        <Stack.Screen
-                          name="Settings"
-                          component={SettingsScreen}
-                          options={{ title: t("settings") }}
-                        />
-                        <Stack.Screen
-                          name="CountryDetails"
-                          component={CountryDetailsScreen}
-                          options={{ title: t("countryDetails") }}
-                        />
-                        <Stack.Screen
-                          name="Comparison"
-                          component={ComparisonScreen}
-                          options={{ title: t("compareCountries") }}
-                        />
-                        <Stack.Screen
-                          name="Favorites"
-                          component={FavoritesScreen}
-                          options={{ title: t("favorites") }}
-                        />
-                        <Stack.Screen
-                          name="QuizStats"
-                          component={QuizStatsScreenWrapper}
-                          options={{ title: t("quizStatistics") }}
-                        />
-                      </Stack.Navigator>
-                      <Toast />
-                    </NavigationContainer>
+                    <RootNavigation />
                   </QuizHistoryProvider>
                 </FavoritesProvider>
               </ThemeProvider>

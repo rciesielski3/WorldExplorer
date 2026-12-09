@@ -17,6 +17,7 @@ import { StackScreenProps } from "@react-navigation/stack";
 import { useTheme } from "../context/ThemeContext";
 import { getStyles } from "../styles";
 import { commonTokens, fixedColors } from "../theme/tokens";
+import { useNavBarInset } from "../hooks/useNavBarInset";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { FLAG_ASSETS } from "../utils/flagAssets";
 import { logger } from "../utils/logger";
@@ -113,6 +114,8 @@ const CountryInfoCard = ({
   insetRight: number;
 }) => {
   const { t } = useTranslation();
+  // The app-level nav bar floats over the bottom edge; lift the card above it.
+  const navBarInset = useNavBarInset();
   const translateY = animationValue.interpolate({
     inputRange: [0, 1],
     outputRange: [400, 0],
@@ -133,6 +136,7 @@ const CountryInfoCard = ({
         {
           shadowColor: theme.colors.shadow,
           width: cardWidth,
+          bottom: navBarInset,
           left: insetLeft + (availableWidth - cardWidth) / 2,
           right: undefined,
           transform: [{ translateY }],

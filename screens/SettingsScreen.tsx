@@ -9,7 +9,6 @@ import {
   AccessibilityInfo,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import packageJson from "../package.json";
@@ -21,7 +20,7 @@ import { useQuizHistory } from "../context/QuizHistoryContext";
 import { Card } from "../src/components/ui/Card";
 import { ToggleSwitch } from "../src/components/ui/ToggleSwitch";
 import { TopBar } from "../src/components/Navigation/TopBar";
-import { FloatingNavBar } from "../src/components/Navigation/FloatingNavBar";
+import { useNavBarInset } from "../hooks/useNavBarInset";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { ContentContainer } from "../src/components/ContentContainer";
 import { commonTokens } from "../theme/tokens";
@@ -55,7 +54,7 @@ interface SettingsScreenProps {
 export function SettingsScreen({ navigation }: SettingsScreenProps) {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
+  const navBarInset = useNavBarInset();
   const [language, setLanguage] = React.useState(i18n.language);
   const [soundEnabled, setSoundEnabled] = React.useState(true);
   const [hapticsEnabled, setHapticsEnabled] = React.useState(true);
@@ -202,14 +201,6 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
     ]);
   };
 
-  const navItems = [
-    { name: "Home", icon: "home-outline", color: theme.colors.primary },
-    { name: "Explore", icon: "earth", color: theme.colors.secondary },
-    { name: "Map", icon: "map-outline", color: theme.colors.ocean },
-    { name: "Quiz", icon: "puzzle-outline", color: theme.colors.amber },
-    { name: "Favorites", icon: "heart-outline", color: theme.colors.error },
-  ];
-
   return (
     <View style={{ flex: 1 }}>
       <ScreenBackground gradient="default" />
@@ -221,7 +212,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
           contentContainerStyle={{
             paddingHorizontal: commonTokens.spacing.lg,
             paddingTop: commonTokens.spacing.lg,
-            paddingBottom: commonTokens.spacing.xxl + insets.bottom,
+            paddingBottom: commonTokens.spacing.xxl + navBarInset,
           }}
           showsVerticalScrollIndicator={false}
         >
@@ -908,13 +899,6 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
           </Card>
         </ScrollView>
       </ContentContainer>
-
-      {/* Floating Navigation Bar */}
-      <FloatingNavBar
-        currentRoute="Settings"
-        onNavigate={(routeName: string) => navigation.navigate(routeName)}
-        items={navItems}
-      />
     </View>
   );
 }

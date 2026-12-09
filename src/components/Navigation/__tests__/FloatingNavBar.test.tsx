@@ -828,4 +828,61 @@ describe("FloatingNavBar Component", () => {
       });
     });
   });
+
+  describe("Selection, pill and haptics", () => {
+    const renderBar = (currentRoute: string, onNavigate = jest.fn()) =>
+      render(
+        <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
+          <ThemeProvider>
+            <FloatingNavBar
+              currentRoute={currentRoute}
+              onNavigate={onNavigate}
+              items={mockNavItems}
+              testID="nav-bar"
+            />
+          </ThemeProvider>
+        </SafeAreaProvider>,
+      );
+
+    it("exposes selected state on the current item only", async () => {
+      const { getByTestId } = renderBar("map");
+      await act(async () => {});
+      expect(getByTestId("nav-bar-item-map").props.accessibilityState).toEqual({ selected: true });
+      expect(getByTestId("nav-bar-item-home").props.accessibilityState).toEqual({
+        selected: false,
+      });
+    });
+
+    it("fires a light haptic only when the selection changes", async () => {
+      const Haptics = require("expo-haptics");
+      Haptics.impactAsync.mockClear();
+      const onNavigate = jest.fn();
+      const { getByTestId } = renderBar("home", onNavigate);
+      await act(async () => {});
+
+      fireEvent.press(getByTestId("nav-bar-item-home"));
+      expect(Haptics.impactAsync).not.toHaveBeenCalled();
+
+      fireEvent.press(getByTestId("nav-bar-item-quiz"));
+      expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+      expect(onNavigate).toHaveBeenLastCalledWith("quiz");
+    });
+
+    it("renders the pill only when a route is selected", async () => {
+      const { queryByTestId, getByTestId } = renderBar("home");
+      await act(async () => {});
+      // The pill needs a measured width, so lay the row out first.
+      const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
+      fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
+      expect(queryByTestId("nav-bar-pill")).toBeTruthy();
+    });
+
+    it("hides the pill when the route is not in the bar", async () => {
+      const { queryByTestId, getByTestId } = renderBar("details");
+      await act(async () => {});
+      const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
+      fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
+      expect(queryByTestId("nav-bar-pill")).toBeNull();
+    });
+  });
 });
