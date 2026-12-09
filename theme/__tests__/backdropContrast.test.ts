@@ -99,3 +99,35 @@ describe.each([
     expect(ratio([255, 255, 255, 1], surface)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe.each([
+  ["light", lightTheme],
+  ["dark", darkTheme],
+])("glass surface contrast (%s)", (_name, theme) => {
+  it("surfaceGlass is the surface colour at 78% alpha", () => {
+    const [sr, sg, sb] = parse(theme.colors.surface);
+    const [gr, gg, gb, ga] = parse(theme.colors.surfaceGlass);
+    expect([gr, gg, gb]).toEqual([sr, sg, sb]);
+    expect(ga).toBeCloseTo(0.78, 2);
+  });
+
+  it.each(["text", "textSubtle"] as const)(
+    "%s keeps 4.5:1 on a glass card over every backdrop surface",
+    (key) => {
+      for (const surface of backdropSurfaces(theme)) {
+        const glass = over(theme.colors.surfaceGlass, surface.color);
+        const fg = over(theme.colors[key], glass);
+        expect({ surface: surface.name, ok: ratio(fg, glass) >= 4.5 }).toEqual({
+          surface: surface.name,
+          ok: true,
+        });
+      }
+    },
+  );
+
+  it("modalScrim is translucent (alpha strictly between 0 and 1) so the screen stays visible", () => {
+    const alpha = parse(theme.colors.modalScrim)[3];
+    expect(alpha).toBeGreaterThan(0);
+    expect(alpha).toBeLessThan(1);
+  });
+});

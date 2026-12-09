@@ -51,4 +51,48 @@ describe.each(MODES)("ToggleSwitch motion and haptics (%s)", (mode) => {
     fireEvent.press(await findByRole("switch"));
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
   });
+
+  it("fires one light haptic per press when haptics are enabled", async () => {
+    const { findByRole } = await renderWithTheme(
+      <ToggleSwitch value={false} onToggle={jest.fn()} label="Dark" />,
+      mode,
+    );
+    fireEvent.press(await findByRole("switch"));
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("still reports the toggle when haptics are turned off", async () => {
+    setHapticsEnabledFlag(false);
+    const onToggle = jest.fn();
+    const { findByRole } = await renderWithTheme(
+      <ToggleSwitch value onToggle={onToggle} label="Dark" />,
+      mode,
+    );
+    fireEvent.press(await findByRole("switch"));
+    expect(onToggle).toHaveBeenCalledWith(false);
+  });
+
+  it("rests the thumb at the start stop when off and springs back when value turns off", async () => {
+    const { rerenderUi } = await renderWithTheme(<ToggleSwitch value onToggle={jest.fn()} />, mode);
+    expect(spring).toHaveBeenLastCalledWith(20, motion.spring.pop);
+    rerenderUi(<ToggleSwitch value={false} onToggle={jest.fn()} />);
+    expect(spring).toHaveBeenLastCalledWith(0, motion.spring.pop);
+  });
+
+  it("stops springing when reduced motion is switched on while mounted", async () => {
+    const { rerenderUi } = await renderWithTheme(
+      <ToggleSwitch value={false} onToggle={jest.fn()} />,
+      mode,
+    );
+    reduced.mockReturnValue(true);
+    spring.mockClear();
+    rerenderUi(<ToggleSwitch value onToggle={jest.fn()} />);
+    expect(spring).not.toHaveBeenCalled();
+  });
+
+  it("extends the 32dp track to a 48dp vertical touch target via hitSlop", async () => {
+    const { findByRole } = await renderWithTheme(<ToggleSwitch value onToggle={jest.fn()} />, mode);
+    const { hitSlop } = (await findByRole("switch")).props;
+    expect(32 + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(48);
+  });
 });

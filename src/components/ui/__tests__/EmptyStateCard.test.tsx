@@ -1,7 +1,8 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { fireEvent, waitFor } from "@testing-library/react-native";
 import EmptyStateCard from "../EmptyStateCard";
-import { MODES, renderWithTheme } from "./renderWithTheme";
+import { MODES, renderWithTheme, themeFor } from "./renderWithTheme";
 
 describe.each(MODES)("EmptyStateCard (%s)", (mode) => {
   it("renders icon, title and subtitle without a CTA by default", async () => {
@@ -40,5 +41,33 @@ describe.each(MODES)("EmptyStateCard (%s)", (mode) => {
   it("keeps the title reachable as a header for screen readers", async () => {
     const { findByRole } = await renderWithTheme(<EmptyStateCard title="Nothing" />, mode);
     expect((await findByRole("header")).props.children).toBe("Nothing");
+  });
+
+  it("renders an icon inside the CTA only when actionIcon is given", async () => {
+    const { findByRole, rerenderUi } = await renderWithTheme(
+      <EmptyStateCard title="Nothing" actionLabel="Retry" onAction={jest.fn()} />,
+      mode,
+    );
+    const withoutIcon = await findByRole("button");
+    expect(withoutIcon.findAll((n: { props: { name?: string } }) => n.props.name === "reload")).toHaveLength(0);
+    rerenderUi(
+      <EmptyStateCard title="Nothing" actionLabel="Retry" actionIcon="reload" onAction={jest.fn()} />,
+    );
+    const withIcon = await findByRole("button");
+    expect(withIcon.findAll((n: { props: { name?: string } }) => n.props.name === "reload").length).toBeGreaterThan(0);
+  });
+
+  it("labels the CTA with the caller's text, not a hardcoded string", async () => {
+    const { findByRole } = await renderWithTheme(
+      <EmptyStateCard title="Nic" actionLabel="Spróbuj ponownie" onAction={jest.fn()} />,
+      mode,
+    );
+    expect((await findByRole("button")).props.accessibilityLabel).toBe("Spróbuj ponownie");
+  });
+
+  it("sits on the glass surface token", async () => {
+    const { findByTestId } = await renderWithTheme(<EmptyStateCard title="Nothing" />, mode);
+    const style = StyleSheet.flatten((await findByTestId("empty-state-card")).props.style);
+    expect(style.backgroundColor).toBe(themeFor(mode).colors.surfaceGlass);
   });
 });
