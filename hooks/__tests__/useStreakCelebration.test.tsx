@@ -1,3 +1,5 @@
+import React from "react";
+import { NavigationContext } from "@react-navigation/native";
 import { act, renderHook } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useReducedMotion } from "react-native-reanimated";
@@ -64,6 +66,38 @@ describe("useStreakCelebration", () => {
     await flush();
     expect(result.current).toBe(30);
     expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBe("30");
+  });
+
+  it("records a milestone silently when the streak is already past it", async () => {
+    const { result } = renderHook(() => useStreakCelebration(40));
+    await flush();
+    expect(result.current).toBeNull();
+    expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBe("30");
+  });
+
+  it("celebrates when the streak is exactly on the milestone with nothing stored", async () => {
+    const { result } = renderHook(() => useStreakCelebration(30));
+    await flush();
+    expect(result.current).toBe(30);
+    expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBe("30");
+  });
+
+  it("ends the celebration when the screen loses focus mid-way", async () => {
+    const handlers: Record<string, Array<() => void>> = { focus: [], blur: [] };
+    const navigation = {
+      isFocused: () => true,
+      addListener: (e: string, h: () => void) => {
+        handlers[e].push(h);
+        return () => undefined;
+      },
+    };
+    const wrapper = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(NavigationContext.Provider, { value: navigation as never }, children);
+    const { result } = renderHook(() => useStreakCelebration(7), { wrapper });
+    await flush();
+    expect(result.current).toBe(7);
+    act(() => handlers.blur.forEach((h) => h()));
+    expect(result.current).toBeNull();
   });
 
   it("does nothing below the first milestone", async () => {

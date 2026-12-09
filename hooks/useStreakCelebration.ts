@@ -12,7 +12,8 @@ import { useScreenActive } from "./useScreenActive";
  * Returns the milestone (7 / 30 / 100 / 365) to celebrate right now, or null.
  * A milestone is celebrated once: the highest celebrated one is persisted
  * (`streak_milestone_celebrated`), a missing or corrupt value counts as 0.
- * Nothing plays under reduced motion or while the screen is not active; the
+ * It plays only when the streak equals the milestone; a longer streak with
+ * nothing stored is marked as seen silently. Nothing plays under reduced motion or while the screen is not active; the
  * celebration then waits (it is not marked as seen). `celebrating` clears itself
  * after the celebrate duration.
  */
@@ -34,7 +35,9 @@ export function useStreakCelebration(streak: number): number | null {
       if (reached <= handled.current) return;
       handled.current = reached;
       void writeCelebratedMilestone(reached);
-      setCelebrating(reached);
+      // Only the day the streak lands exactly on a milestone is a climax; an
+      // existing streak past it (first run, reinstall) is recorded silently.
+      if (streak === reached) setCelebrating(reached);
     });
     return () => {
       cancelled = true;
@@ -43,9 +46,14 @@ export function useStreakCelebration(streak: number): number | null {
 
   useEffect(() => {
     if (celebrating === null) return;
+    // Losing focus mid-celebration ends it so the hero loops are not left paused.
+    if (!active) {
+      setCelebrating(null);
+      return;
+    }
     const timer = setTimeout(() => setCelebrating(null), motion.duration.celebrate);
     return () => clearTimeout(timer);
-  }, [celebrating]);
+  }, [celebrating, active]);
 
   return celebrating;
 }

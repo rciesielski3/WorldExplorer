@@ -53,6 +53,24 @@ describe("getWeekActivity", () => {
     ]);
   });
 
+  it("keeps seven distinct days in a week containing a spring-forward date", () => {
+    // US DST starts Sun 8 Mar 2026 (23-hour day); the week of Mon 2 Mar contains it.
+    // Where the TZ has no DST this still holds: days are local-date based.
+    const now = new Date(2026, 2, 8, 12);
+    const mon = session(new Date(2026, 2, 2, 0, 30).getTime());
+    const sun = session(new Date(2026, 2, 8, 23, 30).getTime());
+    const nextMon = session(new Date(2026, 2, 9, 0, 30).getTime());
+    expect(getWeekActivity([mon, sun, nextMon], now)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
   it("is correct across a month and year boundary", () => {
     const now = new Date(2027, 0, 1, 9); // Fri 1 Jan 2027
     const mon = session(new Date(2026, 11, 28, 9).getTime());

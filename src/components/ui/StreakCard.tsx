@@ -39,6 +39,9 @@ const RING_STROKE = 8;
 const FLAME_SIZE = 28;
 const FLICKER_MS = 2400;
 const POP_SCALE = 1.5;
+const FLICKER_TILT_DEG = 4;
+const FLICKER_STRETCH = 1.1;
+const DOT_BORDER = 2;
 const DAY_DOT = 24;
 const WEEKDAY_KEYS = [
   "weekdayMon",
@@ -83,8 +86,8 @@ function Flame({
 
   const style = useAnimatedStyle(() => ({
     transform: [
-      { rotate: `${interpolate(wave.value, [0, 1], [-4, 4])}deg` },
-      { scaleY: interpolate(wave.value, [0, 1], [1, 1.1]) * pop.value },
+      { rotate: `${interpolate(wave.value, [0, 1], [-FLICKER_TILT_DEG, FLICKER_TILT_DEG])}deg` },
+      { scaleY: interpolate(wave.value, [0, 1], [1, FLICKER_STRETCH]) * pop.value },
       { scaleX: pop.value },
     ],
   }));
@@ -199,6 +202,6 @@ const styles = StyleSheet.create({
     marginTop: commonTokens.spacing.md,
   },
   day: { alignItems: "center", flex: 1, gap: commonTokens.spacing.xs },
-  dot: { width: DAY_DOT, height: DAY_DOT, borderRadius: DAY_DOT / 2, borderWidth: 2 },
+  dot: { width: DAY_DOT, height: DAY_DOT, borderRadius: DAY_DOT / 2, borderWidth: DOT_BORDER },
   dayLabel: { ...commonTokens.typography.bodySm },
 });
