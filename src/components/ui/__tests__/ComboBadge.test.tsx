@@ -4,6 +4,7 @@ import { useReducedMotion, withSpring, useSharedValue } from "react-native-reani
 import { ComboBadge } from "../ComboBadge";
 import { renderWithTheme, MODES } from "./renderWithTheme";
 import { over, parse, ratio } from "../../../../tests/contrast";
+import { commonTokens } from "../../../../theme/tokens";
 import "../../../../i18n";
 
 describe("ComboBadge", () => {
@@ -22,6 +23,17 @@ describe("ComboBadge", () => {
     const badge = screen.getByTestId("combo-badge");
     expect(screen.getByText(`×${count} combo`)).toBeTruthy();
     expect(badge.props.accessibilityLabel).toContain(`×${count} combo`);
+  });
+
+  it("keeps a slot of the same minimum height whether or not the badge shows", async () => {
+    const hidden = await renderWithTheme(<ComboBadge count={0} />);
+    const shown = await renderWithTheme(<ComboBadge count={2} />);
+    const slot = (screen: typeof hidden) =>
+      StyleSheet.flatten(screen.getByTestId("combo-slot").props.style);
+    expect(slot(hidden).minHeight).toBe(commonTokens.combo.slotMinHeight);
+    expect(slot(shown).minHeight).toBe(commonTokens.combo.slotMinHeight);
+    // A minimum, never a fixed height: large fonts may grow it.
+    expect(slot(shown).height).toBeUndefined();
   });
 
   it("pops in with the pop spring", async () => {

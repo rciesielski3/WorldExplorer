@@ -175,6 +175,11 @@ export const commonTokens = {
   // Floating nav bar (App-level overlay). `gap` is the space between the bar
   // and the bottom safe-area inset; `adSpacer` is the minimum clearance
   // between an ad banner and the bar (AdMob accidental-click policy).
+  // Quiz combo badge: the row it appears in keeps this minimum height so the
+  // question card below does not jump (a minimum, so large fonts can grow it).
+  combo: {
+    slotMinHeight: 28,
+  },
   navBar: {
     height: 56,
     gap: 16,

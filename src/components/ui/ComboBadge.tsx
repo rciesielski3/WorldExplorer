@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -40,41 +40,44 @@ export function ComboBadge({ count }: { count: number }) {
 
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
-  if (!visible) return null;
   const label = t("quizCombo", { count });
 
   return (
-    <Animated.View
-      testID="combo-badge"
-      accessible
-      accessibilityRole="text"
-      accessibilityLabel={label}
-      accessibilityLiveRegion="polite"
-      style={[
-        {
-          flexDirection: "row",
-          alignItems: "center",
-          alignSelf: "flex-end",
-          gap: commonTokens.spacing.xs,
-          paddingVertical: commonTokens.spacing.xs,
-          paddingHorizontal: commonTokens.spacing.md,
-          borderRadius: commonTokens.borderRadius.full,
-          backgroundColor: theme.colors.warningStrong,
-        },
-        animatedStyle,
-      ]}
-    >
-      <MaterialCommunityIcons name="fire" size={16} color={theme.colors.onAccent} />
-      <Text
-        style={{
-          color: theme.colors.onAccent,
-          fontSize: commonTokens.typography.bodySm.fontSize,
-          fontFamily: commonTokens.typography.bodySm.fontFamily,
-          fontWeight: "700",
-        }}
-      >
-        {label}
-      </Text>
-    </Animated.View>
+    <View testID="combo-slot" style={{ minHeight: commonTokens.combo.slotMinHeight }}>
+      {visible ? (
+        <Animated.View
+          testID="combo-badge"
+          accessible
+          accessibilityRole="text"
+          accessibilityLabel={label}
+          accessibilityLiveRegion="polite"
+          style={[
+            {
+              flexDirection: "row",
+              alignItems: "center",
+              alignSelf: "flex-end",
+              gap: commonTokens.spacing.xs,
+              paddingVertical: commonTokens.spacing.xs,
+              paddingHorizontal: commonTokens.spacing.md,
+              borderRadius: commonTokens.borderRadius.full,
+              backgroundColor: theme.colors.warningStrong,
+            },
+            animatedStyle,
+          ]}
+        >
+          <MaterialCommunityIcons name="fire" size={16} color={theme.colors.onAccent} />
+          <Text
+            style={{
+              color: theme.colors.onAccent,
+              fontSize: commonTokens.typography.bodySm.fontSize,
+              fontFamily: commonTokens.typography.bodySm.fontFamily,
+              fontWeight: "700",
+            }}
+          >
+            {label}
+          </Text>
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
