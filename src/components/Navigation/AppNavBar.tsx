@@ -1,7 +1,8 @@
 import React from "react";
+import { Keyboard } from "react-native";
+import { StackActions } from "@react-navigation/native";
 import type { NavigationContainerRef } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
-import { useTheme } from "../../../context/ThemeContext";
 import type { RootStackParamList } from "../../../types/navigation";
 import { FloatingNavBar } from "./FloatingNavBar";
 
@@ -14,7 +15,10 @@ const isNavBarRoute = (name: string | undefined): name is NavBarRoute =>
   NAV_BAR_ROUTES.includes(name as NavBarRoute);
 
 interface AppNavBarProps {
-  navigationRef: Pick<NavigationContainerRef<RootStackParamList>, "navigate" | "isReady">;
+  navigationRef: Pick<
+    NavigationContainerRef<RootStackParamList>,
+    "navigate" | "isReady" | "getState" | "dispatch"
+  >;
   /** Name of the focused route, kept in App state via onReady/onStateChange. */
   routeName: string | undefined;
 }
@@ -25,28 +29,44 @@ interface AppNavBarProps {
  */
 export function AppNavBar({ navigationRef, routeName }: AppNavBarProps) {
   const { t } = useTranslation();
-  const { theme } = useTheme();
+
+  const [keyboardVisible, setKeyboardVisible] = React.useState(false);
+  React.useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const items = React.useMemo(
     () => [
-      { name: "Home", label: t("navHome"), icon: "home-outline", color: theme.colors.primary },
-      { name: "Explore", label: t("explore"), icon: "earth", color: theme.colors.primary },
-      { name: "Map", label: t("map"), icon: "map-outline", color: theme.colors.primary },
-      { name: "Quiz", label: t("quiz"), icon: "lightbulb-outline", color: theme.colors.primary },
-      { name: "Settings", label: t("settings"), icon: "cog-outline", color: theme.colors.primary },
+      { name: "Home", label: t("navHome"), icon: "home-outline" },
+      { name: "Explore", label: t("explore"), icon: "earth" },
+      { name: "Map", label: t("map"), icon: "map-outline" },
+      { name: "Quiz", label: t("quiz"), icon: "lightbulb-outline" },
+      { name: "Settings", label: t("settings"), icon: "cog-outline" },
     ],
-    [t, theme.colors.primary],
+    [t],
   );
 
   const onNavigate = React.useCallback(
     (name: string) => {
-      if (!navigationRef.isReady()) return;
-      navigationRef.navigate(name as NavBarRoute);
+      if (!navigationRef.isReady() || name === routeName) return;
+      // Pop back to a route already in the stack so the bar never grows it
+      // (v7 `navigate` pushes duplicates); otherwise push as usual.
+      const inStack = navigationRef.getState()?.routes.some((r) => r.name === name);
+      if (inStack) {
+        navigationRef.dispatch(StackActions.popTo(name));
+      } else {
+        navigationRef.navigate(name as NavBarRoute);
+      }
     },
-    [navigationRef],
+    [navigationRef, routeName],
   );
 
-  if (!isNavBarRoute(routeName)) return null;
+  if (!isNavBarRoute(routeName) || keyboardVisible) return null;
 
   return (
     <FloatingNavBar

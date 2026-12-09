@@ -12,26 +12,13 @@ const TEST_SAFE_AREA_METRICS = {
   insets: { top: 44, left: 0, right: 0, bottom: 34 },
 };
 
-interface NavItem {
-  name: string;
-  icon: string;
-  color: string;
-}
-
-interface FloatingNavBarProps {
-  currentRoute: string;
-  onNavigate: (routeName: string) => void;
-  items: NavItem[];
-  testID?: string;
-}
-
 describe("FloatingNavBar Component", () => {
   const mockNavItems = [
-    { name: "home", icon: "home", color: "#1E88E5" },
-    { name: "explore", icon: "compass", color: "#43A047" },
-    { name: "map", icon: "map", color: "#0277BD" },
-    { name: "quiz", icon: "lightbulb", color: "#F59E0B" },
-    { name: "settings", icon: "cog", color: "#6B7280" },
+    { name: "home", icon: "home" },
+    { name: "explore", icon: "compass" },
+    { name: "map", icon: "map" },
+    { name: "quiz", icon: "lightbulb" },
+    { name: "settings", icon: "cog" },
   ];
 
   beforeEach(() => {
@@ -108,8 +95,8 @@ describe("FloatingNavBar Component", () => {
   describe("Navigation Items", () => {
     it("should accept items array prop", async () => {
       const customItems = [
-        { name: "tab1", icon: "home", color: "#FF0000" },
-        { name: "tab2", icon: "search", color: "#00FF00" },
+        { name: "tab1", icon: "home" },
+        { name: "tab2", icon: "search" },
       ];
 
       const { getByTestId } = render(
@@ -170,9 +157,6 @@ describe("FloatingNavBar Component", () => {
 
       const navBar = getByTestId("nav-bar");
       expect(navBar).toBeTruthy();
-      mockNavItems.forEach((item) => {
-        expect(item.color).toMatch(/^#[0-9A-F]{6}$/i);
-      });
     });
 
     it("should handle variable number of items", async () => {
@@ -716,8 +700,8 @@ describe("FloatingNavBar Component", () => {
   describe("Custom Colors", () => {
     it("should render items with custom colors", async () => {
       const customItems = [
-        { name: "custom1", icon: "star", color: "#FF6B6B" },
-        { name: "custom2", icon: "heart", color: "#4ECDC4" },
+        { name: "custom1", icon: "star" },
+        { name: "custom2", icon: "heart" },
       ];
 
       const { getByTestId } = render(
@@ -736,15 +720,12 @@ describe("FloatingNavBar Component", () => {
 
       const navBar = getByTestId("nav-bar");
       expect(navBar).toBeTruthy();
-      customItems.forEach((item) => {
-        expect(item.color).toMatch(/^#[0-9A-F]{6}$/i);
-      });
     });
   });
 
   describe("Edge Cases", () => {
     it("should handle single item", async () => {
-      const singleItem = [{ name: "only", icon: "home", color: "#1E88E5" }];
+      const singleItem = [{ name: "only", icon: "home" }];
 
       const { getByTestId } = render(
         <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
@@ -769,7 +750,6 @@ describe("FloatingNavBar Component", () => {
       const manyItems = Array.from({ length: 10 }, (_, i) => ({
         name: `item${i}`,
         icon: "home",
-        color: "#1E88E5",
       }));
 
       const { getByTestId } = render(
@@ -875,6 +855,33 @@ describe("FloatingNavBar Component", () => {
       const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
       fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
       expect(queryByTestId("nav-bar-pill")).toBeTruthy();
+    });
+
+    it("snaps the pill on first layout and slides only on later changes", async () => {
+      const { withSpring } = require("react-native-reanimated");
+      withSpring.mockClear();
+      const tree = (route: string) => (
+        <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
+          <ThemeProvider>
+            <FloatingNavBar
+              currentRoute={route}
+              onNavigate={jest.fn()}
+              items={mockNavItems}
+              testID="nav-bar"
+            />
+          </ThemeProvider>
+        </SafeAreaProvider>
+      );
+      const { getByTestId, rerender } = render(tree("quiz"));
+      await act(async () => {});
+      const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
+      fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
+      // Fresh mount directly on the 4th slot: no slide from slot 0.
+      expect(withSpring).not.toHaveBeenCalled();
+
+      rerender(tree("map"));
+      await act(async () => {});
+      expect(withSpring).toHaveBeenCalledTimes(1);
     });
 
     it("hides the pill when the route is not in the bar", async () => {

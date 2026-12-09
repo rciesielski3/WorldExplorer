@@ -11,7 +11,6 @@ import { NavBarIcon } from "./NavBarIcon";
 interface NavItem {
   name: string;
   icon: string;
-  color: string;
   /** Localized label, used as the accessibility label of the tab. */
   label?: string;
 }
@@ -36,6 +35,7 @@ export function FloatingNavBar({
   const { reduced } = useMotion();
   const [innerWidth, setInnerWidth] = React.useState(0);
   const pillX = useSharedValue(0);
+  const hasLaidOut = React.useRef(false);
 
   const activeIndex = items.findIndex((item) => item.name === currentRoute);
   const itemWidth = items.length > 0 ? innerWidth / items.length : 0;
@@ -44,7 +44,9 @@ export function FloatingNavBar({
   React.useEffect(() => {
     if (activeIndex < 0 || itemWidth === 0) return;
     const target = activeIndex * itemWidth;
-    pillX.value = reduced ? target : withSpring(target, motion.spring.soft);
+    // First placement (including a remount) snaps; only later changes slide.
+    pillX.value = reduced || !hasLaidOut.current ? target : withSpring(target, motion.spring.soft);
+    hasLaidOut.current = true;
   }, [activeIndex, itemWidth, reduced, pillX]);
 
   const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: pillX.value }] }));

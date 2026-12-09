@@ -39,13 +39,13 @@ export function NavBarIcon({
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        minHeight: 48,
+        minHeight: commonTokens.navBar.touchTarget,
         padding: commonTokens.spacing.sm,
       }}
     >
       <MaterialCommunityIcons
         name={name}
-        size={24}
+        size={commonTokens.navBar.iconSize}
         color={isActive ? color : theme.colors.textSecondary}
       />
     </Pressable>

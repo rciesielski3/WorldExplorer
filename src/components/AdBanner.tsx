@@ -41,11 +41,11 @@ export const getAdWidthBucket = (windowWidth: number) => {
 };
 
 interface AdBannerProps {
-  /** Clearance (dp) kept below the banner, e.g. between it and the nav bar. */
+  /** Clearance (dp) kept below the banner (default: the nav bar ad spacer). */
   bottomSpacing?: number;
 }
 
-const AdBanner = ({ bottomSpacing = 0 }: AdBannerProps) => {
+const AdBanner = ({ bottomSpacing = commonTokens.navBar.adSpacer }: AdBannerProps) => {
   const { isPremium, isLoading } = usePremium();
   const { canRequestAds } = useAdsConsent();
   const { width } = useWindowDimensions();

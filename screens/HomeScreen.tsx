@@ -34,7 +34,7 @@ import type { RootStackParamList } from "../types/navigation";
 
 type HomeScreenProps = StackScreenProps<RootStackParamList, "Home">;
 
-type HomeActionScreen = "Explore" | "Map" | "Quiz" | "Settings";
+type HomeActionScreen = "Explore" | "Map" | "Quiz" | "Favorites" | "Settings";
 
 interface HomeAction {
   key: string;
@@ -140,6 +140,13 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       label: t("quiz"),
       subtitle: t("homeQuizSubtitle"),
       screen: "Quiz",
+    },
+    {
+      key: "favorites",
+      icon: "heart-outline",
+      label: t("favorites"),
+      subtitle: t("homeFavoritesSubtitle"),
+      screen: "Favorites",
     },
     {
       key: "settings",

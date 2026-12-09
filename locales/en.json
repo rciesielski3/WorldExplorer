@@ -88,6 +88,8 @@
   "topLevelDomain": "Top-level domain",
   "noData": "No data",
   "settings": "Settings",
+  "favorites": "Favorites",
+  "homeFavoritesSubtitle": "Your saved countries",
   "navHome": "Home",
   "appearance": "Appearance",
   "darkMode": "Dark Mode",

@@ -88,6 +88,8 @@
   "topLevelDomain": "Domaine de premier niveau",
   "noData": "Aucune donnée",
   "settings": "Paramètres",
+  "favorites": "Favoris",
+  "homeFavoritesSubtitle": "Vos pays enregistrés",
   "navHome": "Accueil",
   "appearance": "Apparence",
   "darkMode": "Mode Sombre",

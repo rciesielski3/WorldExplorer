@@ -177,6 +177,8 @@ export const commonTokens = {
     height: 56,
     gap: 16,
     adSpacer: 16,
+    touchTarget: 48,
+    iconSize: 24,
   },
 } as const;
 

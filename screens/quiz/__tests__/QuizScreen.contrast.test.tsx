@@ -114,8 +114,9 @@ describe.each(THEMES)("QuizScreen contrast (%s theme)", (_name, theme) => {
     const { failures, checked, icons } = auditContrast(screen.toJSON(), backdrops);
 
     expect(checked).toBeGreaterThan(5);
-    // The nav bar is an app-level overlay now (AppNavBar tests cover its contrast).
-    expect(icons).toBeGreaterThanOrEqual(0);
+    // The nav bar is an app-level overlay now (AppNavBar tests cover its contrast);
+    // the top bar's icon must still be audited so the walker cannot skip icons.
+    expect(icons).toBeGreaterThanOrEqual(1);
     expect(failures).toEqual([]);
   });
 

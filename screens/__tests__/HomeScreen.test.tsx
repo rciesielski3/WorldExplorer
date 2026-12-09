@@ -65,6 +65,14 @@ describe("HomeScreen", () => {
     expect(getAllByText(/World Explorer/).length).toBeGreaterThan(0);
   });
 
+  it("offers a Favorites action that navigates to Favorites", async () => {
+    const { getByRole } = renderHomeScreen();
+    await act(async () => {});
+
+    fireEvent.press(getByRole("button", { name: /^Favorites\./ }));
+    expect(mockNavigate).toHaveBeenCalledWith("Favorites");
+  });
+
   describe("HomeScreen - Streak and Daily Challenge", () => {
     it("renders StreakBadge if streak > 0", async () => {
       const mockUseQuizHistory = useQuizHistory as jest.Mock;

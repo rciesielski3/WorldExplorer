@@ -19,7 +19,6 @@ import { ScreenBackground } from "../src/components/ScreenBackground";
 import { ContentContainer } from "../src/components/ContentContainer";
 import { useNavBarInset } from "../hooks/useNavBarInset";
 import AdBanner from "../src/components/AdBanner";
-import { commonTokens } from "../theme/tokens";
 import { SearchBar } from "../src/components/ui/SearchBar";
 import { BackButton, goBackOrHome } from "../src/components/ui/BackButton";
 import {
@@ -236,7 +235,7 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
           />
         </View>
       </ContentContainer>
-      <AdBanner bottomSpacing={commonTokens.navBar.adSpacer} />
+      <AdBanner />
     </View>
   );
 };

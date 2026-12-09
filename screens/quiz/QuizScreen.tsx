@@ -601,7 +601,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
         </ContentContainer>
 
         {/* Ad Banner: sits above the app-level nav bar with a clear spacer */}
-        <AdBanner bottomSpacing={commonTokens.navBar.adSpacer} />
+        <AdBanner />
       </View>
     </View>
   );
