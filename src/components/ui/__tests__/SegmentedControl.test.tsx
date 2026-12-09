@@ -1,6 +1,9 @@
 import React from "react";
 import { fireEvent } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
+import { withSpring } from "react-native-reanimated";
+
+const spring = withSpring as jest.Mock;
 import { SegmentedControl } from "../SegmentedControl";
 import { MODES, renderWithTheme } from "./renderWithTheme";
 
@@ -12,6 +15,8 @@ const options: { key: Key; label: string }[] = [
 ];
 
 describe.each(MODES)("SegmentedControl (%s)", (mode) => {
+  beforeEach(() => jest.clearAllMocks());
+
   const setup = (value: Key, onChange = jest.fn()) =>
     renderWithTheme(
       <SegmentedControl<Key>
@@ -51,5 +56,39 @@ describe.each(MODES)("SegmentedControl (%s)", (mode) => {
     for (const radio of await findAllByRole("radio")) {
       expect(StyleSheet.flatten(radio.props.style).minHeight).toBeGreaterThanOrEqual(48);
     }
+  });
+
+  it("snaps the indicator on layout and springs only when the active segment changes", async () => {
+    const { findByLabelText, rerenderUi } = await setup("light");
+    spring.mockClear();
+    fireEvent(await findByLabelText("Theme"), "layout", {
+      nativeEvent: { layout: { width: 306, height: 54, x: 0, y: 0 } },
+    });
+    expect(spring).not.toHaveBeenCalled();
+    rerenderUi(
+      <SegmentedControl<Key>
+        options={options}
+        value="dark"
+        onChange={jest.fn()}
+        accessibilityLabel="Theme"
+      />,
+    );
+    expect(spring).toHaveBeenCalledTimes(1);
+    expect(spring.mock.calls[0][0]).toBe(200);
+  });
+
+  it("hides the indicator and selects nothing when value is not among the options", async () => {
+    const { findByTestId, findAllByRole } = await renderWithTheme(
+      <SegmentedControl<string>
+        options={options}
+        value="missing"
+        onChange={jest.fn()}
+        accessibilityLabel="Theme"
+      />,
+      mode,
+    );
+    expect(StyleSheet.flatten((await findByTestId("segmented-indicator")).props.style).opacity).toBe(0);
+    const radios = await findAllByRole("radio");
+    expect(radios.every((r) => !r.props.accessibilityState?.checked)).toBe(true);
   });
 });

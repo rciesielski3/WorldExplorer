@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   cancelAnimation,
@@ -37,15 +37,19 @@ export function SegmentedControl<T extends string>({
 
   const count = Math.max(options.length, 1);
   const segmentWidth = innerWidth / count;
-  const activeIndex = Math.max(
-    0,
-    options.findIndex((o) => o.key === value),
-  );
+  const foundIndex = options.findIndex((o) => o.key === value);
+  const hasActive = foundIndex >= 0;
+  const activeIndex = Math.max(0, foundIndex);
 
   const offset = useSharedValue(activeIndex * segmentWidth);
+  const previous = useRef({ index: activeIndex, width: segmentWidth });
   useEffect(() => {
     const target = activeIndex * segmentWidth;
-    if (reduced) {
+    // Spring only when the active segment changes; a layout or width change
+    // snaps, so the indicator does not slide in from x = 0.
+    const indexChanged = previous.current.index !== activeIndex;
+    previous.current = { index: activeIndex, width: segmentWidth };
+    if (reduced || !indexChanged) {
       cancelAnimation(offset);
       offset.value = target;
     } else {
@@ -73,7 +77,11 @@ export function SegmentedControl<T extends string>({
         testID="segmented-indicator"
         style={[
           styles.indicator,
-          { width: segmentWidth, backgroundColor: theme.colors.primaryFill },
+          {
+            width: segmentWidth,
+            backgroundColor: theme.colors.primaryFill,
+            opacity: hasActive ? 1 : 0,
+          },
           indicatorStyle,
         ]}
       />

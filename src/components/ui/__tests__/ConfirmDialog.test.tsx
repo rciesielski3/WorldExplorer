@@ -4,6 +4,9 @@ import { act, fireEvent } from "@testing-library/react-native";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { MODES, renderWithTheme, themeFor } from "./renderWithTheme";
 
+// The backdrop is deliberately hidden from the accessibility tree.
+const HIDDEN = { includeHiddenElements: true };
+
 describe.each(MODES)("ConfirmDialog (%s)", (mode) => {
   const setup = (props: Partial<React.ComponentProps<typeof ConfirmDialog>> = {}) => {
     const onConfirm = jest.fn();
@@ -63,7 +66,7 @@ describe.each(MODES)("ConfirmDialog (%s)", (mode) => {
 
   it("backdrop press calls onCancel, not onConfirm", async () => {
     const { utils, onConfirm, onCancel } = setup();
-    fireEvent.press(await (await utils).findByTestId("confirm-dialog-backdrop", { includeHiddenElements: true }));
+    fireEvent.press(await (await utils).findByTestId("confirm-dialog-backdrop", HIDDEN));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -106,5 +109,39 @@ describe.each(MODES)("ConfirmDialog (%s)", (mode) => {
       expect(StyleSheet.flatten(btn.props.style).minHeight).toBeGreaterThanOrEqual(48);
       expect(btn.props.accessibilityRole).toBe("button");
     }
+  });
+
+  it("hides the backdrop from screen readers so Cancel is announced once, but keeps it pressable", async () => {
+    const { utils, onCancel } = setup();
+    const backdrop = await (await utils).findByTestId("confirm-dialog-backdrop", HIDDEN);
+    expect(backdrop.props.accessible).toBe(false);
+    expect(backdrop.props.accessibilityElementsHidden).toBe(true);
+    expect(backdrop.props.importantForAccessibility).toBe("no");
+    expect(backdrop.props.accessibilityRole).toBeUndefined();
+    fireEvent.press(backdrop);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("fires onConfirm at most once per open and re-arms when reopened", async () => {
+    const { utils, onConfirm } = setup();
+    const { findByText, rerenderUi } = await utils;
+    const confirm = await findByText("Reset");
+    fireEvent.press(confirm);
+    fireEvent.press(confirm);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    const again = (visible: boolean) => (
+      <ConfirmDialog
+        visible={visible}
+        title="Reset progress?"
+        confirmLabel="Reset"
+        cancelLabel="Keep"
+        onConfirm={onConfirm}
+        onCancel={jest.fn()}
+      />
+    );
+    rerenderUi(again(false));
+    rerenderUi(again(true));
+    fireEvent.press(await findByText("Reset"));
+    expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 });

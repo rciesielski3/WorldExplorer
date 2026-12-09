@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -37,6 +37,17 @@ export function ConfirmDialog({
   const { reduced, entering } = useMotion();
   const colors = theme.colors;
 
+  // onConfirm fires at most once per open, so a double tap cannot run it twice.
+  const confirmed = useRef(false);
+  useEffect(() => {
+    confirmed.current = false;
+  }, [visible]);
+  const handleConfirm = useCallback(() => {
+    if (confirmed.current) return;
+    confirmed.current = true;
+    onConfirm();
+  }, [onConfirm]);
+
   return (
     <Modal
       visible={visible}
@@ -48,8 +59,10 @@ export function ConfirmDialog({
       <View style={styles.root}>
         <Pressable
           testID="confirm-dialog-backdrop"
-          accessibilityRole="button"
+          accessible={false}
           accessibilityLabel={cancelLabel}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
           onPress={onCancel}
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.modalScrim }]}
         />
@@ -89,7 +102,7 @@ export function ConfirmDialog({
               testID="confirm-dialog-confirm"
               accessibilityRole="button"
               accessibilityLabel={confirmLabel}
-              onPress={onConfirm}
+              onPress={handleConfirm}
               style={[
                 styles.button,
                 {

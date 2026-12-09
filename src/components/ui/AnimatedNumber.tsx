@@ -23,16 +23,14 @@ const TICK_MS = 40;
  * and never starts a timer.
  */
 export function AnimatedNumber({
-  value,
+  value: rawValue,
   format = defaultFormat,
   duration = motion.duration.celebrate,
   ...textProps
 }: AnimatedNumberProps) {
+  const value = Number.isFinite(rawValue) ? rawValue : 0;
   const { reduced } = useMotion();
   const [shown, setShown] = useState(reduced ? value : 0);
-  // The value the display is moving to (or already at); guards against
-  // restarting when only `reduced` flips (e.g. once preferences have loaded).
-  const target = useRef(reduced ? value : 0);
   const current = useRef(shown);
   current.current = shown;
   // Read inside the effect without making a new duration restart (and stall) a run.
@@ -41,13 +39,14 @@ export function AnimatedNumber({
 
   useEffect(() => {
     if (reduced) {
-      target.current = value;
       setShown(value);
       return;
     }
-    if (target.current === value) return;
+    // Already showing the value (also covers `reduced` flipping once preferences
+    // load). Only the display decides this, never a flag set by an earlier run,
+    // so a cleaned-up and re-run effect (StrictMode) still starts the count.
+    if (current.current === value) return;
     const from = current.current;
-    target.current = value;
     const startedAt = Date.now();
     const timer = setInterval(() => {
       const t = Math.min(1, (Date.now() - startedAt) / durationRef.current);
@@ -61,5 +60,9 @@ export function AnimatedNumber({
     return () => clearInterval(timer);
   }, [value, reduced]);
 
-  return <Text {...textProps}>{format(shown)}</Text>;
+  return (
+    <Text accessibilityLabel={format(value)} {...textProps}>
+      {format(shown)}
+    </Text>
+  );
 }

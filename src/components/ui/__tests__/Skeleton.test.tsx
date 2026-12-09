@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet } from "react-native";
+import { fireEvent } from "@testing-library/react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { Skeleton } from "../Skeleton";
 import { MODES, renderWithTheme, themeFor } from "./renderWithTheme";
@@ -47,5 +48,17 @@ describe.each(MODES)("Skeleton (%s)", (mode) => {
     const style = StyleSheet.flatten((await findByTestId("skeleton", HIDDEN)).props.style);
     expect(style.width).toBe("100%");
     expect(style.borderRadius).toBeGreaterThan(0);
+  });
+
+  it("keeps the measured width when motion flips from reduced to allowed after layout", async () => {
+    reduced.mockReturnValue(true);
+    const { findByTestId, rerenderUi } = await renderWithTheme(<Skeleton height={56} />, mode);
+    fireEvent(await findByTestId("skeleton", HIDDEN), "layout", {
+      nativeEvent: { layout: { width: 200, height: 56, x: 0, y: 0 } },
+    });
+    reduced.mockReturnValue(false);
+    rerenderUi(<Skeleton height={56} />);
+    const band = await findByTestId("skeleton-shimmer", HIDDEN);
+    expect(StyleSheet.flatten(band.props.style).width).toBe(120);
   });
 });

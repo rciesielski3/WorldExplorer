@@ -1,5 +1,6 @@
 import React from "react";
 import { Text } from "react-native";
+import { Circle } from "react-native-svg";
 import { ProgressRing } from "../ProgressRing";
 import { MODES, renderWithTheme } from "./renderWithTheme";
 
@@ -34,5 +35,15 @@ describe.each(MODES)("ProgressRing (%s)", (mode) => {
     );
     expect((await findByRole("progressbar")).props.accessibilityLabel).toBe("Daily goal");
     expect(await findByText("2/5")).toBeTruthy();
+  });
+
+  it("never draws a negative radius when size <= strokeWidth", async () => {
+    const { UNSAFE_getAllByType } = await renderWithTheme(
+      <ProgressRing size={10} strokeWidth={20} progress={0.5} accessibilityLabel="Tiny" />,
+      mode,
+    );
+    const circles = UNSAFE_getAllByType(Circle);
+    expect(circles.length).toBeGreaterThan(0);
+    circles.forEach((c) => expect(c.props.r).toBeGreaterThanOrEqual(0));
   });
 });

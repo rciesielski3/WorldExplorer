@@ -46,7 +46,7 @@ export function ProgressRing({
   const { reduced } = useMotion();
 
   const clamped = clampProgress(progress);
-  const radius = (size - strokeWidth) / 2;
+  const radius = Math.max(0, (size - strokeWidth) / 2);
   const circumference = 2 * Math.PI * radius;
   const center = size / 2;
 

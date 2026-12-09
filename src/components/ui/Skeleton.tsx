@@ -51,7 +51,7 @@ export function Skeleton({ height, width = "100%", radius = radiusTokens.lg }: S
   return (
     <View
       testID="skeleton"
-      onLayout={reduced ? undefined : onLayout}
+      onLayout={onLayout}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
       style={{
