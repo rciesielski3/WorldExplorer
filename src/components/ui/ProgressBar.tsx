@@ -1,8 +1,8 @@
-import React, { useEffect } from 'react';
-import { View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useTheme } from '../../../context/ThemeContext';
-import { commonTokens } from '../../../theme/tokens';
+import React, { useEffect } from "react";
+import { View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { useTheme } from "../../../context/ThemeContext";
+import { commonTokens } from "../../../theme/tokens";
 
 interface ProgressBarProps {
   progress: number;
@@ -26,17 +26,17 @@ export function ProgressBar({ progress, color, testID }: ProgressBarProps) {
     <View
       testID={testID}
       style={{
-        width: '100%',
+        width: "100%",
         height: 4,
         backgroundColor: theme.colors.surfaceVariant,
         borderRadius: commonTokens.borderRadius.sm,
-        overflow: 'hidden',
+        overflow: "hidden",
       }}
     >
       <Animated.View
         style={[
           {
-            height: '100%',
+            height: "100%",
             backgroundColor: color || theme.colors.primary,
             borderRadius: commonTokens.borderRadius.sm,
           },
