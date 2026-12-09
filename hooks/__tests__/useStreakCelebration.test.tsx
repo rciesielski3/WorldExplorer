@@ -8,6 +8,28 @@ import { CELEBRATED_KEY } from "../../utils/streak";
 import { motion } from "../../theme/tokens";
 import { logger } from "../../utils/logger";
 
+type NavigationValue = NonNullable<React.ContextType<typeof NavigationContext>>;
+
+/** Minimal navigation stub: only what useScreenActive touches. */
+const makeNavigation = (focused: boolean) => {
+  const handlers: Record<"focus" | "blur", Array<() => void>> = { focus: [], blur: [] };
+  const stub = {
+    isFocused: () => focused,
+    addListener: (event: "focus" | "blur", handler: () => void) => {
+      handlers[event].push(handler);
+      return () => undefined;
+    },
+  };
+  return {
+    navigation: stub as unknown as NavigationValue,
+    emit: (event: "focus" | "blur") => act(() => handlers[event].forEach((h) => h())),
+  };
+};
+const withNavigation =
+  (navigation: NavigationValue) =>
+  ({ children }: { children: React.ReactNode }) =>
+    React.createElement(NavigationContext.Provider, { value: navigation }, children);
+
 const reduced = useReducedMotion as jest.Mock;
 const flush = () =>
   act(async () => {
@@ -83,20 +105,49 @@ describe("useStreakCelebration", () => {
   });
 
   it("ends the celebration when the screen loses focus mid-way", async () => {
-    const handlers: Record<string, Array<() => void>> = { focus: [], blur: [] };
-    const navigation = {
-      isFocused: () => true,
-      addListener: (e: string, h: () => void) => {
-        handlers[e].push(h);
-        return () => undefined;
-      },
-    };
-    const wrapper = ({ children }: { children: React.ReactNode }) =>
-      React.createElement(NavigationContext.Provider, { value: navigation as never }, children);
+    const { navigation, emit } = makeNavigation(true);
+    const wrapper = withNavigation(navigation);
     const { result } = renderHook(() => useStreakCelebration(7), { wrapper });
     await flush();
     expect(result.current).toBe(7);
-    act(() => handlers.blur.forEach((h) => h()));
+    emit("blur");
+    expect(result.current).toBeNull();
+  });
+
+  it("waits on an unfocused screen without marking the milestone, then celebrates on focus", async () => {
+    const { navigation, emit } = makeNavigation(false);
+    const { result } = renderHook(() => useStreakCelebration(7), {
+      wrapper: withNavigation(navigation),
+    });
+    await flush();
+    expect(result.current).toBeNull();
+    expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBeNull();
+    emit("focus");
+    await flush();
+    expect(result.current).toBe(7);
+    expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBe("7");
+  });
+
+  it("celebrates once reduced motion is switched off, having waited meanwhile", async () => {
+    reduced.mockReturnValue(true);
+    const { result, rerender } = renderHook(() => useStreakCelebration(7));
+    await flush();
+    expect(result.current).toBeNull();
+    reduced.mockReturnValue(false);
+    rerender({});
+    await flush();
+    expect(result.current).toBe(7);
+  });
+
+  it("does not celebrate again when the same streak re-renders", async () => {
+    const { result, rerender } = renderHook(() => useStreakCelebration(7));
+    await flush();
+    act(() => {
+      jest.advanceTimersByTime(motion.duration.celebrate);
+    });
+    expect(result.current).toBeNull();
+    rerender({});
+    await flush();
     expect(result.current).toBeNull();
   });
 

@@ -53,7 +53,7 @@ describe("getWeekActivity", () => {
     ]);
   });
 
-  it("keeps seven distinct days in a week containing a spring-forward date", () => {
+  it("maps sessions to the right Monday-first days across a spring-forward week", () => {
     // US DST starts Sun 8 Mar 2026 (23-hour day); the week of Mon 2 Mar contains it.
     // Where the TZ has no DST this still holds: days are local-date based.
     const now = new Date(2026, 2, 8, 12);
@@ -69,6 +69,32 @@ describe("getWeekActivity", () => {
       false,
       true,
     ]);
+  });
+
+  it("ignores sessions with NaN, infinite or non-numeric timestamps", () => {
+    const bad = [
+      session(NaN),
+      session(Infinity),
+      session(-Infinity),
+      session("yesterday" as unknown as number),
+    ];
+    expect(getWeekActivity(bad, NOW)).toEqual(Array(7).fill(false));
+    // Valid sessions still count next to the bad ones.
+    expect(getWeekActivity([...bad, session(NOW.getTime())], NOW)).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("does not mark days of a future week for sessions dated after the current week", () => {
+    const future = session(new Date(2026, 11, 14, 9).getTime()); // next Monday
+    const farFuture = session(new Date(2030, 0, 1).getTime());
+    expect(getWeekActivity([future, farFuture], NOW)).toEqual(Array(7).fill(false));
   });
 
   it("is correct across a month and year boundary", () => {
@@ -95,9 +121,23 @@ describe("nextMilestone", () => {
     expect(progress).toBeCloseTo(11 / 23);
   });
 
-  it("treats negative and NaN as 0", () => {
+  it("treats negative, NaN and infinite input as 0", () => {
     expect(nextMilestone(-3)).toEqual({ target: 7, progress: 0 });
     expect(nextMilestone(NaN)).toEqual({ target: 7, progress: 0 });
+    expect(nextMilestone(Infinity)).toEqual({ target: 7, progress: 0 });
+    expect(nextMilestone(-Infinity)).toEqual({ target: 7, progress: 0 });
+  });
+
+  it("floors a fractional streak", () => {
+    expect(nextMilestone(6.9)).toEqual({ target: 7, progress: 6 / 7 });
+  });
+
+  it("stays within 0..1 for every streak up to the last milestone", () => {
+    for (let s = 0; s <= 400; s++) {
+      const { progress } = nextMilestone(s);
+      expect(progress).toBeGreaterThanOrEqual(0);
+      expect(progress).toBeLessThanOrEqual(1);
+    }
   });
 });
 
@@ -109,6 +149,10 @@ describe("reachedMilestone", () => {
     [29, 7],
     [30, 30],
     [400, 365],
+    [-1, 0],
+    [NaN, 0],
+    [Infinity, 0],
+    [29.9, 7],
   ])("reachedMilestone(%p) = %p", (streak, expected) => {
     expect(reachedMilestone(streak)).toBe(expected);
   });
@@ -122,6 +166,16 @@ describe("celebrated milestone storage", () => {
   });
 
   it.each(["not-json", "{}", "-5", "7.5", "8", "NaN", ""])("treats %p as 0", async (raw) => {
+    await AsyncStorage.setItem(CELEBRATED_KEY, raw);
+    expect(await readCelebratedMilestone()).toBe(0);
+  });
+
+  it.each(["7", "30", "100", "365"])("accepts the stored milestone %p", async (raw) => {
+    await AsyncStorage.setItem(CELEBRATED_KEY, raw);
+    expect(await readCelebratedMilestone()).toBe(Number(raw));
+  });
+
+  it.each(["0", "1000", "null", "undefined", "Infinity"])("treats %p as 0", async (raw) => {
     await AsyncStorage.setItem(CELEBRATED_KEY, raw);
     expect(await readCelebratedMilestone()).toBe(0);
   });

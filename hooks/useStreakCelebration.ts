@@ -13,9 +13,9 @@ import { useScreenActive } from "./useScreenActive";
  * A milestone is celebrated once: the highest celebrated one is persisted
  * (`streak_milestone_celebrated`), a missing or corrupt value counts as 0.
  * It plays only when the streak equals the milestone; a longer streak with
- * nothing stored is marked as seen silently. Nothing plays under reduced motion or while the screen is not active; the
- * celebration then waits (it is not marked as seen). `celebrating` clears itself
- * after the celebrate duration.
+ * nothing stored is marked as seen silently. Nothing plays under reduced motion
+ * or while the screen is not active; the celebration then waits (it is not
+ * marked as seen). `celebrating` clears itself after the celebrate duration.
  */
 export function useStreakCelebration(streak: number): number | null {
   const { reduced } = useMotion();

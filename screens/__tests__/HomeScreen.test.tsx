@@ -9,6 +9,7 @@ import { logger } from "../../utils/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useReducedMotion } from "react-native-reanimated";
 import { motion } from "../../theme/tokens";
+import { CELEBRATED_KEY } from "../../utils/streak";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
 // Side effect: initializes the shared i18next instance (resources + default
@@ -183,6 +184,27 @@ describe("HomeScreen", () => {
         });
         expect(queryByTestId("streak-badge-celebration")).toBeNull();
         expect(getByTestId("flight-path", { includeHiddenElements: true })).toBeTruthy();
+        expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBe("7");
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("does not celebrate the same milestone again after a remount", async () => {
+      jest.useFakeTimers();
+      try {
+        await AsyncStorage.setItem(CELEBRATED_KEY, "7");
+        (useQuizHistory as jest.Mock).mockReturnValue({
+          getStats: () => ({ totalQuizzes: 7, currentStreak: 7, bestScore: 80, lastQuizDate: 0 }),
+          getSessions: () => [],
+          addQuizSession: jest.fn(),
+          clearHistory: jest.fn(),
+          isLoading: false,
+        });
+        const { getByTestId, queryByTestId } = renderHomeScreen();
+        await act(async () => {});
+        expect(getByTestId("streak-badge")).toBeTruthy();
+        expect(queryByTestId("streak-badge-celebration")).toBeNull();
       } finally {
         jest.useRealTimers();
       }
