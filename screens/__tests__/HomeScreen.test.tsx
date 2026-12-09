@@ -6,6 +6,10 @@ import { getDailyCountry } from "../../utils/dailyCountry";
 import * as countriesModule from "../../utils/countries";
 import { countries } from "../../utils/countries";
 import { logger } from "../../utils/logger";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useReducedMotion } from "react-native-reanimated";
+import { motion } from "../../theme/tokens";
+import { CELEBRATED_KEY } from "../../utils/streak";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
 // Side effect: initializes the shared i18next instance (resources + default
@@ -128,6 +132,102 @@ describe("HomeScreen", () => {
       await act(async () => {});
 
       expect(getByTestId("streak-badge")).toBeTruthy();
+    });
+
+    it("shows the milestone progress and this week's activity in the streak card", async () => {
+      const now = new Date();
+      const mondayOffset = (now.getDay() + 6) % 7;
+      (useQuizHistory as jest.Mock).mockReturnValue({
+        getStats: () => ({ totalQuizzes: 3, currentStreak: 3, bestScore: 80, lastQuizDate: 0 }),
+        getSessions: () => [
+          { id: "a", timestamp: now.getTime(), difficulty: "easy", score: 5, timeTaken: 9 },
+        ],
+        addQuizSession: jest.fn(),
+        clearHistory: jest.fn(),
+        isLoading: false,
+      });
+
+      const { getByText, getByTestId } = renderHomeScreen();
+      await act(async () => {});
+
+      expect(getByText("3 day streak")).toBeTruthy();
+      expect(getByText("Next milestone: 7 days (4 to go)")).toBeTruthy();
+      const dot = getByTestId(`streak-badge-day-${mondayOffset}`);
+      expect(StyleSheet.flatten(dot.props.style).backgroundColor).toBeTruthy();
+    });
+
+    it("celebrates a new milestone once: pauses the hero loops and then resumes them", async () => {
+      jest.useFakeTimers();
+      try {
+        await AsyncStorage.clear();
+        (useQuizHistory as jest.Mock).mockReturnValue({
+          getStats: () => ({ totalQuizzes: 7, currentStreak: 7, bestScore: 80, lastQuizDate: 0 }),
+          getSessions: () => [],
+          addQuizSession: jest.fn(),
+          clearHistory: jest.fn(),
+          isLoading: false,
+        });
+
+        const { getByTestId, queryByTestId } = renderHomeScreen();
+        await act(async () => {});
+        act(() => {
+          fireEvent(getByTestId("hero-daily-country"), "layout", {
+            nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 300 } },
+          });
+        });
+
+        expect(getByTestId("streak-badge-celebration")).toBeTruthy();
+        expect(queryByTestId("flight-path", { includeHiddenElements: true })).toBeNull();
+
+        act(() => {
+          jest.advanceTimersByTime(motion.duration.celebrate);
+        });
+        expect(queryByTestId("streak-badge-celebration")).toBeNull();
+        expect(getByTestId("flight-path", { includeHiddenElements: true })).toBeTruthy();
+        expect(await AsyncStorage.getItem(CELEBRATED_KEY)).toBe("7");
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("does not celebrate the same milestone again after a remount", async () => {
+      jest.useFakeTimers();
+      try {
+        await AsyncStorage.setItem(CELEBRATED_KEY, "7");
+        (useQuizHistory as jest.Mock).mockReturnValue({
+          getStats: () => ({ totalQuizzes: 7, currentStreak: 7, bestScore: 80, lastQuizDate: 0 }),
+          getSessions: () => [],
+          addQuizSession: jest.fn(),
+          clearHistory: jest.fn(),
+          isLoading: false,
+        });
+        const { getByTestId, queryByTestId } = renderHomeScreen();
+        await act(async () => {});
+        expect(getByTestId("streak-badge")).toBeTruthy();
+        expect(queryByTestId("streak-badge-celebration")).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("does not celebrate (and keeps the hero loops) under reduced motion", async () => {
+      (useReducedMotion as jest.Mock).mockReturnValue(true);
+      try {
+        await AsyncStorage.clear();
+        (useQuizHistory as jest.Mock).mockReturnValue({
+          getStats: () => ({ totalQuizzes: 7, currentStreak: 7, bestScore: 80, lastQuizDate: 0 }),
+          getSessions: () => [],
+          addQuizSession: jest.fn(),
+          clearHistory: jest.fn(),
+          isLoading: false,
+        });
+        const { queryByTestId, getByTestId } = renderHomeScreen();
+        await act(async () => {});
+        expect(getByTestId("streak-badge")).toBeTruthy();
+        expect(queryByTestId("streak-badge-celebration")).toBeNull();
+      } finally {
+        (useReducedMotion as jest.Mock).mockReturnValue(false);
+      }
     });
 
     it("does not render StreakBadge if streak is 0", async () => {

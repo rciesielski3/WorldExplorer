@@ -156,9 +156,6 @@
   "achievementCountryMasterDesc": "Obtenez 100% en difficulté difficile",
   "achievementImprover": "En Progrès",
   "achievementImproverDesc": "Score 20 points ou plus supérieur à la tentative précédente",
-  "notifications": "Notifications",
-  "dailyChallengeReminder": "Rappel du Défi Quotidien",
-  "remindMeAt": "Rappel à",
   "a11ySearchCountries": "Rechercher des pays",
   "a11ySelectCountry": "Sélectionner {{name}}",
   "a11yGoBack": "Retour",
@@ -171,5 +168,17 @@
   "a11yTryAgain": "Réessayer",
   "a11yDismiss": "Ignorer",
   "a11yStartDailyChallenge": "Commencer le défi quotidien : {{name}}",
-  "a11yClearSearch": "Effacer la recherche"
+  "a11yClearSearch": "Effacer la recherche",
+  "streakNextMilestone": "Prochain palier : {{target}} jours ({{remaining}} restants)",
+  "streakMilestoneMax": "Dernier palier atteint",
+  "streakMilestoneReached": "Palier de {{target}} jours atteint !",
+  "streakWeekActive": "{{count}} jours actifs sur 7 cette semaine",
+  "streakRingA11y": "Progression vers le prochain palier de série",
+  "weekdayMon": "L",
+  "weekdayTue": "M",
+  "weekdayWed": "M",
+  "weekdayThu": "J",
+  "weekdayFri": "V",
+  "weekdaySat": "S",
+  "weekdaySun": "D"
 }

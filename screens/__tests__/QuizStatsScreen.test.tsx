@@ -55,6 +55,27 @@ describe("QuizStatsScreen", () => {
     expect(within(getByTestId("stat-best-score")).getByText("90%")).toBeTruthy();
   });
 
+  it("shows the streak card with milestone progress when there is a streak", async () => {
+    await AsyncStorage.setItem(
+      QUIZ_SESSIONS_STORAGE_KEY,
+      JSON.stringify([
+        { id: "1", timestamp: Date.now(), difficulty: "easy", score: 6, timeTaken: 30 },
+      ]),
+    );
+    const { getByTestId, getByText } = renderQuizStatsScreen();
+    await act(async () => {});
+
+    expect(getByTestId("stats-streak-card")).toBeTruthy();
+    expect(getByText("Next milestone: 7 days (6 to go)")).toBeTruthy();
+  });
+
+  it("hides the streak card without a streak", async () => {
+    const { queryByTestId } = renderQuizStatsScreen();
+    await act(async () => {});
+
+    expect(queryByTestId("stats-streak-card")).toBeNull();
+  });
+
   it("renders all 4 achievement badges from ACHIEVEMENTS", async () => {
     const { getByTestId } = renderQuizStatsScreen();
     await act(async () => {});

@@ -8,30 +8,40 @@ import { useTheme } from "../context/ThemeContext";
 import { ACHIEVEMENTS } from "../utils/achievements";
 import { getStyles } from "../styles";
 import { commonTokens } from "../theme/tokens";
+import { StreakCard } from "../src/components/ui/StreakCard";
+import { getWeekActivity, nextMilestone } from "../utils/streak";
 
 export const QuizStatsScreen = ({ navigation }: any) => {
-  const { getStats, clearHistory } = useQuizHistory();
+  const { getStats, getSessions, clearHistory } = useQuizHistory();
   const { theme } = useTheme();
   const { t } = useTranslation();
   const styles = getStyles(theme);
 
   const stats = getStats();
+  const streak = stats.currentStreak;
 
   const handleClearHistory = () => {
     clearHistory();
   };
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: theme.colors.background }]}
-    >
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <ScrollView
         contentContainerStyle={localStyles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.title, localStyles.header]}>
-          {t("quizStatistics")}
-        </Text>
+        <Text style={[styles.title, localStyles.header]}>{t("quizStatistics")}</Text>
+
+        {streak > 0 && (
+          <View style={localStyles.streakCard}>
+            <StreakCard
+              streak={streak}
+              week={getWeekActivity(getSessions(), new Date())}
+              milestone={nextMilestone(streak)}
+              testID="stats-streak-card"
+            />
+          </View>
+        )}
 
         <View style={localStyles.statsGrid}>
           <View
@@ -74,9 +84,7 @@ export const QuizStatsScreen = ({ navigation }: any) => {
           </View>
         </View>
 
-        <Text style={[styles.subtitle, localStyles.sectionTitle]}>
-          {t("achievements")}
-        </Text>
+        <Text style={[styles.subtitle, localStyles.sectionTitle]}>{t("achievements")}</Text>
 
         <View style={localStyles.achievementsGrid}>
           {ACHIEVEMENTS.map((achievement) => (
@@ -107,7 +115,9 @@ export const QuizStatsScreen = ({ navigation }: any) => {
           accessibilityRole="button"
           accessibilityLabel={t("clearHistory")}
         >
-          <Text style={[localStyles.clearButtonText, { color: theme.colors.onAccent }]}>{t("clearHistory")}</Text>
+          <Text style={[localStyles.clearButtonText, { color: theme.colors.onAccent }]}>
+            {t("clearHistory")}
+          </Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -120,6 +130,9 @@ const localStyles = StyleSheet.create({
     paddingBottom: commonTokens.spacing.xxl,
   },
   header: {
+    marginBottom: commonTokens.spacing.lg,
+  },
+  streakCard: {
     marginBottom: commonTokens.spacing.lg,
   },
   sectionTitle: {
