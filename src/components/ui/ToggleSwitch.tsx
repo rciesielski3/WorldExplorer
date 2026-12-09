@@ -84,19 +84,20 @@ export function ToggleSwitch({
           width: TRACK_WIDTH,
           height: 32,
           borderRadius: 16,
-          backgroundColor: value ? theme.colors.primary : theme.colors.surfaceVariant,
+          backgroundColor: value ? theme.colors.primaryFill : theme.colors.switchTrackOff,
           justifyContent: "center",
           paddingLeft: TRACK_PADDING,
           ...theme.shadows.sm,
         }}
       >
         <Animated.View
+          testID={testID ? `${testID}-thumb` : undefined}
           style={[
             {
               width: THUMB_SIZE,
               height: THUMB_SIZE,
               borderRadius: THUMB_SIZE / 2,
-              backgroundColor: theme.colors.switchThumb,
+              backgroundColor: value ? theme.colors.onFill : theme.colors.switchThumb,
               justifyContent: "center",
               alignItems: "center",
             },
@@ -106,7 +107,7 @@ export function ToggleSwitch({
           <MaterialCommunityIcons
             name={value ? iconOn : iconOff}
             size={16}
-            color={theme.colors.primary}
+            color={value ? theme.colors.primaryFill : theme.colors.switchTrackOff}
             testID={testID ? `${testID}-icon` : undefined}
           />
         </Animated.View>

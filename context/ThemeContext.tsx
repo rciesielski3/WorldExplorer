@@ -19,13 +19,19 @@ const THEME_STORAGE_KEY = "app_theme_preference";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
+export type ThemePreference = "system" | "light" | "dark";
+
 export type ThemeContextType = {
   /** Full theme object (colors, gradients, isDarkMode, toggleTheme) */
   theme: Theme;
   /** Convenience shortcut — same as theme.isDarkMode */
   isDarkMode: boolean;
-  /** Convenience shortcut — same as theme.toggleTheme */
+  /** Flips the effective mode and stores it as an explicit light/dark choice. */
   toggleTheme: () => void;
+  /** The user's choice: follow the OS ("system") or a fixed light/dark. */
+  themePreference: ThemePreference;
+  /** Applies a choice immediately and persists it (best effort). */
+  setThemePreference: (preference: ThemePreference) => Promise<void>;
   /** True while the saved preference is being read from storage */
   isLoading: boolean;
 };
@@ -33,6 +39,10 @@ export type ThemeContextType = {
 // ─── Context ───────────────────────────────────────────────────────────────
 
 export const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+
+/** Stored values: "light" and "dark" are the legacy format; anything else means "system". */
+const parseStoredPreference = (raw: string | null): ThemePreference =>
+  raw === "light" || raw === "dark" ? raw : "system";
 
 // ─── Provider ──────────────────────────────────────────────────────────────
 
@@ -42,13 +52,12 @@ type ThemeProviderProps = {
 
 export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   const systemScheme = useColorScheme();
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [themePreference, setPreferenceState] = useState<ThemePreference>("system");
   const [isLoading, setIsLoading] = useState(true);
-  /**
-   * True once the user has explicitly toggled the theme.
-   * While false, system-preference changes are respected.
-   */
-  const [hasCustomPreference, setHasCustomPreference] = useState(false);
+
+  // "system" tracks the OS scheme on every render; an explicit choice ignores it.
+  const isDarkMode =
+    themePreference === "system" ? systemScheme === "dark" : themePreference === "dark";
 
   // Load persisted preference on mount
   useEffect(() => {
@@ -58,14 +67,7 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
       try {
         const saved = await AsyncStorage.getItem(THEME_STORAGE_KEY);
         if (!mounted) return;
-
-        if (saved !== null) {
-          setIsDarkMode(saved === "dark");
-          setHasCustomPreference(true);
-        } else {
-          // No saved preference — follow system
-          setIsDarkMode(systemScheme === "dark");
-        }
+        setPreferenceState(parseStoredPreference(saved));
       } catch (err) {
         if (!mounted) return;
         logger.warn("Failed to load theme preference from AsyncStorage", {
@@ -73,45 +75,39 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
           timestamp: new Date().toISOString(),
           metadata: { error: err instanceof Error ? err.message : String(err) },
         });
-        setIsDarkMode(systemScheme === "dark");
       } finally {
         if (mounted) setIsLoading(false);
       }
     };
 
-    loadTheme();
+    void loadTheme();
     return () => {
       mounted = false;
     };
-    // Run only once on mount; systemScheme is intentionally excluded here
-    // (initial system value captured at mount time via closure)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Mirror system preference changes while no custom preference is set
-  useEffect(() => {
-    if (!isLoading && !hasCustomPreference) {
-      setIsDarkMode(systemScheme === "dark");
-    }
-  }, [systemScheme, isLoading, hasCustomPreference]);
-
-  const toggleTheme = useCallback(async () => {
-    const next = !isDarkMode;
-    setIsDarkMode(next);
-    setHasCustomPreference(true);
+  const setThemePreference = useCallback(async (preference: ThemePreference) => {
+    setPreferenceState(preference);
     try {
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
+      // "system" is the absence of a choice: older builds read any stored value
+      // as an explicit light/dark theme, so remove the key instead of writing it.
+      if (preference === "system") await AsyncStorage.removeItem(THEME_STORAGE_KEY);
+      else await AsyncStorage.setItem(THEME_STORAGE_KEY, preference);
     } catch (err) {
       logger.warn("Failed to save theme preference to AsyncStorage", {
         context: "ThemeProvider",
         timestamp: new Date().toISOString(),
         metadata: {
-          preference: next ? "dark" : "light",
+          preference,
           error: err instanceof Error ? err.message : String(err),
         },
       });
     }
-  }, [isDarkMode]);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    void setThemePreference(isDarkMode ? "light" : "dark");
+  }, [isDarkMode, setThemePreference]);
 
   const activeTheme = isDarkMode ? darkTheme : lightTheme;
 
@@ -133,6 +129,8 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
     theme,
     isDarkMode,
     toggleTheme,
+    themePreference,
+    setThemePreference,
     isLoading,
   };
 

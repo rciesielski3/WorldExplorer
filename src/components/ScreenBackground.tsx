@@ -24,6 +24,7 @@ import Svg, {
 
 import { useTheme } from "../../context/ThemeContext";
 import { useMotion } from "../../hooks/useMotion";
+import { useThemeFade } from "../../hooks/useThemeFade";
 import type { ThemeGradients } from "../../theme/tokens";
 
 export interface ScreenBackgroundProps {
@@ -46,6 +47,9 @@ const DOT_SPACING = 22;
 // no layout measurement (and no re-render on resize) is needed.
 const VIEWBOX_W = 390;
 const VIEWBOX_H = 844;
+const BASE_LOCATIONS = [0, 0.45, 1] as const;
+const BASE_START = { x: 0.3, y: 0 };
+const BASE_END = { x: 0.7, y: 1 };
 
 /** Meridians and parallels of a wireframe globe, drawn in one static SVG. */
 function GlobeLines({ color }: { color: string }) {
@@ -154,6 +158,12 @@ export function ScreenBackground({
   const appActive = useAppActive();
   const gradientColors = theme.gradients[gradient] ?? theme.gradients.default;
   const { backdrop } = theme;
+  const baseColors = [backdrop.a, theme.colors.background, backdrop.b] as const;
+  // On a theme change the previous base gradient stays on top and fades out (D6).
+  const { from: previousBase, fadeStyle: baseFadeStyle } = useThemeFade(
+    baseColors,
+    baseColors.join("|"),
+  );
 
   const rotation = useSharedValue(0);
   const rotationStyle = useAnimatedStyle(() => ({
@@ -187,12 +197,28 @@ export function ScreenBackground({
     >
       <LinearGradient
         testID={`${testID}-base`}
-        colors={[backdrop.a, theme.colors.background, backdrop.b]}
-        locations={[0, 0.45, 1]}
-        start={{ x: 0.3, y: 0 }}
-        end={{ x: 0.7, y: 1 }}
+        colors={baseColors}
+        locations={BASE_LOCATIONS}
+        start={BASE_START}
+        end={BASE_END}
         style={StyleSheet.absoluteFillObject}
       />
+      {previousBase ? (
+        <Animated.View
+          testID={`${testID}-fade`}
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFillObject, baseFadeStyle]}
+        >
+          <LinearGradient
+            testID={`${testID}-fade-gradient`}
+            colors={previousBase}
+            locations={BASE_LOCATIONS}
+            start={BASE_START}
+            end={BASE_END}
+            style={StyleSheet.absoluteFillObject}
+          />
+        </Animated.View>
+      ) : null}
       <Svg
         testID={`${testID}-blobs`}
         style={StyleSheet.absoluteFillObject}

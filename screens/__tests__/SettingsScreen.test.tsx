@@ -5,6 +5,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SettingsScreen } from "../SettingsScreen";
 import { ThemeProvider } from "../../context/ThemeContext";
+import { PreferencesProvider } from "../../context/PreferencesContext";
 import { commonTokens } from "../../theme/tokens";
 
 // react-native-safe-area-context reads device metrics from a native module
@@ -91,7 +92,9 @@ const renderSettingsScreen = () =>
   render(
     <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
       <ThemeProvider>
-        <SettingsScreen navigation={{ navigate: jest.fn() } as any} />
+        <PreferencesProvider>
+          <SettingsScreen navigation={{ navigate: jest.fn() }} />
+        </PreferencesProvider>
       </ThemeProvider>
     </SafeAreaProvider>,
   );
@@ -172,40 +175,22 @@ describe("SettingsScreen - Toggle Icons", () => {
     });
   });
 
-  describe("Dark Mode Toggle", () => {
-    it("displays an icon (not a question mark) while OFF", async () => {
-      const { getByTestId } = renderSettingsScreen();
+  describe("Theme selector (replaces the dark mode toggle)", () => {
+    it("defaults to System and switches to Dark when chosen", async () => {
+      const { getByLabelText, getByText } = renderSettingsScreen();
       await act(async () => {});
 
-      const icon = getByTestId("toggle-dark-mode-icon");
-      expect(icon.props.name).toBeTruthy();
-      expect(icon.props.name).not.toBe("?");
-    });
+      expect(getByText("Appearance")).toBeTruthy();
+      const group = getByLabelText("Theme");
+      expect(group.props.accessibilityRole).toBe("radiogroup");
+      expect(getByLabelText("System").props.accessibilityState.checked).toBe(true);
 
-    it("displays an icon (not a question mark) while ON", async () => {
-      const { getByTestId } = renderSettingsScreen();
-      await act(async () => {});
-
-      fireEvent.press(getByTestId("toggle-dark-mode"));
-
-      const icon = getByTestId("toggle-dark-mode-icon");
-      expect(icon.props.name).toBeTruthy();
-      expect(icon.props.name).not.toBe("?");
-    });
-
-    it("swaps between white-balance-sunny and moon as the toggle is switched", async () => {
-      const { getByTestId } = renderSettingsScreen();
-      await act(async () => {});
-
-      expect(getByTestId("toggle-dark-mode-icon").props.name).toBe("white-balance-sunny");
-
-      // handleThemeToggle awaits a haptic trigger before flipping the theme,
-      // so the state update lands in a microtask after the press event.
       await act(async () => {
-        fireEvent.press(getByTestId("toggle-dark-mode"));
+        fireEvent.press(getByLabelText("Dark"));
       });
 
-      expect(getByTestId("toggle-dark-mode-icon").props.name).toBe("weather-night");
+      expect(getByLabelText("Dark").props.accessibilityState.checked).toBe(true);
+      expect(getByLabelText("System").props.accessibilityState.checked).toBe(false);
     });
   });
 
@@ -218,12 +203,12 @@ describe("SettingsScreen - Toggle Icons", () => {
       // every icon still resolves to a real icon name.
       fireEvent.press(getByTestId("toggle-sound-effects"));
       fireEvent.press(getByTestId("toggle-haptics"));
-      fireEvent.press(getByTestId("toggle-dark-mode"));
+      fireEvent.press(getByTestId("toggle-reduce-motion"));
 
       expect(queryByText("?")).toBeNull();
       expect(getByTestId("toggle-sound-effects-icon").props.name).not.toBe("?");
       expect(getByTestId("toggle-haptics-icon").props.name).not.toBe("?");
-      expect(getByTestId("toggle-dark-mode-icon").props.name).not.toBe("?");
+      expect(getByTestId("toggle-reduce-motion-icon").props.name).not.toBe("?");
     });
   });
 });
@@ -246,7 +231,7 @@ describe("SettingsScreen - No redundant text next to toggles", () => {
 
     expect(getByTestId("section-sound-effects")).toBeTruthy();
     expect(getByTestId("section-haptics")).toBeTruthy();
-    expect(getByTestId("section-dark-mode")).toBeTruthy();
+    expect(getByTestId("section-reduce-motion")).toBeTruthy();
   });
 
   it('renders "Sound Effects" name label next to the toggle', async () => {
@@ -262,14 +247,6 @@ describe("SettingsScreen - No redundant text next to toggles", () => {
     await act(async () => {});
 
     expect(getByText("Haptic Feedback")).toBeTruthy();
-  });
-
-  it("renders proper styling for Dark Mode toggle", async () => {
-    const { getByTestId } = renderSettingsScreen();
-    await act(async () => {});
-
-    // Dark Mode toggle should be accessible and functional
-    expect(getByTestId("toggle-dark-mode")).toBeTruthy();
   });
 
   it("renders Polish labels correctly", async () => {
@@ -299,7 +276,7 @@ describe("SettingsScreen - No redundant text next to toggles", () => {
     // though no visible <Text> duplicates it.
     expect(getByTestId("toggle-sound-effects").props.accessibilityLabel).toBe("Sound Effects");
     expect(getByTestId("toggle-haptics").props.accessibilityLabel).toBe("Haptic Feedback");
-    expect(getByTestId("toggle-dark-mode").props.accessibilityLabel).toBe("Dark Mode");
+    expect(getByTestId("toggle-reduce-motion").props.accessibilityLabel).toBe("Reduce motion");
   });
 
   it("shows dynamic status labels for toggles", async () => {
@@ -311,11 +288,11 @@ describe("SettingsScreen - No redundant text next to toggles", () => {
     expect(getByText("Haptic Feedback")).toBeTruthy();
   });
 
-  it("keeps the Sound & Haptics card header intact", async () => {
+  it("keeps the Experience card header (sound, haptics, reduce motion)", async () => {
     const { getByText } = renderSettingsScreen();
     await act(async () => {});
 
-    expect(getByText("Sound & Haptics")).toBeTruthy();
+    expect(getByText("Experience")).toBeTruthy();
   });
 });
 
@@ -631,20 +608,21 @@ describe("SettingsScreen - Restore purchases feedback", () => {
     await act(async () => {
       fireEvent.press(view.getByLabelText(en.restorePurchases));
     });
+    return view;
   };
 
   it.each([
     ["restored", "restorePurchasesSuccess"],
     ["nothing", "restorePurchasesNothing"],
     ["failed", "restorePurchasesFailed"],
-  ])("shows and announces the %s message", async (result, key) => {
+  ])("shows and announces the %s message in a dialog", async (result, key) => {
     mockRestorePurchases.mockResolvedValue(result);
 
-    await pressRestore();
+    const view = await pressRestore();
 
     expect(mockRestorePurchases).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(alertSpy).toHaveBeenCalledWith(en.restorePurchases, copy[key]);
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(view.getByText(copy[key])).toBeTruthy();
     expect(announceSpy).toHaveBeenCalledWith(copy[key]);
   });
 });
@@ -659,7 +637,9 @@ describe("SettingsScreen - nav bar clearance", () => {
         }}
       >
         <ThemeProvider>
-          <SettingsScreen navigation={{ navigate: jest.fn() } as any} />
+          <PreferencesProvider>
+            <SettingsScreen navigation={{ navigate: jest.fn() }} />
+          </PreferencesProvider>
         </ThemeProvider>
       </SafeAreaProvider>,
     );

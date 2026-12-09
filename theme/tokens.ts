@@ -294,8 +294,10 @@ export type ThemeColors = {
   modalScrim: string;
   /** Colour of drop shadows */
   shadow: string;
-  /** Thumb of the custom toggle switch */
+  /** Thumb of the custom toggle switch when it is off (the on thumb is `onFill`) */
   switchThumb: string;
+  /** Track of the custom toggle switch when it is off; 3:1 against cards and `switchThumb` */
+  switchTrackOff: string;
   /** Muted text for secondary labels on light surfaces (e.g. capital name) */
   textMuted: string;
   /** Solid fill for a correct quiz answer */
@@ -455,6 +457,7 @@ export const lightTheme = {
     modalScrim:    palette.modalScrimLight,
     shadow:        '#000000',
     switchThumb:   '#FFFFFF',
+    switchTrackOff: '#6B7280',
     textMuted:     '#666666',
     successStrong: '#1B7F4C',
     errorStrong:   '#B42318',
@@ -553,6 +556,7 @@ export const darkTheme = {
     modalScrim:    palette.modalScrimDark,
     shadow:        '#000000',
     switchThumb:   '#FFFFFF',
+    switchTrackOff: '#6B7280',
     textMuted:     '#666666',
     successStrong: '#1B7F4C',
     errorStrong:   '#B42318',
