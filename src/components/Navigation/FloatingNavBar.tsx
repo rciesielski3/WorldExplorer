@@ -1,9 +1,10 @@
 import React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useTheme } from "../../../context/ThemeContext";
 import { useMotion } from "../../../hooks/useMotion";
+import { useThemeFade } from "../../../hooks/useThemeFade";
 import { commonTokens, motion } from "../../../theme/tokens";
 import { triggerLightHaptic } from "../../../utils/haptics";
 import { NavBarIcon } from "./NavBarIcon";
@@ -60,6 +61,11 @@ export function FloatingNavBar({
   // Named constant (not an inline literal) applies a 95% opacity hex suffix
   // (0xF2 = 242/255 ≈ 95%) to the surface token for the translucent nav bar.
   const navBarBackgroundColor = `${colors.surface}F2`;
+  // On a theme change the previous color stays on top and fades out (D6).
+  const { from: previousBackground, fadeStyle: backgroundFadeStyle } = useThemeFade(
+    navBarBackgroundColor,
+    navBarBackgroundColor,
+  );
 
   // Side offsets clear display cutouts / system bars in landscape. On wide
   // screens the bar is capped to the shared content width and stays centered
@@ -89,6 +95,20 @@ export function FloatingNavBar({
         ...theme.shadows.lg,
       }}
     >
+      {previousBackground ? (
+        <Animated.View
+          testID={`${testID}-fade`}
+          pointerEvents="none"
+          style={[
+            {
+              ...StyleSheet.absoluteFillObject,
+              borderRadius: commonTokens.navBar.height / 2,
+              backgroundColor: previousBackground,
+            },
+            backgroundFadeStyle,
+          ]}
+        />
+      ) : null}
       <View
         accessibilityRole="tablist"
         onLayout={(e) => setInnerWidth(e.nativeEvent.layout.width)}
