@@ -198,6 +198,7 @@ describe("PopulationBar", () => {
       const calls = (withTiming as jest.Mock).mock.calls.filter(
         ([, cfg]) => cfg?.duration === POPULATION_FILL_MS,
       );
+      expect(calls.length).toBeGreaterThan(0);
       return calls[calls.length - 1][0] as number;
     };
 

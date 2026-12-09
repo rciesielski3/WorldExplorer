@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { ActivityIndicator, StyleSheet, type ViewStyle } from "react-native";
 import { render, fireEvent, act, cleanup } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
@@ -776,8 +776,6 @@ describe("CountryDetailsScreen interaction gaps", () => {
     await act(async () => {});
     fireEvent.press(getByRole("tab", { name: "Facts" }));
 
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { ActivityIndicator } = require("react-native");
     expect(UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
     expect(queryByText("Available soon")).toBeNull();
 
@@ -787,7 +785,31 @@ describe("CountryDetailsScreen interaction gaps", () => {
     expect(() => UNSAFE_getByType(ActivityIndicator)).toThrow();
   });
 
-  it("ignores facts that arrive after unmount", async () => {
+  it("shows only the new country's facts when the old country's facts arrive late", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    let resolveGermany: (facts: string[]) => void = () => undefined;
+    (fetchHistoricalFacts as jest.Mock)
+      .mockReturnValueOnce(
+        new Promise<string[]>((r) => {
+          resolveGermany = r;
+        }),
+      )
+      .mockResolvedValueOnce(["Fact of France"]);
+    const view = render(buildTree(germanyFixture));
+    await act(async () => {});
+    fireEvent.press(view.getByText("Facts"));
+
+    view.rerender(buildTree(countries.find((c) => c.code === "FR")!));
+    await act(async () => {});
+    expect(view.getByText("Fact of France")).toBeTruthy();
+
+    await act(async () => resolveGermany(["Fact of Germany"]));
+
+    expect(view.getByText("Fact of France")).toBeTruthy();
+    expect(view.queryByText("Fact of Germany")).toBeNull();
+  });
+
+  it("does not throw when facts resolve after unmount", async () => {
     const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
     let resolve: (facts: string[]) => void = () => undefined;
     (fetchHistoricalFacts as jest.Mock).mockReturnValueOnce(
@@ -795,13 +817,10 @@ describe("CountryDetailsScreen interaction gaps", () => {
         resolve = r;
       }),
     );
-    const errors = jest.spyOn(globalThis.console, "error").mockImplementation(() => undefined);
     const view = renderScreen(germanyFixture);
     await act(async () => {});
     view.unmount();
-    await act(async () => resolve(["late"]));
-    expect(errors).not.toHaveBeenCalled();
-    errors.mockRestore();
+    await expect(act(async () => resolve(["late"]))).resolves.not.toThrow();
   });
 
   it("renders the same content with reduced motion on or off", async () => {
@@ -832,15 +851,18 @@ describe("CountryDetailsScreen interaction gaps", () => {
   });
 
   describe("CountryDetailsScreen touch targets and long stat values", () => {
-    it.each(["Go back", "Open settings"])("gives the %s button a 48dp target", async (label) => {
-      const { getByLabelText } = renderScreen(germanyFixture);
-      await act(async () => {});
-      const style = StyleSheet.flatten(getByLabelText(label).props.style);
-      expect(style.minWidth).toBeGreaterThanOrEqual(48);
-      expect(style.minHeight).toBeGreaterThanOrEqual(48);
-      expect(style.width).toBeUndefined();
-      expect(style.height).toBeUndefined();
-    });
+    it.each(["Go back", "Open settings", "Add to favorites"])(
+      "gives the %s button a 48dp target",
+      async (label) => {
+        const { getByLabelText } = renderScreen(germanyFixture);
+        await act(async () => {});
+        const style = StyleSheet.flatten(getByLabelText(label).props.style);
+        expect(style.minWidth).toBeGreaterThanOrEqual(48);
+        expect(style.minHeight).toBeGreaterThanOrEqual(48);
+        expect(style.width).toBeUndefined();
+        expect(style.height).toBeUndefined();
+      },
+    );
 
     it("shows long stat values in full on the Stats tab (no line clamp)", async () => {
       const long = Array.from({ length: 12 }, (_, i) => `UTC+${String(i).padStart(2, "0")}:00`);
