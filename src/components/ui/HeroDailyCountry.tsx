@@ -29,6 +29,8 @@ export interface HeroDailyCountryProps {
   onPress: () => void;
   /** Called when the country of the day has rolled over (UTC midnight). */
   onExpire?: () => void;
+  /** Stops the loops (globe, plane, CTA shimmer) while another climax plays. */
+  paused?: boolean;
 }
 
 const GLOBE_SIZE = 190;
@@ -198,12 +200,17 @@ function CtaShimmer({ animate, color, width }: { animate: boolean; color: string
  * data and a call to action. Only the globe and the plane move continuously
  * (plus a CTA shimmer every 3.2 s); under reduced motion nothing loops.
  */
-export function HeroDailyCountry({ country, onPress, onExpire }: HeroDailyCountryProps) {
+export function HeroDailyCountry({
+  country,
+  onPress,
+  onExpire,
+  paused = false,
+}: HeroDailyCountryProps) {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { reduced, entering } = useMotion();
   const active = useScreenActive();
-  const animate = !reduced && active;
+  const animate = !reduced && active && !paused;
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   const [target, setTarget] = useState(() => nextUtcMidnight(new Date()));

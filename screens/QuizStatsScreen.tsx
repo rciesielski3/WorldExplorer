@@ -8,14 +8,17 @@ import { useTheme } from "../context/ThemeContext";
 import { ACHIEVEMENTS } from "../utils/achievements";
 import { getStyles } from "../styles";
 import { commonTokens } from "../theme/tokens";
+import { StreakCard } from "../src/components/ui/StreakCard";
+import { getWeekActivity, nextMilestone } from "../utils/streak";
 
 export const QuizStatsScreen = ({ navigation }: any) => {
-  const { getStats, clearHistory } = useQuizHistory();
+  const { getStats, getSessions, clearHistory } = useQuizHistory();
   const { theme } = useTheme();
   const { t } = useTranslation();
   const styles = getStyles(theme);
 
   const stats = getStats();
+  const streak = stats.currentStreak;
 
   const handleClearHistory = () => {
     clearHistory();
@@ -28,6 +31,17 @@ export const QuizStatsScreen = ({ navigation }: any) => {
         showsVerticalScrollIndicator={false}
       >
         <Text style={[styles.title, localStyles.header]}>{t("quizStatistics")}</Text>
+
+        {streak > 0 && (
+          <View style={localStyles.streakCard}>
+            <StreakCard
+              streak={streak}
+              week={getWeekActivity(getSessions(), new Date())}
+              milestone={nextMilestone(streak)}
+              testID="stats-streak-card"
+            />
+          </View>
+        )}
 
         <View style={localStyles.statsGrid}>
           <View
@@ -116,6 +130,9 @@ const localStyles = StyleSheet.create({
     paddingBottom: commonTokens.spacing.xxl,
   },
   header: {
+    marginBottom: commonTokens.spacing.lg,
+  },
+  streakCard: {
     marginBottom: commonTokens.spacing.lg,
   },
   sectionTitle: {

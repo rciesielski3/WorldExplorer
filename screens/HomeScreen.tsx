@@ -19,6 +19,9 @@ import { HeroDailyCountry } from "../src/components/ui/HeroDailyCountry";
 import { Skeleton } from "../src/components/ui/Skeleton";
 import { useScreenActive } from "../hooks/useScreenActive";
 import { useGreeting } from "../hooks/useGreeting";
+import { StreakCard } from "../src/components/ui/StreakCard";
+import { useStreakCelebration } from "../hooks/useStreakCelebration";
+import { getWeekActivity, nextMilestone } from "../utils/streak";
 import { DailyChallengeCard } from "../src/components/ui/DailyChallengeCard";
 import { countries } from "../utils/countries";
 import { commonTokens } from "../theme/tokens";
@@ -49,10 +52,14 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
   const navBarInset = useNavBarInset();
   const styles = getStyles(theme);
-  const { getStats } = useQuizHistory();
+  const { getStats, getSessions } = useQuizHistory();
   const greeting = useGreeting();
   const stats = getStats();
   const streak = stats.currentStreak;
+  const week = getWeekActivity(getSessions(), new Date());
+  const milestone = nextMilestone(streak);
+  // The milestone celebration is the single climax on Home while it plays.
+  const celebrating = useStreakCelebration(streak);
 
   const [todayChallenge, setTodayChallenge] = React.useState<DailyChallengeData | null>(null);
 
@@ -70,6 +77,10 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         greeting: {
           ...commonTokens.typography.bodyLg,
           color: theme.colors.textSubtle,
+        },
+        streakWrap: {
+          marginTop: commonTokens.spacing.lg,
+          marginBottom: commonTokens.spacing.sm,
         },
         unavailable: {
           ...commonTokens.typography.bodyMd,
@@ -95,39 +106,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           fontSize: 14,
           fontWeight: "500",
           color: theme.colors.buttonStrong,
-        },
-        streakContainer: {
-          flexDirection: "row",
-          alignItems: "center",
-          borderRadius: 12,
-          padding: commonTokens.spacing.md,
-          marginTop: commonTokens.spacing.lg,
-          marginBottom: commonTokens.spacing.sm,
-          backgroundColor: theme.colors.card,
-          elevation: 1,
-        },
-        streakEmoji: {
-          fontSize: 24,
-          marginRight: commonTokens.spacing.md,
-        },
-        streakContent: {
-          flex: 1,
-        },
-        streakText: {
-          fontSize: 14,
-          fontWeight: "600",
-          marginBottom: commonTokens.spacing.xs,
-          color: theme.colors.text,
-        },
-        progressBarTrack: {
-          height: 4,
-          backgroundColor: "rgba(0, 0, 0, 0.1)",
-          borderRadius: 2,
-          overflow: "hidden",
-        },
-        progressBarFill: {
-          height: "100%",
-          backgroundColor: theme.colors.primary,
         },
       }),
     [theme],
@@ -252,6 +230,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           ) : dailyCountry ? (
             <HeroDailyCountry
               country={dailyCountry}
+              paused={celebrating !== null}
               onExpire={refreshDailyCountry}
               onPress={() => navigation.navigate("CountryDetails", { country: dailyCountry })}
             />
@@ -260,19 +239,14 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           )}
 
           {streak > 0 && (
-            <View style={localStyles.streakContainer} testID="streak-badge">
-              <Text style={localStyles.streakEmoji}>🔥</Text>
-              <View style={localStyles.streakContent}>
-                <Text style={localStyles.streakText}>{t("streakDays", { count: streak })}</Text>
-                <View style={localStyles.progressBarTrack}>
-                  <View
-                    style={[
-                      localStyles.progressBarFill,
-                      { width: `${Math.min((streak / 365) * 100, 100)}%` },
-                    ]}
-                  />
-                </View>
-              </View>
+            <View style={localStyles.streakWrap}>
+              <StreakCard
+                streak={streak}
+                week={week}
+                milestone={milestone}
+                celebrating={celebrating}
+                testID="streak-badge"
+              />
             </View>
           )}
 

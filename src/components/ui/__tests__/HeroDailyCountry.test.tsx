@@ -235,6 +235,19 @@ describe("HeroDailyCountry", () => {
       expect(view.getByTestId("flight-path", { includeHiddenElements: true })).toBeTruthy();
     });
 
+    it("starts no loop and mounts no FlightPath while paused by another climax", async () => {
+      const view = await renderWithTheme(
+        <HeroDailyCountry country={japan} onPress={jest.fn()} paused />,
+      );
+      act(() => {
+        fireEvent(view.getByTestId("hero-daily-country"), "layout", {
+          nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 300 } },
+        });
+      });
+      expect(withRepeat).not.toHaveBeenCalled();
+      expect(view.queryByTestId("flight-path", { includeHiddenElements: true })).toBeNull();
+    });
+
     it("mounts no FlightPath until the hero has been measured (zero width)", async () => {
       const view = await renderWithTheme(<HeroDailyCountry country={japan} onPress={jest.fn()} />);
       expect(view.queryByTestId("flight-path", { includeHiddenElements: true })).toBeNull();
