@@ -56,4 +56,33 @@ describe("FactTile", () => {
     );
     expect(StyleSheet.flatten(getByText("Berlin").props.style).color).toBe(theme.colors.text);
   });
+
+  it("keeps a very long value and a long label complete and wrapping", async () => {
+    const value = Array.from({ length: 40 }, (_, i) => `Language${i}`).join(", ");
+    const label = "A rather long localized label that must wrap";
+    const { getByText } = await renderWithTheme(
+      <FactTile icon="translate" label={label} value={value} />,
+    );
+    for (const node of [getByText(value), getByText(label)]) {
+      expect(node.props.numberOfLines).toBeUndefined();
+      expect(node.props.ellipsizeMode).toBeUndefined();
+    }
+    // The label shrinks next to its icon so it wraps instead of pushing the tile wider.
+    expect(StyleSheet.flatten(getByText(label).props.style).flexShrink).toBe(1);
+  });
+
+  it("uses the label as the testID and the accessible name of each tile", async () => {
+    const { findByTestId } = await renderWithTheme(
+      <>
+        <FactTile icon="cash" label="Currency" value="EUR, USD" />
+        <FactTile icon="bank" label="Capital" value="Berlin" />
+      </>,
+    );
+    expect((await findByTestId("fact-tile-Currency")).props.accessibilityLabel).toBe(
+      "Currency: EUR, USD",
+    );
+    expect((await findByTestId("fact-tile-Capital")).props.accessibilityLabel).toBe(
+      "Capital: Berlin",
+    );
+  });
 });

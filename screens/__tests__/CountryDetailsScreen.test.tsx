@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 import { render, fireEvent, act, cleanup } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
@@ -628,5 +628,206 @@ describe("CountryDetailsScreen fix round 1", () => {
     await act(async () => {});
 
     expect(view.queryByText("Fact of Germany")).toBeNull();
+  });
+});
+
+describe("CountryDetailsScreen interaction gaps", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    jest.clearAllMocks();
+    (useReducedMotion as jest.Mock).mockReturnValue(false);
+  });
+
+  it("gives every interactive element a role and a non-empty label", async () => {
+    const { getAllByRole } = renderScreen(germanyFixture);
+    await act(async () => {});
+
+    const buttons = getAllByRole("button");
+    expect(buttons.map((b) => b.props.accessibilityLabel)).toEqual(
+      expect.arrayContaining([
+        "Go back",
+        "Open settings",
+        "Add to favorites",
+        "Test Your Knowledge",
+        "Show on map",
+        "Compare Germany",
+      ]),
+    );
+    buttons.forEach((b) => expect(String(b.props.accessibilityLabel).trim()).not.toBe(""));
+    expect(getAllByRole("tab").map((t) => t.props.accessibilityLabel)).toEqual([
+      "Info",
+      "Stats",
+      "Map",
+      "Facts",
+    ]);
+  });
+
+  it("opens settings from the top bar", async () => {
+    const { getByLabelText } = renderScreen(germanyFixture);
+    await act(async () => {});
+
+    fireEvent.press(getByLabelText("Open settings"));
+
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith("Settings");
+  });
+
+  it("opens the map with this country's coordinates, name and data", async () => {
+    const { getByLabelText } = renderScreen(germanyFixture);
+    await act(async () => {});
+
+    fireEvent.press(getByLabelText("Show on map"));
+
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith("Map", {
+      latitude: germanyFixture.lat,
+      longitude: germanyFixture.lng,
+      countryName: "Germany",
+      country: germanyFixture,
+    });
+  });
+
+  it("falls back to 0,0 for a country without coordinates instead of NaN", async () => {
+    const noCoords = { ...germanyFixture, lat: undefined, lng: undefined } as unknown as Country;
+    const { getByLabelText } = renderScreen(noCoords);
+    await act(async () => {});
+
+    fireEvent.press(getByLabelText("Show on map"));
+
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "Map",
+      expect.objectContaining({ latitude: 0, longitude: 0 }),
+    );
+  });
+
+  it("starts on Info and selects exactly the pressed tab", async () => {
+    const { getAllByRole, getByRole } = renderScreen(germanyFixture);
+    await act(async () => {});
+    const selected = () =>
+      getAllByRole("tab")
+        .filter((t) => t.props.accessibilityState?.selected)
+        .map((t) => t.props.accessibilityLabel);
+
+    expect(selected()).toEqual(["Info"]);
+    for (const name of ["Stats", "Map", "Facts", "Info"]) {
+      fireEvent.press(getByRole("tab", { name }));
+      expect(selected()).toEqual([name]);
+    }
+  });
+
+  it("adds and removes the favorite with the heart, flipping its label each time", async () => {
+    const { getByTestId } = renderScreen(germanyFixture);
+    await act(async () => {});
+    const label = () => getByTestId("favorite-btn").props.accessibilityLabel;
+    expect(label()).toBe("Add to favorites");
+
+    await act(async () => {
+      fireEvent.press(getByTestId("favorite-btn"));
+    });
+    expect(label()).toBe("Remove from favorites");
+
+    await act(async () => {
+      fireEvent.press(getByTestId("favorite-btn"));
+    });
+    expect(label()).toBe("Add to favorites");
+  });
+
+  it("shows 'No data' for missing stats instead of undefined", async () => {
+    const sparse = {
+      ...germanyFixture,
+      subregion: undefined,
+      area: undefined,
+      timezones: undefined,
+      borders: undefined,
+    } as unknown as Country;
+    const { getByRole, getAllByText, queryByText } = renderScreen(sparse);
+    await act(async () => {});
+
+    fireEvent.press(getByRole("tab", { name: "Stats" }));
+
+    expect(getAllByText("No data")).toHaveLength(4);
+    expect(queryByText(/undefined|NaN/)).toBeNull();
+  });
+
+  it("lists timezones and borders on the Stats tab", async () => {
+    const country = {
+      ...germanyFixture,
+      timezones: ["UTC+01:00", "UTC+02:00"],
+      borders: ["FRA", "POL"],
+    } as Country;
+    const { getByRole, getByText } = renderScreen(country);
+    await act(async () => {});
+
+    fireEvent.press(getByRole("tab", { name: "Stats" }));
+
+    expect(getByText("UTC+01:00, UTC+02:00")).toBeTruthy();
+    expect(getByText("FRA, POL")).toBeTruthy();
+  });
+
+  it("shows a spinner while facts load, then the empty message when there are none", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    let resolve: (facts: string[]) => void = () => undefined;
+    (fetchHistoricalFacts as jest.Mock).mockReturnValueOnce(
+      new Promise<string[]>((r) => {
+        resolve = r;
+      }),
+    );
+    const { getByRole, queryByText, UNSAFE_getByType } = renderScreen(germanyFixture);
+    await act(async () => {});
+    fireEvent.press(getByRole("tab", { name: "Facts" }));
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { ActivityIndicator } = require("react-native");
+    expect(UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
+    expect(queryByText("Available soon")).toBeNull();
+
+    await act(async () => resolve([]));
+
+    expect(queryByText("Available soon")).toBeTruthy();
+    expect(() => UNSAFE_getByType(ActivityIndicator)).toThrow();
+  });
+
+  it("ignores facts that arrive after unmount", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    let resolve: (facts: string[]) => void = () => undefined;
+    (fetchHistoricalFacts as jest.Mock).mockReturnValueOnce(
+      new Promise<string[]>((r) => {
+        resolve = r;
+      }),
+    );
+    const errors = jest.spyOn(globalThis.console, "error").mockImplementation(() => undefined);
+    const view = renderScreen(germanyFixture);
+    await act(async () => {});
+    view.unmount();
+    await act(async () => resolve(["late"]));
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it("renders the same content with reduced motion on or off", async () => {
+    const text = (root: ReturnType<typeof renderScreen>) =>
+      JSON.stringify(root.toJSON(), (key, value) =>
+        key === "style" || key === "entering" ? undefined : value,
+      );
+    (useReducedMotion as jest.Mock).mockReturnValue(false);
+    const full = renderScreen(germanyFixture);
+    await act(async () => {});
+    const withMotion = text(full);
+    full.unmount();
+
+    (useReducedMotion as jest.Mock).mockReturnValue(true);
+    const reduced = renderScreen(germanyFixture);
+    await act(async () => {});
+
+    expect(text(reduced)).toBe(withMotion);
+  });
+
+  it("gives the call-to-action buttons no fixed height so they grow with the font", () => {
+    const styles = getStyles(lightTheme as unknown as Parameters<typeof getStyles>[0]);
+    for (const key of ["button", "countryQuizButton", "countryMapButton"] as const) {
+      const flat = StyleSheet.flatten(styles[key]) as ViewStyle;
+      expect(flat.height).toBeUndefined();
+      expect(flat.maxHeight).toBeUndefined();
+    }
   });
 });
