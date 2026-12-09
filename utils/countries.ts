@@ -1,5 +1,6 @@
 import countriesData from "../data/countries.json";
 import { retryWithBackoffNamed } from "./retry";
+import { normalizeSearchText } from "./normalize";
 
 export type Country = (typeof countriesData.countries)[number];
 
@@ -32,13 +33,14 @@ export const getLocalizedCountryName = (country: Country, language: string) => {
 };
 
 export const getSearchableCountryText = (country: Country) =>
-  [
-    country.translations?.en?.name,
-    country.translations?.pl?.name,
-    country.translations?.de?.name,
-    country.translations?.es?.name,
-    country.capital,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+  normalizeSearchText(
+    [
+      country.translations?.en?.name,
+      country.translations?.pl?.name,
+      country.translations?.de?.name,
+      country.translations?.es?.name,
+      country.capital,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
