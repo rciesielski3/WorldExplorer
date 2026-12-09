@@ -186,5 +186,9 @@
   "a11yAddFavorite": "Dodaj {{name}} do ulubionych",
   "a11yRemoveFavorite": "Usuń {{name}} z ulubionych",
   "addToComparison": "Dodaj {{country}} do porównania",
-  "exploreResultCount": "Kraje: {{count}}"
+  "exploreResultCount": "Kraje: {{count}}",
+  "didYouKnow": "Czy wiesz, że…",
+  "populationWorldShare": "≈ {{percent}} % ludności świata",
+  "populationWorldShareTiny": "Mniej niż {{percent}} % ludności świata",
+  "compareCountry": "Porównaj"
 }

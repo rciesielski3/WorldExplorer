@@ -9,6 +9,15 @@ import {
   FlatList,
   ActivityIndicator,
 } from "react-native";
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import MapView, { Marker } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -17,19 +26,27 @@ import { StackScreenProps } from "@react-navigation/stack";
 
 import { useTheme } from "../context/ThemeContext";
 import { useFavorites } from "../context/FavoritesContext";
+import { useMotion } from "../hooks/useMotion";
+import { useScreenActive } from "../hooks/useScreenActive";
 import { getStyles } from "../styles";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { ContentContainer } from "../src/components/ContentContainer";
 import AdBanner from "../src/components/AdBanner";
+import { Card } from "../src/components/ui/Card";
+import { FactTile } from "../src/components/ui/FactTile";
+import { PopulationBar } from "../src/components/ui/PopulationBar";
+import { REGION_KEYS, getRegionGradient } from "../src/components/ui/region";
 import { FLAG_ASSETS } from "../utils/flagAssets";
 import { fetchHistoricalFacts } from "../utils/historicalFacts";
+import { getDidYouKnow } from "../utils/didYouKnow";
+import { formatNumber, formatCurrencies, formatLanguages } from "../utils/formatters";
 import {
-  formatNumber,
-  formatPopulation,
-  formatCurrencies,
-  formatLanguages,
-} from "../utils/formatters";
-import { getLocalizedCountryName, type Country } from "../utils/countries";
+  getLocalizedCountryName,
+  getLocalizedOfficialName,
+  type Country,
+} from "../utils/countries";
+import { WORLD_POPULATION } from "../utils/worldPopulation";
+import { commonTokens } from "../theme/tokens";
 import type { RootStackParamList } from "../types/navigation";
 
 interface Coordinates {
@@ -61,6 +78,163 @@ const getCoordinates = (country: Country | undefined): Coordinates => ({
   longitude: country?.lng ?? 0,
 });
 
+const FLAG_WIDTH = 96;
+const FLAG_HEIGHT = 72;
+const FLAG_FLOAT_RISE = -6;
+const FLAG_FLOAT_HALF_PERIOD_MS = 2500;
+
+interface CountryHeaderProps {
+  country: Country;
+  name: string;
+  isFavorite: boolean;
+  onToggleFavorite: () => void;
+}
+
+/**
+ * Gradient header: same region gradient and scrim as CountryCard, so white
+ * text keeps its contrast. The flag floats while the screen is active and
+ * motion is not reduced; nothing else on the screen loops.
+ */
+function CountryHeader({ country, name, isFavorite, onToggleFavorite }: CountryHeaderProps) {
+  const { t, i18n } = useTranslation();
+  const { theme } = useTheme();
+  const { reduced, entering } = useMotion();
+  const active = useScreenActive();
+  const float = useSharedValue(0);
+  const animate = !reduced && active;
+
+  React.useEffect(() => {
+    float.value = 0;
+    if (!animate) return;
+    float.value = withRepeat(
+      withTiming(FLAG_FLOAT_RISE, {
+        duration: FLAG_FLOAT_HALF_PERIOD_MS,
+        easing: Easing.bezier(0.45, 0, 0.55, 1),
+      }),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(float);
+  }, [animate, float]);
+
+  const flagStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }] }));
+
+  const { colors, hero } = theme;
+  const gradient = getRegionGradient(theme, country.region);
+  const regionKey = country.region ? REGION_KEYS[country.region] : undefined;
+  const region = regionKey ? t(regionKey) : country.region;
+  const subtitle = [getLocalizedOfficialName(country, i18n.language), country.capital]
+    .filter((part): part is string => Boolean(part) && part !== name)
+    .join(" · ");
+
+  return (
+    <Animated.View entering={entering(0)} testID="country-header" style={headerStyles.container}>
+      <LinearGradient
+        colors={gradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <View
+        testID="country-header-scrim"
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: hero.scrim }]}
+      />
+      <View style={headerStyles.topRow}>
+        {region ? (
+          <View style={[headerStyles.pill, { borderColor: colors.onAccent }]}>
+            <Text style={[headerStyles.pillText, { color: colors.onAccent }]}>{region}</Text>
+          </View>
+        ) : (
+          <View />
+        )}
+        <TouchableOpacity
+          onPress={onToggleFavorite}
+          activeOpacity={0.6}
+          style={headerStyles.heart}
+          testID="favorite-btn"
+          accessibilityRole="button"
+          accessibilityLabel={isFavorite ? t("removeFromFavorites") : t("addToFavorites")}
+          accessibilityState={{ selected: isFavorite }}
+        >
+          <MaterialCommunityIcons
+            name={isFavorite ? "heart" : "heart-outline"}
+            size={26}
+            color={colors.onAccent}
+          />
+        </TouchableOpacity>
+      </View>
+      <Animated.View testID="country-header-flag" style={[headerStyles.flagWrap, flagStyle]}>
+        <Image
+          source={FLAG_ASSETS[country.flagPath]}
+          style={headerStyles.flag}
+          resizeMode="contain"
+          accessible={false}
+        />
+      </Animated.View>
+      <Text testID="country-header-name" style={[headerStyles.name, { color: colors.onAccent }]}>
+        {name}
+      </Text>
+      {subtitle ? (
+        <Text style={[headerStyles.subtitle, { color: colors.onAccent }]}>{subtitle}</Text>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+const headerStyles = StyleSheet.create({
+  container: {
+    borderRadius: commonTokens.borderRadius.xl,
+    overflow: "hidden",
+    padding: commonTokens.spacing.md,
+    marginBottom: commonTokens.spacing.md,
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: commonTokens.spacing.sm,
+  },
+  pill: {
+    flexShrink: 1,
+    borderWidth: 1,
+    borderRadius: commonTokens.borderRadius.full,
+    paddingHorizontal: commonTokens.spacing.sm,
+    paddingVertical: commonTokens.spacing.xs,
+  },
+  pillText: { ...commonTokens.typography.titleMd },
+  heart: {
+    minWidth: commonTokens.touchTarget.minimum,
+    minHeight: commonTokens.touchTarget.minimum,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  flagWrap: { alignSelf: "flex-start", marginTop: commonTokens.spacing.xs },
+  flag: { width: FLAG_WIDTH, height: FLAG_HEIGHT, borderRadius: commonTokens.borderRadius.sm },
+  name: { ...commonTokens.typography.display, marginTop: commonTokens.spacing.sm },
+  subtitle: { ...commonTokens.typography.bodyLg, marginTop: commonTokens.spacing.xs },
+});
+
+const detailStyles = StyleSheet.create({
+  tiles: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: commonTokens.spacing.sm,
+  },
+  block: { marginTop: commonTokens.spacing.sm },
+  didYouKnowHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: commonTokens.spacing.xs,
+  },
+  didYouKnowTitle: { ...commonTokens.typography.titleMd },
+  didYouKnowText: { ...commonTokens.typography.bodyMd, marginTop: commonTokens.spacing.xs },
+  compareButton: {
+    borderWidth: 1,
+    marginBottom: 0,
+  },
+});
+
 const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navigation }) => {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -90,17 +264,10 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
 
   const countryName = getLocalizedCountryName(country, i18n.language);
   const capital = country.capital ?? t("noData");
-  const population = formatPopulation(country.population) ?? t("noData");
-  const currencies = formatCurrencies(country.currencies) ?? t("noData");
-  const languages = formatLanguages(country.languages) ?? t("noData");
-  const regionLine = [country.region, country.subregion].filter(Boolean).join(" · ");
-
-  const infoStats: Stat[] = [
-    { label: t("capital"), value: capital },
-    { label: t("population"), value: population },
-    { label: t("currency"), value: currencies },
-    { label: t("languages"), value: languages },
-  ];
+  const currencies = formatCurrencies(country.currencies);
+  const languages = formatLanguages(country.languages);
+  const didYouKnow = getDidYouKnow(country.code);
+  const favorite = isFavorited(country.code);
 
   const extendedStats: Stat[] = [
     { label: t("region"), value: country.region ?? t("noData") },
@@ -145,29 +312,16 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
     </View>
   );
 
-  const renderInfoCard = (title: string, value: string, icon?: string): React.JSX.Element => (
-    <View style={styles.countryInfoCard}>
-      <View style={styles.countryInfoCardHeader}>
-        {icon && (
-          <MaterialCommunityIcons
-            name={icon}
-            size={20}
-            color={theme.colors.button}
-            style={styles.countryInfoCardIcon}
-          />
-        )}
-        <Text style={styles.countryInfoCardTitle} numberOfLines={1} ellipsizeMode="tail">
-          {title}
-        </Text>
-      </View>
-      <Text style={styles.countryInfoCardValue} numberOfLines={2} ellipsizeMode="tail">
-        {value}
-      </Text>
-    </View>
-  );
-
   const handleNavigateToSettings = (): void => {
     navigation.navigate("Settings");
+  };
+
+  const handleCompare = (): void => {
+    navigation.navigate("Comparison", { initialCountries: [country] });
+  };
+
+  const handleToggleFavorite = (): void => {
+    void toggleFavorite(country.code);
   };
 
   const handleNavigateToQuiz = (): void => {
@@ -195,22 +349,6 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
             <Text style={styles.countryBackText}>{t("back")}</Text>
             <View style={styles.countryTopBarSpacer} />
             <TouchableOpacity
-              onPress={() => toggleFavorite(country.code)}
-              activeOpacity={0.6}
-              style={styles.countryTopBarButton}
-              testID="favorite-btn"
-              accessibilityRole="button"
-              accessibilityLabel={
-                isFavorited(country.code) ? t("removeFromFavorites") : t("addToFavorites")
-              }
-            >
-              <MaterialCommunityIcons
-                name={isFavorited(country.code) ? "heart" : "heart-outline"}
-                size={24}
-                color={theme.colors.error}
-              />
-            </TouchableOpacity>
-            <TouchableOpacity
               onPress={handleNavigateToSettings}
               accessibilityRole="button"
               accessibilityLabel={t("a11yOpenSettings")}
@@ -221,32 +359,12 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
             </TouchableOpacity>
           </View>
 
-          <View style={styles.countryHeroSection}>
-            <View style={styles.countryHeroCard}>
-              <Image
-                source={FLAG_ASSETS[country.flagPath]}
-                style={styles.countryHeroFlag}
-                resizeMode="cover"
-              />
-              <View style={styles.countryHeroOverlay} />
-              <View style={styles.countryHeroText}>
-                <Text style={styles.countryHeroName}>{countryName}</Text>
-                <Text style={styles.countryHeroRegion}>{regionLine || t("noData")}</Text>
-              </View>
-            </View>
-
-            <View style={styles.countryHeaderCard}>
-              <View>
-                <Text style={styles.countryHeaderName}>{countryName}</Text>
-                <Text style={styles.countryHeaderCapital}>
-                  {t("capital")}: {capital}
-                </Text>
-              </View>
-              <View style={styles.countryRegionBadge}>
-                <Text style={styles.countryRegionBadgeText}>{country.region ?? t("noData")}</Text>
-              </View>
-            </View>
-          </View>
+          <CountryHeader
+            country={country}
+            name={countryName}
+            isFavorite={favorite}
+            onToggleFavorite={handleToggleFavorite}
+          />
 
           <View style={styles.countryTabRow}>
             {DETAIL_TABS.map((tab) => {
@@ -271,30 +389,58 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
           </View>
 
           {activeTab === "info" && (
-            <View>
-              <View style={styles.countryInfoSection}>
-                {renderInfoCard(t("population"), population, "account-group")}
-                {renderInfoCard(
-                  t("area"),
-                  `${formatNumber(country.area) ?? t("noData")} km²`,
-                  "map",
-                )}
-                {renderInfoCard(t("languages"), languages, "translate")}
+            <View testID="info-tab">
+              <View style={detailStyles.tiles}>
+                {country.capital ? (
+                  <FactTile icon="bank" label={t("capital")} value={country.capital} />
+                ) : null}
+                {currencies ? (
+                  <FactTile icon="cash" label={t("currency")} value={currencies} />
+                ) : null}
+                {languages ? (
+                  <FactTile icon="translate" label={t("languages")} value={languages} />
+                ) : null}
+                {country.area ? (
+                  <FactTile
+                    icon="vector-square"
+                    label={t("area")}
+                    value={`${formatNumber(country.area)} km²`}
+                  />
+                ) : null}
               </View>
-
-              <View style={styles.countryFactCard}>
-                <View style={styles.countryFactHeader}>
-                  <MaterialCommunityIcons name="creation" size={16} color={theme.colors.button} />
-                  <Text style={styles.countryFactLabel}>{t("countryFact")}</Text>
+              {country.population ? (
+                <View style={detailStyles.block}>
+                  <PopulationBar
+                    population={country.population}
+                    worldPopulation={WORLD_POPULATION}
+                  />
                 </View>
-                <Text style={styles.countryFactText}>
-                  {t("countryFactText", {
-                    country: countryName,
-                    region: country.region ?? t("noData"),
-                    capital,
-                  })}
-                </Text>
-              </View>
+              ) : null}
+              {didYouKnow ? (
+                <View style={detailStyles.block}>
+                  <Card
+                    variant="glass"
+                    testID="did-you-know"
+                    accessibilityLabel={`${t("didYouKnow")} ${didYouKnow}`}
+                  >
+                    <View style={detailStyles.didYouKnowHeader}>
+                      <MaterialCommunityIcons
+                        name="lightbulb-on-outline"
+                        size={16}
+                        color={theme.colors.textSubtle}
+                      />
+                      <Text
+                        style={[detailStyles.didYouKnowTitle, { color: theme.colors.textSubtle }]}
+                      >
+                        {t("didYouKnow")}
+                      </Text>
+                    </View>
+                    <Text style={[detailStyles.didYouKnowText, { color: theme.colors.text }]}>
+                      {didYouKnow}
+                    </Text>
+                  </Card>
+                </View>
+              ) : null}
             </View>
           )}
 
@@ -369,6 +515,30 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
                   color={theme.colors.buttonText}
                 />
                 <Text style={styles.buttonText}>{t("showOnMap")}</Text>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              testID="compare-btn"
+              style={[
+                styles.button,
+                detailStyles.compareButton,
+                { backgroundColor: "transparent", borderColor: theme.colors.button },
+              ]}
+              onPress={handleCompare}
+              accessibilityRole="button"
+              accessibilityLabel={t("addToComparison", { country: countryName })}
+              activeOpacity={0.82}
+            >
+              <View style={styles.countryCtaContent}>
+                <MaterialCommunityIcons
+                  name="compare-horizontal"
+                  size={20}
+                  color={theme.colors.text}
+                />
+                <Text style={[styles.buttonText, { color: theme.colors.text }]}>
+                  {t("compareCountry")}
+                </Text>
               </View>
             </TouchableOpacity>
           </View>

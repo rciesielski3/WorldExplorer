@@ -445,12 +445,14 @@ export const getStyles = (theme: Theme) =>
     },
     countryTabRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       gap: 8,
       marginBottom: 14,
     },
     countryTab: {
-      flex: 1,
-      minHeight: 42,
+      flexGrow: 1,
+      flexBasis: 72,
+      minHeight: commonTokens.touchTarget.minimum,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
