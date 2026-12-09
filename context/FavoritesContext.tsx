@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useState } from "react";
+import React, { ReactNode, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNetInfo } from "@react-native-community/netinfo";
 import { db } from "../firebase-config";
@@ -34,6 +34,9 @@ const FAVORITES_STORAGE_KEY = "worldexplorer_favorites";
 export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
+  // Latest committed set. toggleFavorite reads it instead of the render closure,
+  // so two taps before a re-render (double tap) both build on the previous one.
+  const favoritesRef = useRef<Set<string>>(new Set());
   const netInfo = useNetInfo();
 
   // Load favorites from AsyncStorage on mount
@@ -42,7 +45,9 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
       try {
         const stored = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
         if (stored) {
-          setFavorites(new Set(JSON.parse(stored)));
+          const loaded = new Set<string>(JSON.parse(stored));
+          favoritesRef.current = loaded;
+          setFavorites(loaded);
         }
         setIsLoading(false);
       } catch (error) {
@@ -117,13 +122,14 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   }, [netInfo.isConnected]);
 
   const toggleFavorite = async (countryCode: string) => {
-    const updated = new Set(favorites);
+    const updated = new Set(favoritesRef.current);
     const isRemoving = updated.has(countryCode);
     if (isRemoving) {
       updated.delete(countryCode);
     } else {
       updated.add(countryCode);
     }
+    favoritesRef.current = updated;
     setFavorites(updated);
 
     // Persist to AsyncStorage
