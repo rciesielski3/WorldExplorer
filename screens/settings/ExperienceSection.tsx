@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { usePreferences } from "../../context/PreferencesContext";
 import { Card } from "../../src/components/ui/Card";
 import { commonTokens } from "../../theme/tokens";
+import { triggerLightHaptic } from "../../utils/haptics";
 import { SectionHeader, ToggleRow } from "./SettingsParts";
 
 /** Sound, haptics and reduce motion. Haptics and motion are stored preferences that apply at once. */
@@ -17,7 +18,10 @@ export function ExperienceSection() {
       <ToggleRow
         label={t("sound")}
         value={soundEnabled}
-        onToggle={setSoundEnabled}
+        onToggle={(value) => {
+          void triggerLightHaptic();
+          setSoundEnabled(value);
+        }}
         iconOn="volume-high"
         iconOff="volume-off"
         switchTestID="toggle-sound-effects"
@@ -27,7 +31,11 @@ export function ExperienceSection() {
       <ToggleRow
         label={t("hapticFeedback")}
         value={hapticsEnabled}
-        onToggle={(value) => void setHapticsEnabled(value)}
+        onToggle={(value) => {
+          // Fired before the flag changes, so turning haptics off still confirms once.
+          void triggerLightHaptic();
+          void setHapticsEnabled(value);
+        }}
         iconOn="vibrate"
         iconOff="vibrate-off"
         switchTestID="toggle-haptics"

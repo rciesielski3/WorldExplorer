@@ -2,6 +2,7 @@ import React from "react";
 import { Text } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { AppearanceSection } from "../AppearanceSection";
 import { useTheme } from "../../../context/ThemeContext";
 import { renderSection } from "./helpers";
@@ -9,8 +10,8 @@ import en from "../../../locales/en.json";
 
 jest.mock("@react-native-picker/picker", () => {
   const ReactActual = jest.requireActual("react");
-  const PickerMock = ({ children }: { children: React.ReactNode }) =>
-    ReactActual.createElement("Picker", null, children);
+  const PickerMock = ({ children, ...props }: { children: React.ReactNode }) =>
+    ReactActual.createElement("Picker", props, children);
   PickerMock.Item = () => null;
   return { Picker: PickerMock };
 });
@@ -47,7 +48,7 @@ describe("AppearanceSection", () => {
       fireEvent.press(view.getByLabelText(en.themeSystem));
     });
     expect(view.getByTestId("mode").props.children).toBe("system:light");
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith("app_theme_preference", "system");
+    expect(AsyncStorage.removeItem).toHaveBeenCalledWith("app_theme_preference");
   });
 
   it("keeps the legacy dark-mode toggle ids out of the screen", async () => {
@@ -55,5 +56,24 @@ describe("AppearanceSection", () => {
     expect(view.queryByTestId("toggle-dark-mode")).toBeNull();
     expect(view.getByText(en.appearance)).toBeTruthy();
     expect(view.getByText(en.language)).toBeTruthy();
+  });
+
+  it("header icon is a sun in light and a moon in dark, and follows a change", async () => {
+    const view = await renderSection(<AppearanceSection />, "light");
+    const icons = () =>
+      view
+        .UNSAFE_getAllByType(MaterialCommunityIcons)
+        .map((i: { props: { name: string } }) => i.props.name);
+    expect(icons()).toContain("white-balance-sunny");
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(en.themeDark));
+    });
+    expect(icons()).toContain("weather-night");
+    expect(icons()).not.toContain("white-balance-sunny");
+  });
+
+  it("labels the language picker", async () => {
+    const view = await renderSection(<AppearanceSection />);
+    expect(view.getByLabelText(en.language, { includeHiddenElements: true })).toBeTruthy();
   });
 });

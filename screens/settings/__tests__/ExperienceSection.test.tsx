@@ -89,4 +89,23 @@ describe("ExperienceSection", () => {
     await press(view, "toggle-sound-effects");
     expect(view.getByTestId("toggle-sound-effects-icon").props.name).toBe("volume-off");
   });
+
+  describe("light haptic on toggles (not just the switch's own)", () => {
+    let spy: jest.SpyInstance;
+    beforeEach(() => {
+      spy = jest.spyOn(haptics, "triggerLightHaptic").mockResolvedValue(undefined);
+    });
+    afterEach(() => spy.mockRestore());
+
+    // ToggleSwitch fires one haptic itself; the section adds the one the old screen had.
+    it.each(["toggle-sound-effects", "toggle-haptics"])(
+      "%s fires two haptics per press",
+      async (id) => {
+        const view = await renderSection(<ExperienceSection />);
+        spy.mockClear();
+        await press(view, id);
+        expect(spy).toHaveBeenCalledTimes(2);
+      },
+    );
+  });
 });

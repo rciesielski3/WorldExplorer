@@ -77,6 +77,7 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
   const handleNotificationToggle = async () => {
     const newSettings = { ...notificationSettings, enabled: !notificationSettings.enabled };
     setNotificationSettings(newSettings);
+    void triggerLightHaptic();
     await persistNotificationSettings(newSettings);
   };
 

@@ -114,4 +114,16 @@ describe("DangerZone (reset data)", () => {
     });
     expect(view.queryByText(en.resetDataSuccess)).toBeNull();
   });
+
+  it("a late confirm tap after a successful reset does not clear again", async () => {
+    const view = await open();
+    const confirm = view.getByTestId("confirm-dialog-confirm");
+    await act(async () => {
+      fireEvent.press(confirm);
+      // The reset finishes while the modal is still fading out (not yet unmounted).
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+      fireEvent.press(confirm);
+    });
+    expect(storage.clear).toHaveBeenCalledTimes(1);
+  });
 });

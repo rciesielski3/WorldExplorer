@@ -4,6 +4,7 @@ import { act, fireEvent } from "@testing-library/react-native";
 import { QuizSection } from "../QuizSection";
 import { renderSection } from "./helpers";
 import en from "../../../locales/en.json";
+import * as haptics from "../../../utils/haptics";
 import { logger } from "../../../utils/logger";
 
 jest.mock("../../../utils/logger", () => ({
@@ -69,5 +70,16 @@ describe("QuizSection", () => {
     mockLoad.mockResolvedValue({ enabled: true, time: "09:00" });
     const view = await renderSection(<QuizSection onOpenQuizStats={jest.fn()} />);
     expect(view.getAllByText(en.dailyChallengeReminder)).toHaveLength(1);
+  });
+
+  it("fires the section's light haptic on the reminder toggle (besides the switch's own)", async () => {
+    const spy = jest.spyOn(haptics, "triggerLightHaptic").mockResolvedValue(undefined);
+    const view = await renderSection(<QuizSection onOpenQuizStats={jest.fn()} />);
+    spy.mockClear();
+    await act(async () => {
+      fireEvent.press(view.getByTestId("notification-toggle"));
+    });
+    expect(spy).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
   });
 });

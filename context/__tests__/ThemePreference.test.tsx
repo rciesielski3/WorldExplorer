@@ -135,7 +135,7 @@ describe("ThemeContext preference (system | light | dark)", () => {
     expect(view.getByTestId("mode").props.children).toBe("light");
 
     await press(view, "set-system");
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith(THEME_KEY, "system");
+    expect(AsyncStorage.removeItem).toHaveBeenCalledWith(THEME_KEY);
     expect(view.getByTestId("mode").props.children).toBe("dark");
   });
 
@@ -160,5 +160,23 @@ describe("ThemeContext preference (system | light | dark)", () => {
     const view = await mount("dark");
     await press(view, "set-light");
     expect(view.getByTestId("mode").props.children).toBe("light");
+  });
+
+  it("choosing system removes the stored key instead of writing a value (downgrade safety)", async () => {
+    const view = await mount("dark");
+    (AsyncStorage.removeItem as jest.Mock).mockClear();
+    (AsyncStorage.setItem as jest.Mock).mockClear();
+    await press(view, "set-system");
+    expect(AsyncStorage.removeItem).toHaveBeenCalledWith(THEME_KEY);
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+    expect(await AsyncStorage.getItem(THEME_KEY)).toBeNull();
+    expect(view.getByTestId("pref").props.children).toBe("system");
+  });
+
+  it("keeps system in memory when removing the key fails", async () => {
+    const view = await mount("dark");
+    (AsyncStorage.removeItem as jest.Mock).mockRejectedValueOnce(new Error("io"));
+    await press(view, "set-system");
+    expect(view.getByTestId("pref").props.children).toBe("system");
   });
 });

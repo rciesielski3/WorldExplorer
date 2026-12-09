@@ -113,11 +113,15 @@ export interface Notice {
 /** Result or error message; both buttons dismiss, so a double tap is harmless. */
 export function NoticeDialog({ notice, onClose }: { notice: Notice | null; onClose: () => void }) {
   const { t } = useTranslation();
+  // Keep the last notice so the text does not blank while the Modal fades out.
+  const lastNotice = React.useRef<Notice | null>(notice);
+  if (notice) lastNotice.current = notice;
+  const shown = notice ?? lastNotice.current;
   return (
     <ConfirmDialog
       visible={notice !== null}
-      title={notice?.title ?? ""}
-      message={notice?.message}
+      title={shown?.title ?? ""}
+      message={shown?.message}
       confirmLabel={t("ok")}
       cancelLabel={t("close")}
       onConfirm={onClose}

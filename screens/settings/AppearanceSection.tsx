@@ -59,6 +59,7 @@ export function AppearanceSection() {
           }}
         >
           <Picker
+            accessibilityLabel={t("language")}
             selectedValue={language}
             onValueChange={handleLanguageChange}
             style={{ color: theme.colors.text }}

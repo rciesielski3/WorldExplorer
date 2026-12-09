@@ -89,7 +89,10 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   const setThemePreference = useCallback(async (preference: ThemePreference) => {
     setPreferenceState(preference);
     try {
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, preference);
+      // "system" is the absence of a choice: older builds read any stored value
+      // as an explicit light/dark theme, so remove the key instead of writing it.
+      if (preference === "system") await AsyncStorage.removeItem(THEME_STORAGE_KEY);
+      else await AsyncStorage.setItem(THEME_STORAGE_KEY, preference);
     } catch (err) {
       logger.warn("Failed to save theme preference to AsyncStorage", {
         context: "ThemeProvider",

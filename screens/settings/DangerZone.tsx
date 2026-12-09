@@ -45,7 +45,8 @@ export function DangerZone() {
           },
         });
         setNotice({ title: t("error"), message: t("resetDataFailed") });
-      } finally {
+        // Only a failure re-arms the button; after success a late tap on the
+        // fading dialog must not clear again.
         resetting.current = false;
       }
     })();
