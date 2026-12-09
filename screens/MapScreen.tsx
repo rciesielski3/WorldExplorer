@@ -217,29 +217,31 @@ const TopBar = ({
 }) => {
   const { t } = useTranslation();
   return (
-  <View
-    style={[
-      styles.topBar,
-      {
-        backgroundColor: theme.isDarkMode ? "rgba(11, 11, 22, 0.95)" : "rgba(248, 250, 252, 0.95)",
-        borderColor: theme.colors.border,
-        paddingTop: insets.top || 12,
-      },
-    ]}
-  >
-    <TouchableOpacity
-      onPress={onBackPress}
-      accessibilityRole="button"
-      accessibilityLabel={t("a11yGoBack")}
-      activeOpacity={0.7}
-      hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
-      style={styles.topBarButton}
+    <View
+      style={[
+        styles.topBar,
+        {
+          backgroundColor: theme.isDarkMode
+            ? "rgba(11, 11, 22, 0.95)"
+            : "rgba(248, 250, 252, 0.95)",
+          borderColor: theme.colors.border,
+          paddingTop: insets.top || 12,
+        },
+      ]}
     >
-      <MaterialCommunityIcons name="arrow-left" size={24} color={theme.colors.text} />
-    </TouchableOpacity>
-    <Text style={[styles.topBarTitle, { color: theme.colors.text }]}>{title}</Text>
-    <View style={styles.topBarSpacer} />
-  </View>
+      <TouchableOpacity
+        onPress={onBackPress}
+        accessibilityRole="button"
+        accessibilityLabel={t("a11yGoBack")}
+        activeOpacity={0.7}
+        hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
+        style={styles.topBarButton}
+      >
+        <MaterialCommunityIcons name="arrow-left" size={24} color={theme.colors.text} />
+      </TouchableOpacity>
+      <Text style={[styles.topBarTitle, { color: theme.colors.text }]}>{title}</Text>
+      <View style={styles.topBarSpacer} />
+    </View>
   );
 };
 
