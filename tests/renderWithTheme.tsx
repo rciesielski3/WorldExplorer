@@ -13,6 +13,8 @@ export const withTheme = (tokens: TokenTheme, children: React.ReactNode) => {
         theme: { ...tokens, isDarkMode, toggleTheme },
         isDarkMode,
         toggleTheme,
+        themePreference: isDarkMode ? "dark" : "light",
+        setThemePreference: async () => undefined,
         isLoading: false,
       }}
     >
