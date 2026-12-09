@@ -106,7 +106,18 @@ jest.mock("react-native-reanimated", () => {
     withTiming: jest.fn((value) => value),
     withRepeat: jest.fn((value) => value),
     cancelAnimation: jest.fn(),
-    Easing: { linear: (t) => t },
+    Easing: { linear: (t) => t, bezier: () => (t) => t },
+    Extrapolation: { CLAMP: "clamp", EXTEND: "extend", IDENTITY: "identity" },
+    // Linear interpolation over the input range, clamped at both ends.
+    interpolate: jest.fn((x, input, output) => {
+      if (x <= input[0]) return output[0];
+      const last = input.length - 1;
+      if (x >= input[last]) return output[last];
+      let i = 0;
+      while (x > input[i + 1]) i += 1;
+      const ratio = (x - input[i]) / (input[i + 1] - input[i]);
+      return output[i] + ratio * (output[i + 1] - output[i]);
+    }),
     View: "View",
     ZoomIn: {
       springify: jest.fn(() => ({})),

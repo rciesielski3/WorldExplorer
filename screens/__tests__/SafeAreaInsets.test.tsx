@@ -29,7 +29,11 @@ jest.mock("lottie-react-native", () => {
 // QuizResultsScreen uses reanimated APIs the shared mock does not cover.
 jest.mock("react-native-reanimated", () => {
   const RN = require("react-native");
-  const chainable = () => ({ delay: () => chainable(), springify: () => chainable() });
+  const chainable = (): object => ({
+    delay: () => chainable(),
+    duration: () => chainable(),
+    springify: () => chainable(),
+  });
   return {
     __esModule: true,
     default: {
@@ -37,6 +41,7 @@ jest.mock("react-native-reanimated", () => {
       View: RN.View,
     },
     useAnimatedStyle: jest.fn(() => ({})),
+    useAnimatedProps: jest.fn(() => ({})),
     useSharedValue: jest.fn((value: unknown) => ({ value })),
     withSpring: jest.fn((value: unknown) => value),
     withTiming: jest.fn((value: unknown) => value),
@@ -49,7 +54,9 @@ jest.mock("react-native-reanimated", () => {
     useReducedMotion: () => false,
     withRepeat: (value: unknown) => value,
     cancelAnimation: () => {},
-    Easing: { linear: (t: number) => t },
+    Easing: { linear: (t: number) => t, bezier: () => (t: number) => t },
+    Extrapolation: { CLAMP: "clamp" },
+    interpolate: (_x: number, _in: number[], out: number[]) => out[0],
   };
 });
 

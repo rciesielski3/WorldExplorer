@@ -1,9 +1,9 @@
 # ESLint baseline
 
 Current warning count. `npm run lint` fails if the total exceeds
-`--max-warnings` in the `lint` script of `package.json`, the single source of truth for the total (158, measured 2026-12-09 on the nav bar branch). Lower it as warnings are fixed; never raise it. The table below is informational.
+`--max-warnings` in the `lint` script of `package.json`, the single source of truth for the total (157, measured 2026-12-09 on the home hero branch). Lower it as warnings are fixed; never raise it. The table below is informational.
 
-History: 316 (introduced with ESLint, PR #72) -> 172 -> 171 -> 170 (the results screen rgba literal moved to a theme token) -> 169 (one unused variable gone with the country quiz) -> 167 (typed quiz screen props) -> 161 (UI foundation: unused catch bindings in haptics, background photo `require` removed) -> 160 (UI primitives: haptics calls in ToggleSwitch and EmptyStateCard now go through `triggerLightHaptic`) -> 158 (nav bar: inline `require` calls in a test turned into imports). PRs #77, #78 (hex colors to theme tokens) and #79 (accessibility labels) fixed warnings; an earlier PR exempted `app.config.js` from the hex selector (2 hits) and lowered the limit.
+History: 316 (introduced with ESLint, PR #72) -> 172 -> 171 -> 170 (the results screen rgba literal moved to a theme token) -> 169 (one unused variable gone with the country quiz) -> 167 (typed quiz screen props) -> 161 (UI foundation: unused catch bindings in haptics, background photo `require` removed) -> 160 (UI primitives: haptics calls in ToggleSwitch and EmptyStateCard now go through `triggerLightHaptic`) -> 158 (nav bar: inline `require` calls in a test turned into imports) -> 157 (home hero). PRs #77, #78 (hex colors to theme tokens) and #79 (accessibility labels) fixed warnings; an earlier PR exempted `app.config.js` from the hex selector (2 hits) and lowered the limit.
 
 | Rule | Warnings |
 | --- | ---: |
@@ -14,12 +14,12 @@ History: 316 (introduced with ESLint, PR #72) -> 172 -> 171 -> 170 (the results 
 | `react-native-a11y/has-valid-accessibility-descriptors` | 0 |
 | `@typescript-eslint/no-floating-promises` | 33 |
 | `@typescript-eslint/no-explicit-any` | 15 |
-| `@typescript-eslint/no-require-imports` | 26 |
+| `@typescript-eslint/no-require-imports` | 25 |
 | `no-console` | 11 |
 | `no-case-declarations` | 2 |
 | `react-hooks/exhaustive-deps` | 3 |
 | `prefer-const` | 0 |
-| **Total** | **158** |
+| **Total** | **157** |
 
 Rules at `error` (zero hits): `no-empty`, `react-hooks/rules-of-hooks`, all `eslint-plugin-react-native-a11y`
 rules except `has-valid-accessibility-descriptors`, and all remaining `@eslint/js` / `typescript-eslint` recommended rules.
