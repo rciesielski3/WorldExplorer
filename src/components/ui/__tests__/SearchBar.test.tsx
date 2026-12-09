@@ -97,4 +97,22 @@ describe("SearchBar focus ring, controlled value and clear target", () => {
     expect(style.minWidth).toBeGreaterThanOrEqual(48);
     expect(style.minHeight).toBeGreaterThanOrEqual(48);
   });
+
+  it("shows no clear button for an empty field and labels it once there is text", async () => {
+    const { queryByTestId, getByTestId } = await renderBar();
+    expect(queryByTestId("clear-btn")).toBeNull();
+    fireEvent.changeText(getByTestId("search-input"), "x");
+    expect(getByTestId("clear-btn").props.accessibilityRole).toBe("button");
+    expect(getByTestId("clear-btn").props.accessibilityLabel).toBeTruthy();
+  });
+
+  it("empties the input, reports an empty query and hides the clear button when cleared", async () => {
+    const onSearch = jest.fn();
+    const { getByTestId, queryByTestId } = await renderBar({ onSearch, initialValue: "pol" });
+    fireEvent.press(getByTestId("clear-btn"));
+    expect(getByTestId("search-input").props.value).toBe("");
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch).toHaveBeenCalledWith("");
+    expect(queryByTestId("clear-btn")).toBeNull();
+  });
 });

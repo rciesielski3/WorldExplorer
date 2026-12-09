@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useReducedMotion, withSpring } from "react-native-reanimated";
 import { CountryCard } from "../CountryCard";
+import { setHapticsEnabledFlag } from "../../../../utils/haptics";
 import * as countriesUtils from "../../../../utils/countries";
 import { getCountryByCode, type Country } from "../../../../utils/countries";
 import { formatPopulation } from "../../../../utils/formatters";
@@ -41,6 +42,10 @@ describe("CountryCard", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (useReducedMotion as jest.Mock).mockReturnValue(false);
+  });
+
+  afterEach(() => {
+    setHapticsEnabledFlag(true);
   });
 
   it("shows name, capital, region and population from the data only", async () => {
@@ -123,6 +128,44 @@ describe("CountryCard", () => {
     expect(onToggleFavorite).toHaveBeenCalledTimes(1);
   });
 
+  it("skips the haptic when haptics are disabled but still springs and toggles", async () => {
+    setHapticsEnabledFlag(false);
+    const { getByTestId, onToggleFavorite } = await renderCard();
+    fireEvent.press(getByTestId("favorite-PL"));
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    expect(withSpring).toHaveBeenCalledWith(1, motion.spring.pop);
+    expect(onToggleFavorite).toHaveBeenCalledWith(poland);
+  });
+
+  it("fires the haptic under reduced motion, only the spring is skipped", async () => {
+    (useReducedMotion as jest.Mock).mockReturnValue(true);
+    const { getByTestId } = await renderCard();
+    fireEvent.press(getByTestId("favorite-PL"));
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(withSpring).not.toHaveBeenCalled();
+  });
+
+  it("puts the capital, region and population into the card's accessibility label", async () => {
+    const { getByTestId } = await renderCard();
+    expect(getByTestId("country-card-PL").props.accessibilityLabel).toBe(
+      `Poland, ${poland.capital}, ${poland.region}, ${formatPopulation(poland.population)}`,
+    );
+  });
+
+  it("leaves no empty separators when the capital is missing", async () => {
+    const noCapital = { ...poland, capital: "" } as Country;
+    const { getByText, getByTestId } = await renderCard({ country: noCapital });
+    expect(getByText(`${poland.region} · ${formatPopulation(poland.population)}`)).toBeTruthy();
+    expect(getByTestId("country-card-PL").props.accessibilityLabel).not.toMatch(/,\s*,|,\s*$/);
+  });
+
+  it("keeps a lone last card at the width of a paired one", async () => {
+    const { getByTestId } = await renderCard();
+    const root = StyleSheet.flatten(getByTestId("country-card-root-PL").props.style);
+    expect(root.flex).toBe(1);
+    expect(root.maxWidth).toBe("50%");
+  });
+
   describe("gradient and contrast (D3)", () => {
     it.each(MODES)("uses the region gradient from the %s theme tokens", async (mode) => {
       const { UNSAFE_getAllByType } = await renderCard({}, mode);
@@ -187,6 +230,14 @@ describe("CountryCard", () => {
       first.unmount();
       const late = await renderCard({ index: 6 });
       expect(late.getByTestId("country-card-root-PL").props.entering).toBeUndefined();
+    });
+
+    it("animates the last card of the first screenful and not the one after it", async () => {
+      const last = await renderCard({ index: 5 });
+      expect(last.getByTestId("country-card-root-PL").props.entering).toBeDefined();
+      last.unmount();
+      const after = await renderCard({ index: 7 });
+      expect(after.getByTestId("country-card-root-PL").props.entering).toBeUndefined();
     });
 
     it("does not animate under reduced motion", async () => {
