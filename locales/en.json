@@ -181,11 +181,10 @@
   "weekdayFri": "F",
   "weekdaySat": "S",
   "weekdaySun": "S",
-  "exploreResultCount_one": "{{count}} country",
-  "exploreResultCount_other": "{{count}} countries",
   "exploreEmptyHint": "Try another name or clear the filters.",
   "clearFilters": "Clear filters",
   "a11yAddFavorite": "Add {{name}} to favorites",
   "a11yRemoveFavorite": "Remove {{name}} from favorites",
-  "addToComparison": "Add {{country}} to comparison"
+  "addToComparison": "Add {{country}} to comparison",
+  "exploreResultCount": "Countries: {{count}}"
 }

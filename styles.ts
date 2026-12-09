@@ -346,6 +346,21 @@ export const getStyles = (theme: Theme) =>
       backgroundColor: theme.colors.button,
       borderColor: theme.colors.button,
     },
+    // The sliding indicator provides the fill; the chip only matches its border.
+    regionFilterChipSelected: {
+      borderColor: theme.colors.button,
+    },
+    regionFilterIndicator: {
+      position: "absolute",
+      left: 0,
+      borderRadius: 8,
+      backgroundColor: theme.colors.button,
+    },
+    exploreResultCount: {
+      ...commonTokens.typography.bodyMd,
+      color: theme.colors.text,
+      marginBottom: commonTokens.spacing.sm,
+    },
     regionFilterChipText: {
       color: theme.colors.text,
       fontFamily: commonTokens.typography.displayMd.fontFamily,

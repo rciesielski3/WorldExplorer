@@ -5,7 +5,8 @@ import { render, fireEvent, act } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import ExploreScreen from "../ExploreScreen";
 import { ThemeProvider } from "../../context/ThemeContext";
-import { commonTokens } from "../../theme/tokens";
+import { commonTokens, motion } from "../../theme/tokens";
+import { useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
 import * as countriesUtils from "../../utils/countries";
 import { WithSafeArea } from "../../tests/safeAreaTestUtils";
 // Side effect: initializes the shared i18next instance, matching App.tsx.
@@ -195,5 +196,100 @@ describe("ExploreScreen loading and empty states", () => {
     expect(getByLabelText("Asia").props.accessibilityState).toEqual({ selected: true });
     expect(getByText(/no countries/i)).toBeTruthy();
     expect(queryByTestId("explore-skeleton")).toBeNull();
+  });
+});
+
+describe("ExploreScreen sliding chip indicator", () => {
+  const KEYS = ["all", "europe", "asia", "americas", "africa", "oceania"];
+  // Distinct, non-uniform geometry so any hardcoded width or offset would show.
+  const layoutOf = (i: number) => ({ x: 8 + i * 97 + i * i, y: 0, width: 61 + i * 13, height: 48 });
+
+  const layoutAllChips = (screen: Screen) =>
+    act(() => {
+      KEYS.forEach((key, i) => {
+        fireEvent(screen.getByTestId(`region-chip-${key}`), "layout", {
+          nativeEvent: { layout: layoutOf(i) },
+        });
+      });
+    });
+
+  const sharedValueSetTo = (value: number) =>
+    (useSharedValue as jest.Mock).mock.results.some((r) => r.value.value === value);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (useReducedMotion as jest.Mock).mockReturnValue(false);
+  });
+
+  it("renders no indicator before the chips are measured", async () => {
+    const screen = await renderExploreScreen();
+    expect(screen.queryByTestId("region-indicator", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("snaps to the active chip on first layout without sliding in from zero", async () => {
+    const screen = await renderExploreScreen();
+    layoutAllChips(screen);
+
+    expect(screen.getByTestId("region-indicator", { includeHiddenElements: true })).toBeTruthy();
+    expect(withSpring).not.toHaveBeenCalled();
+    expect(sharedValueSetTo(layoutOf(0).x)).toBe(true);
+    expect(sharedValueSetTo(layoutOf(0).width)).toBe(true);
+  });
+
+  it("slides to the measured position and width of the newly selected chip", async () => {
+    const screen = await renderExploreScreen();
+    layoutAllChips(screen);
+
+    fireEvent.press(screen.getByLabelText("Asia"));
+
+    expect(withSpring).toHaveBeenCalledWith(layoutOf(2).x, motion.spring.soft);
+    expect(withSpring).toHaveBeenCalledWith(layoutOf(2).width, motion.spring.soft);
+  });
+
+  it("jumps without animation under reduced motion", async () => {
+    (useReducedMotion as jest.Mock).mockReturnValue(true);
+    const screen = await renderExploreScreen();
+    layoutAllChips(screen);
+    fireEvent.press(screen.getByLabelText("Asia"));
+
+    expect(withSpring).not.toHaveBeenCalled();
+    expect(sharedValueSetTo(layoutOf(2).x)).toBe(true);
+    expect(screen.getByTestId("region-indicator", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("does not animate when only the selected chip is re-measured (e.g. font scale change)", async () => {
+    const screen = await renderExploreScreen();
+    layoutAllChips(screen);
+    act(() => {
+      fireEvent(screen.getByTestId("region-chip-all"), "layout", {
+        nativeEvent: { layout: { x: 8, y: 0, width: 120, height: 96 } },
+      });
+    });
+    expect(withSpring).not.toHaveBeenCalled();
+    expect(sharedValueSetTo(120)).toBe(true);
+  });
+
+  it("is decorative and sits behind the chips so it never takes a touch", async () => {
+    const screen = await renderExploreScreen();
+    layoutAllChips(screen);
+    const indicator = screen.getByTestId("region-indicator", { includeHiddenElements: true });
+    expect(indicator.props.pointerEvents).toBe("none");
+    expect(indicator.props.importantForAccessibility).toBe("no-hide-descendants");
+  });
+
+  it("keeps every chip's text unclipped at 2x font scale (scrollable row, free chip height)", async () => {
+    setWindow({ width: 320, height: 914, fontScale: 2 });
+    const screen = await renderExploreScreen();
+    const row = StyleSheet.flatten(screen.getByTestId("region-filter-row").props.style);
+    expect(row.height).toBeUndefined();
+    for (const label of CHIP_LABELS) {
+      const chip = StyleSheet.flatten(screen.getByLabelText(label).props.style);
+      expect(chip.height).toBeUndefined();
+      expect(chip.maxWidth).toBeUndefined();
+    }
+    for (const text of CHIP_LABELS.map((l) => screen.getAllByText(l)[0])) {
+      expect(text.props.numberOfLines).toBeUndefined();
+    }
+    expect(screen.UNSAFE_getAllByType(ScrollView)[0].props.horizontal).toBe(true);
   });
 });
