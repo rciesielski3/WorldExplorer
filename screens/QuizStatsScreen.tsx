@@ -22,16 +22,12 @@ export const QuizStatsScreen = ({ navigation }: any) => {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: theme.colors.background }]}
-    >
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <ScrollView
         contentContainerStyle={localStyles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.title, localStyles.header]}>
-          {t("quizStatistics")}
-        </Text>
+        <Text style={[styles.title, localStyles.header]}>{t("quizStatistics")}</Text>
 
         <View style={localStyles.statsGrid}>
           <View
@@ -74,9 +70,7 @@ export const QuizStatsScreen = ({ navigation }: any) => {
           </View>
         </View>
 
-        <Text style={[styles.subtitle, localStyles.sectionTitle]}>
-          {t("achievements")}
-        </Text>
+        <Text style={[styles.subtitle, localStyles.sectionTitle]}>{t("achievements")}</Text>
 
         <View style={localStyles.achievementsGrid}>
           {ACHIEVEMENTS.map((achievement) => (
@@ -107,7 +101,9 @@ export const QuizStatsScreen = ({ navigation }: any) => {
           accessibilityRole="button"
           accessibilityLabel={t("clearHistory")}
         >
-          <Text style={[localStyles.clearButtonText, { color: theme.colors.onAccent }]}>{t("clearHistory")}</Text>
+          <Text style={[localStyles.clearButtonText, { color: theme.colors.onAccent }]}>
+            {t("clearHistory")}
+          </Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
