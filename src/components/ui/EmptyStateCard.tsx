@@ -1,10 +1,17 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import * as Haptics from 'expo-haptics';
+import React from "react";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+import * as Haptics from "expo-haptics";
 
-import { useTheme } from '../../../context/ThemeContext';
-import { spacing, radius, typography, type ThemeColors, darkTheme, lightTheme } from '../../../theme/tokens';
+import { useTheme } from "../../../context/ThemeContext";
+import {
+  spacing,
+  radius,
+  typography,
+  type ThemeColors,
+  darkTheme,
+  lightTheme,
+} from "../../../theme/tokens";
 
 interface EmptyStateCardProps {
   icon?: string;
@@ -39,13 +46,13 @@ interface EmptyStateCardProps {
  * ```
  */
 const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
-  icon = 'inbox-outline',
+  icon = "inbox-outline",
   title,
   subtitle,
   actionLabel,
   onAction,
   showAction = true,
-  testID = 'empty-state-card',
+  testID = "empty-state-card",
 }) => {
   const { theme } = useTheme();
   const colors = theme.colors;
@@ -70,26 +77,15 @@ const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
       accessibilityLabel={`Empty state: ${title}`}
     >
       <View style={styles.iconContainer}>
-        <MaterialCommunityIcons
-          name={icon}
-          size={48}
-          color={colors.textTertiary}
-        />
+        <MaterialCommunityIcons name={icon} size={48} color={colors.textTertiary} />
       </View>
 
-      <Text
-        style={styles.title}
-        accessibilityRole="header"
-        accessibilityLabel={title}
-      >
+      <Text style={styles.title} accessibilityRole="header" accessibilityLabel={title}>
         {title}
       </Text>
 
       {subtitle && (
-        <Text
-          style={styles.subtitle}
-          accessibilityLabel={subtitle}
-        >
+        <Text style={styles.subtitle} accessibilityLabel={subtitle}>
           {subtitle}
         </Text>
       )}
@@ -119,8 +115,8 @@ const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     container: {
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: "center",
+      justifyContent: "center",
       paddingVertical: spacing.xxl,
       paddingHorizontal: spacing.lg,
       borderRadius: radius.lg,
@@ -135,19 +131,19 @@ function createStyles(colors: ThemeColors) {
     title: {
       ...typography.displaySm,
       color: colors.text,
-      textAlign: 'center',
+      textAlign: "center",
       marginBottom: spacing.sm,
     },
     subtitle: {
       ...typography.bodyMd,
       color: colors.textSecondary,
-      textAlign: 'center',
+      textAlign: "center",
       marginBottom: spacing.lg,
       maxWidth: 300,
     },
     actionButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       paddingVertical: spacing.sm,
       paddingHorizontal: spacing.lg,
       borderRadius: radius.md,
@@ -161,7 +157,7 @@ function createStyles(colors: ThemeColors) {
     actionButtonText: {
       ...typography.titleMd,
       color: colors.primary,
-      fontWeight: '600',
+      fontWeight: "600",
     },
   });
 }

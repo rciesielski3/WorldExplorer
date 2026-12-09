@@ -1,14 +1,14 @@
-import React from 'react';
-import { Pressable, ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { useTheme } from '../../../context/ThemeContext';
-import { commonTokens } from '../../../theme/tokens';
+import React from "react";
+import { Pressable, ViewStyle } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { useTheme } from "../../../context/ThemeContext";
+import { commonTokens } from "../../../theme/tokens";
 
 interface CardProps {
   children: React.ReactNode;
   onPress?: () => void;
   style?: ViewStyle;
-  elevation?: 'sm' | 'md' | 'lg';
+  elevation?: "sm" | "md" | "lg";
   testID?: string;
   accessibilityLabel?: string;
 }
@@ -17,8 +17,8 @@ export function Card({
   children,
   onPress,
   style,
-  elevation = 'sm',
-  testID = 'card',
+  elevation = "sm",
+  testID = "card",
   accessibilityLabel,
 }: CardProps) {
   const { theme } = useTheme();
@@ -32,7 +32,7 @@ export function Card({
     <Pressable
       testID={testID}
       onPress={onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={accessibilityLabel}
       onPressIn={onPress ? () => (scale.value = withSpring(1.02)) : undefined}
       onPressOut={onPress ? () => (scale.value = withSpring(1)) : undefined}
