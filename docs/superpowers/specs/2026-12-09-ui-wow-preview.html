@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WorldExplorer – propozycje wow (preview v2)</title>
+<style>
+:root{
+  --bg:#EEF4FA; --surface:#FFFFFF; --surface2:#F1F5F9; --text:#0F1B2D; --muted:#5B6B80;
+  --primary:#1E88E5; --ocean:#0D47A1; --green:#2E9E6B; --amber:#F5A524; --danger:#D64545;
+  --border:rgba(15,27,45,.10); --shadow:0 8px 24px rgba(15,27,45,.12);
+  --hero1:#7CC8FF; --hero2:#2F6FE4; --hero3:#6D5AE6; --scrim:rgba(8,20,40,.40); --track:#DDE6F0;
+  --page:#DCE5EE; --bgA:#CFE8FF; --bgB:#D9F5E6; --bgC:#FFE9C7; --grid:rgba(30,136,229,.16); --nav:rgba(255,255,255,.88);
+}
+[data-theme=dark]{
+  --bg:#0A101C; --surface:#131B2B; --surface2:#1B2538; --text:#EAF1FA; --muted:#9AA9BD;
+  --primary:#5AA9F5; --ocean:#7FB8F7; --green:#4CC38A; --amber:#FFB938; --danger:#FF7A7A;
+  --border:rgba(255,255,255,.10); --shadow:0 8px 24px rgba(0,0,0,.5);
+  --hero1:#1D4ED8; --hero2:#0E7490; --hero3:#6D28D9; --scrim:rgba(0,0,0,.40); --track:#26324A;
+  --page:#04070D; --bgA:#12305C; --bgB:#0B3B33; --bgC:#3A2A10; --grid:rgba(120,180,255,.14); --nav:rgba(19,27,43,.88);
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--page);color:var(--text);padding:24px;transition:background .5s,color .5s}
+header{max-width:1500px;margin:0 auto 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+h1{font-size:22px} header p{color:var(--muted);font-size:14px;margin-top:4px;max-width:760px}
+.toggle{border:1px solid var(--border);background:var(--surface);color:var(--text);padding:10px 18px;border-radius:999px;font-size:14px;cursor:pointer;box-shadow:var(--shadow)}
+.grid{max-width:1500px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:40px 24px;justify-items:center}
+.col{width:310px}
+.col h2{font-size:15px;margin-bottom:2px} .col .sub{font-size:12px;color:var(--muted);margin-bottom:12px;min-height:34px}
+.phone{width:310px;height:650px;border-radius:38px;background:var(--bg);border:8px solid #111;box-shadow:var(--shadow);overflow:hidden;position:relative;transition:background .5s}
+.phone::before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);width:80px;height:20px;border-radius:12px;background:#111;z-index:30}
+.screen{position:absolute;inset:0;padding:38px 14px 84px;display:flex;flex-direction:column;overflow:hidden}
+.screen>.body{position:relative;z-index:2;flex:1;display:flex;flex-direction:column}
+.center{justify-content:center;gap:14px}
+
+/* BACKGROUND layer */
+.bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  background:linear-gradient(170deg,var(--bgA),var(--bg) 45%,var(--bgB) 100%);transition:background .5s}
+.bg .b{position:absolute;border-radius:50%;filter:blur(40px);opacity:.6;animation:drift 12s ease-in-out infinite}
+.bg .b1{width:230px;height:230px;background:var(--bgA);top:-70px;right:-80px}
+.bg .b2{width:200px;height:200px;background:var(--bgB);bottom:60px;left:-80px;animation-delay:-4s}
+.bg .b3{width:160px;height:160px;background:var(--bgC);top:45%;right:-60px;animation-delay:-8s;opacity:.45}
+.bg svg{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;opacity:1;animation:spin 120s linear infinite}
+.bg svg *{fill:none;stroke:var(--grid);stroke-width:1}
+.bg .dots{position:absolute;inset:0;background-image:radial-gradient(var(--grid) 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(180deg,transparent,#000 40%,transparent);-webkit-mask-image:linear-gradient(180deg,transparent,#000 40%,transparent)}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;transition:background .5s,border .5s}
+.glass{background:color-mix(in srgb,var(--surface) 78%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.muted{color:var(--muted)} .small{font-size:12px}
+button.btn{border:0;background:var(--primary);color:#fff;border-radius:12px;padding:10px 14px;font-weight:600;cursor:pointer;font-size:13px}
+button.ghost{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;padding:8px 12px;cursor:pointer;font-size:12px}
+.hint{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+
+/* NAV */
+.nav{position:absolute;left:14px;right:14px;bottom:14px;height:58px;border-radius:22px;background:var(--nav);border:1px solid var(--border);box-shadow:var(--shadow);display:flex;z-index:20;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:5px}
+.nav .ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;color:var(--muted);position:relative;z-index:1;transition:color .3s}
+.nav .ni span{font-size:9.5px;margin-top:1px;font-weight:600}
+.nav .ni.on{color:#fff}
+.nav .pill{position:absolute;top:5px;bottom:5px;border-radius:17px;background:linear-gradient(135deg,var(--primary),var(--hero3));transition:left .4s cubic-bezier(.3,1.3,.5,1);box-shadow:0 4px 14px color-mix(in srgb,var(--primary) 50%,transparent)}
+
+/* 1 hero */
+.hero{border-radius:26px;padding:18px 16px 16px;color:#fff;position:relative;overflow:hidden;box-shadow:0 14px 34px color-mix(in srgb,var(--hero2) 45%,transparent);
+  background:linear-gradient(145deg,var(--hero1),var(--hero2) 55%,var(--hero3));animation:rise .6s both}
+.hero::before{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg at 80% 20%,transparent,rgba(255,255,255,.25),transparent 30%);animation:spin 9s linear infinite;mix-blend-mode:soft-light}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--scrim),transparent 65%)}
+.hero>*{position:relative;z-index:2}
+.globe{position:absolute!important;right:-46px;top:-30px;width:190px;height:190px;z-index:1!important;opacity:.55}
+.globe svg{width:100%;height:100%}
+.globe .m{fill:none;stroke:#fff;stroke-width:1.2;animation:mer 6s ease-in-out infinite;transform-origin:50% 50%}
+.globe .m:nth-child(2){animation-delay:-2s}.globe .m:nth-child(3){animation-delay:-4s}
+.plane{position:absolute!important;left:0;top:0;z-index:3!important;font-size:22px;line-height:1;opacity:0;
+  offset-path:path('M236 98 C 262 40, 206 6, 126 24 S 60 70, 34 56');offset-rotate:auto 45deg;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.35));animation:flight 5.6s cubic-bezier(.35,.1,.55,1) infinite}
+.plane::after{content:"";position:absolute;right:60%;top:50%;width:46px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7));transform:translateY(-50%) rotate(-45deg);transform-origin:100% 50%}
+.takeoff{position:absolute!important;left:228px;top:92px;width:16px;height:16px;border-radius:50%;z-index:2!important;border:2px solid rgba(255,255,255,.9);opacity:0;animation:ping 5.6s ease-out infinite}
+.spark{position:absolute!important;width:5px;height:5px;border-radius:50%;background:#fff;z-index:1!important;animation:tw 2.6s ease-in-out infinite}
+.pill2{display:inline-block;background:rgba(255,255,255,.22);backdrop-filter:blur(6px);border-radius:999px;padding:4px 11px;font-size:11px;font-weight:700}
+.flag{font-size:78px;line-height:1;display:inline-block;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35));animation:float 5s ease-in-out infinite}
+.chiprow{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.chiprow span{background:rgba(255,255,255,.2);border-radius:10px;padding:4px 8px;font-size:11px}
+.cta{display:block;width:100%;margin-top:14px;border:0;border-radius:14px;padding:12px;font-weight:700;font-size:14px;cursor:pointer;background:#fff;color:#0D47A1;position:relative;overflow:hidden}
+.cta::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(30,136,229,.28),transparent);animation:sheen 3.2s ease-in-out infinite}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini .card{animation:rise .5s both;display:flex;gap:8px;align-items:center}
+.mini .card .ic{font-size:20px}
+.mini .card:nth-child(1){animation-delay:.15s}.mini .card:nth-child(2){animation-delay:.25s}.mini .card:nth-child(3){animation-delay:.35s}.mini .card:nth-child(4){animation-delay:.45s}
+
+/* 2 streak */
+.flame{font-size:54px;display:inline-block;transform-origin:50% 90%;animation:flicker 2.4s ease-in-out infinite}
+.flame.pop{animation:pop .7s cubic-bezier(.3,1.6,.5,1)}
+.ringwrap{position:relative;width:120px;height:120px;margin:0 auto}
+.ringwrap svg{transform:rotate(-90deg)}
+.ringwrap .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.week{display:flex;justify-content:space-between;margin-top:12px}
+.day{width:34px;text-align:center;font-size:11px;color:var(--muted)}
+.dot{width:28px;height:28px;border-radius:50%;margin:4px auto 0;background:var(--track);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;transition:.4s}
+.dot.on{background:var(--amber)} .dot.today{box-shadow:0 0 0 3px color-mix(in srgb,var(--amber) 35%,transparent)}
+.toast{position:absolute;left:14px;right:14px;top:40px;z-index:25;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px;box-shadow:var(--shadow);font-size:12px;text-align:center;transform:translateY(-100px);transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.toast.show{transform:none}
+
+/* 3 explore */
+.search{display:flex;align-items:center;gap:8px;border-radius:16px;padding:0 12px;height:44px;border:1.5px solid var(--border);transition:border .3s,box-shadow .3s}
+.search:focus-within{border-color:var(--primary);box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 18%,transparent)}
+.search input{flex:1;border:0;background:transparent;outline:0;color:var(--text);font-size:14px;min-width:0}
+.search .x{cursor:pointer;color:var(--muted);display:none}
+.chips{display:flex;gap:6px;position:relative;margin:10px 0 10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{padding:7px 12px;border-radius:999px;font-size:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;position:relative;z-index:1;transition:color .3s;white-space:nowrap;flex:none}
+.chip.on{color:#fff;border-color:transparent}
+.ind{position:absolute;top:0;height:calc(100% - 2px);border-radius:999px;background:var(--primary);transition:left .35s cubic-bezier(.3,1.2,.5,1),width .35s;z-index:0}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow-y:auto;flex:1;padding-bottom:6px;scrollbar-width:none;align-content:start}
+.cgrid::-webkit-scrollbar{display:none}
+.ccard{border-radius:18px;padding:12px;color:#fff;position:relative;overflow:hidden;animation:rise .45s both;box-shadow:var(--shadow);cursor:pointer;transition:transform .25s;min-height:104px}
+.ccard:hover{transform:scale(1.03)}
+.ccard.tall{grid-row:span 2;min-height:218px}
+.ccard::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.42),transparent 62%)}
+.ccard>*{position:relative;z-index:1}
+.ccard .f{font-size:34px}.ccard b{display:block;margin-top:6px;font-size:13px}
+.heart{position:absolute!important;right:10px;top:10px;font-size:15px;background:rgba(255,255,255,.28);border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;z-index:2!important;cursor:pointer}
+.heart.pop{animation:pop .5s cubic-bezier(.3,1.8,.5,1)}
+.nores{grid-column:1/-1;text-align:center;padding:30px 10px}
+
+/* 4 quiz */
+.qbar{height:6px;border-radius:6px;background:var(--track);overflow:hidden;margin:8px 0 14px}
+.qbar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,var(--primary),var(--hero3));border-radius:6px;transition:width .5s}
+.ans{display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border-radius:14px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;cursor:pointer;transition:background .3s,border .3s,color .3s}
+.ans.ok{background:var(--green);color:#fff;border-color:var(--green);animation:pulse .5s}
+.ans.bad{background:var(--danger);color:#fff;border-color:var(--danger);animation:shake .4s}
+.combo{display:inline-block;background:color-mix(in srgb,var(--amber) 25%,transparent);color:var(--amber);border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;opacity:0;transform:scale(.6);transition:.3s}
+.combo.show{opacity:1;transform:none}
+.result{position:absolute;inset:0;z-index:15;background:linear-gradient(170deg,var(--bgA),var(--bg) 60%);padding:56px 20px;text-align:center;opacity:0;pointer-events:none;transition:opacity .4s;overflow:hidden}
+.result.show{opacity:1;pointer-events:auto}
+.confetti{position:absolute;top:0;width:8px;height:12px;opacity:0}
+.result.show .confetti{animation:fall 1.8s ease-in forwards}
+
+/* 5 atmosphere */
+.skel{height:56px;border-radius:14px;background:linear-gradient(90deg,var(--surface2),var(--surface),var(--surface2));background-size:200% 100%;animation:shimmer 1.4s linear infinite;margin-top:10px}
+.empty{text-align:center;padding:16px 10px}
+.empty .ic{font-size:40px}
+
+/* 6 settings */
+.grp{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);margin:12px 4px 6px;text-transform:uppercase}
+.row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;font-size:14px;border-bottom:1px solid var(--border)}
+.row:last-child{border:0}
+.seg{display:flex;background:var(--surface2);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 9px;border-radius:9px;font-size:12px;cursor:pointer;transition:.25s}
+.seg button.on{background:var(--primary);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--primary) 40%,transparent)}
+.sw{width:44px;height:26px;border-radius:14px;background:var(--track);position:relative;cursor:pointer;transition:background .3s;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.3,1.4,.5,1);box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.sw.on{background:var(--green)} .sw.on::after{transform:translateX(18px)}
+.prem{border-radius:20px;padding:14px;color:#fff;background:linear-gradient(135deg,#F59E0B,#EF4444 60%,#9333EA);position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.prem::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:sheen 3.6s ease-in-out infinite}
+.scroll{overflow-y:auto;flex:1;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+
+/* 7 country */
+.chead{border-radius:24px;padding:16px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(150deg,#F43F5E,#7C3AED);box-shadow:var(--shadow)}
+.chead::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.35),transparent 70%)}
+.chead>*{position:relative;z-index:1}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.fact{padding:10px;border-radius:14px}
+.fact .k{font-size:11px;color:var(--muted)} .fact .v{font-weight:700;font-size:14px;margin-top:2px}
+.bar{height:8px;border-radius:8px;background:var(--track);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--primary),var(--green));width:0;transition:width 1.2s cubic-bezier(.3,1,.4,1)}
+.tag{display:inline-block;background:var(--surface2);border-radius:999px;padding:4px 10px;font-size:11px;margin:3px 3px 0 0}
+.didyou{border-left:4px solid var(--amber);border-radius:12px}
+
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(18px,-14px) scale(1.15)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flight{0%{offset-distance:0%;transform:scale(.25);opacity:0}6%{opacity:1;transform:scale(1.15)}78%{opacity:1}88%{offset-distance:100%;transform:scale(.06);opacity:0}100%{offset-distance:100%;transform:scale(.06);opacity:0}}
+@keyframes ping{0%{opacity:.95;transform:scale(.3)}9%{opacity:0;transform:scale(2.6)}100%{opacity:0;transform:scale(2.6)}}
+@keyframes mer{0%,100%{transform:scaleX(.15)}50%{transform:scaleX(1)}}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.4)}}
+@keyframes sheen{0%,55%{left:-60%}100%{left:130%}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes flicker{0%,100%{transform:scale(1) rotate(-2deg)}30%{transform:scale(1.06) rotate(2deg)}60%{transform:scale(.97) rotate(-1deg)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(600px) rotate(520deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>WorldExplorer – propozycje „wow, ale nie przytłaczająco" (v2)</h1>
+    <p>Klikaj elementy w telefonach. Przełącznik zmienia motyw jasny/ciemny (działa też w Ustawieniach). Każdy ekran ma tło (gradient + delikatna siatka globu + powoli dryfujące plamy kolorów) i wspólny pływający pasek nawigacji. Animacje wyłączają się przy „Reduce Motion".</p>
+  </div>
+  <button class="toggle" id="themeBtn">🌙 Przełącz na ciemny</button>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<template id="bgT">
+  <div class="bg"><div class="b b1"></div><div class="b b2"></div><div class="b b3"></div><div class="dots"></div>
+    <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="90"/><ellipse cx="100" cy="100" rx="90" ry="30"/><ellipse cx="100" cy="100" rx="90" ry="60"/><ellipse cx="100" cy="100" rx="30" ry="90"/><ellipse cx="100" cy="100" rx="60" ry="90"/><line x1="10" y1="100" x2="190" y2="100"/><line x1="100" y1="10" x2="100" y2="190"/></svg>
+  </div>
+</template>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const BG=document.getElementById('bgT').innerHTML;
+const NAVS=[['🏠','Start'],['🧭','Explore'],['🗺️','Mapa'],['🎯','Quiz'],['⚙️','Ustaw.']];
+const nav=a=>`<div class="nav"><div class="pill" style="left:calc(5px + ${a} * (100% - 10px) / 5);width:calc((100% - 10px) / 5)"></div>${NAVS.map((n,i)=>`<div class="ni ${i===a?'on':''}">${n[0]}<span>${n[1]}</span></div>`).join('')}</div>`;
+const phone=(title,sub,inner,navIdx)=>`<div class="col"><h2>${title}</h2><div class="sub">${sub}</div><div class="phone"><div class="screen">${BG}${inner}</div>${navIdx>=0?nav(navIdx):''}</div></div>`;
+
+const screens=[];
+
+// 1 HOME
+screens.push(phone('1. Start: hero „Kraj dnia"','Obracający się globus, orbita, iskry, shimmer na CTA. Treść wyśrodkowana pionowo.',`
+<div class="body center">
+  <div><div class="small muted" id="greet1">Dzień dobry</div><div style="font-size:22px;font-weight:800;margin-top:2px">Odkryj świat</div></div>
+  <div class="hero">
+    <div class="globe"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="#fff" stroke-width="1.5"/><ellipse class="m" cx="100" cy="100" rx="92" ry="92"/><ellipse class="m" cx="100" cy="100" rx="92" ry="92"/><ellipse class="m" cx="100" cy="100" rx="92" ry="92"/><ellipse cx="100" cy="100" rx="92" ry="30" fill="none" stroke="#fff" stroke-width="1"/><ellipse cx="100" cy="100" rx="92" ry="62" fill="none" stroke="#fff" stroke-width="1"/></svg></div>
+    <i class="takeoff"></i><div class="plane">✈️</div>
+    <i class="spark" style="left:30px;top:26px"></i><i class="spark" style="left:150px;top:90px;animation-delay:-1s"></i><i class="spark" style="left:90px;top:140px;animation-delay:-1.8s"></i>
+    <span class="pill2" id="cd">Kraj dnia · 14:22:08</span>
+    <div style="margin-top:8px"><span class="flag">🇯🇵</span></div>
+    <div style="font-size:28px;font-weight:800;margin-top:4px">Japonia</div>
+    <div class="small" style="opacity:.92">Tokio · Azja · 125 mln mieszkańców</div>
+    <div class="chiprow"><span>🗻 Fuji</span><span>🍣 Sushi</span><span>🚄 Shinkansen</span></div>
+    <button class="cta">Podejmij wyzwanie →</button>
+  </div>
+  <div class="mini">
+    <div class="card glass"><span class="ic">🎯</span><div><div class="small muted">Quiz</div><b>Flagi</b></div></div>
+    <div class="card glass"><span class="ic">🗺️</span><div><div class="small muted">Mapa</div><b>Eksploruj</b></div></div>
+    <div class="card glass"><span class="ic">❤️</span><div><div class="small muted">Ulubione</div><b>12</b></div></div>
+    <div class="card glass"><span class="ic">⚖️</span><div><div class="small muted">Porównaj</div><b>2 kraje</b></div></div>
+  </div>
+</div>`,0));
+
+// 2 STREAK
+screens.push(phone('2. Streak + pierścień celu','Płomień, pierścień dnia, tydzień. Animacja kulminacyjna tylko przy zdarzeniu.',`
+<div class="toast" id="toast">🔥 Nowy rekord! 8 dni z rzędu</div>
+<div class="body center">
+  <div class="card glass" style="text-align:center">
+    <span class="flame" id="flame">🔥</span>
+    <div style="font-size:34px;font-weight:800" id="streakN">7</div>
+    <div class="small muted">dni z rzędu</div>
+  </div>
+  <div class="card glass">
+    <div class="ringwrap">
+      <svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--track)" stroke-width="12"/><circle id="ring" cx="60" cy="60" r="50" fill="none" stroke="var(--green)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="188" style="transition:stroke-dashoffset 1s cubic-bezier(.3,1,.4,1)"/></svg>
+      <div class="c"><b style="font-size:22px" id="ringTxt">2/5</b><span class="small muted">cel dnia</span></div>
+    </div>
+    <div class="week" id="week"></div>
+  </div>
+  <button class="btn" style="width:100%;padding:13px" id="done">Ukończ quiz (+1)</button>
+  <div class="hint">Klikaj: przy 5/5 sprężyna, puls i toast</div>
+</div>`,0));
+
+// 3 EXPLORE
+const C=[['Francja','🇫🇷','Europa','linear-gradient(160deg,#F472B6,#7C3AED)',1],['Brazylia','🇧🇷','Ameryki','linear-gradient(160deg,#34D399,#047857)'],['Egipt','🇪🇬','Afryka','linear-gradient(160deg,#FBBF24,#DC2626)'],['Nowa Zelandia','🇳🇿','Oceania','linear-gradient(160deg,#60A5FA,#1D4ED8)'],['Indie','🇮🇳','Azja','linear-gradient(160deg,#FB923C,#B45309)'],['Japonia','🇯🇵','Azja','linear-gradient(160deg,#F87171,#7F1D1D)'],['Polska','🇵🇱','Europa','linear-gradient(160deg,#F9A8D4,#BE123C)'],['Kenia','🇰🇪','Afryka','linear-gradient(160deg,#4ADE80,#14532D)'],['Kanada','🇨🇦','Ameryki','linear-gradient(160deg,#FCA5A5,#B91C1C)'],['Włochy','🇮🇹','Europa','linear-gradient(160deg,#86EFAC,#B91C1C)']];
+screens.push(phone('3. Explore: wyszukiwarka + filtry','Pole szukania filtruje na żywo (wpisz np. „po", „ja", „af"), chipy regionów z animowanym wskaźnikiem.',`
+<div class="body">
+  <div style="font-size:22px;font-weight:800;margin-bottom:10px">Eksploruj</div>
+  <div class="search glass">🔍<input id="q" placeholder="Szukaj kraju, stolicy, regionu…" autocomplete="off"><span class="x" id="qx">✕</span></div>
+  <div class="chips" id="chips"><div class="ind" id="ind"></div></div>
+  <div class="small muted" id="cnt" style="margin:0 2px 8px"></div>
+  <div class="cgrid" id="cgrid"></div>
+</div>`,1));
+
+// 4 QUIZ
+screens.push(phone('4. Quiz z „życiem"','Puls/shake na odpowiedzi, combo, wynik z licznikiem, pierścieniem i konfetti.',`
+<div class="body">
+  <div style="display:flex;justify-content:space-between;align-items:center"><span class="small muted">Pytanie 2/5</span><span class="combo" id="combo">×2 combo 🔥</span></div>
+  <div class="qbar"><i id="qb"></i></div>
+  <div class="card glass"><div style="font-size:48px;text-align:center">🇦🇷</div><div style="text-align:center;font-weight:700;margin-top:6px">Jaka to stolica?</div></div>
+  <button class="ans" data-ok="0">Santiago</button><button class="ans" data-ok="1">Buenos Aires</button><button class="ans" data-ok="0">Montevideo</button><button class="ans" data-ok="0">Lima</button>
+  <button class="ghost" style="width:100%;margin-top:14px" id="showRes">Zobacz ekran wyniku</button>
+  <div class="result" id="result"><div id="cf"></div>
+    <div class="small muted">Twój wynik</div><div style="font-size:56px;font-weight:800" id="score">0%</div>
+    <div class="ringwrap" style="margin:14px auto"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--track)" stroke-width="12"/><circle id="ring2" cx="60" cy="60" r="50" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" style="transition:stroke-dashoffset 1.2s cubic-bezier(.3,1,.4,1)"/></svg><div class="c"><b style="font-size:20px">4/5</b></div></div>
+    <div class="small muted">Świetnie! Nowy rekord tygodnia.</div>
+    <div style="margin-top:14px"><button class="btn">Udostępnij</button> <button class="ghost" id="closeRes">Zamknij</button></div></div>
+</div>`,3));
+
+// 5 ATMOSPHERE
+screens.push(phone('5. Atmosfera + stany','Powitanie wg pory dnia, skeleton, lista, pusty stan. Tło żyje, ale ledwo je widać.',`
+<div class="body center">
+  <div><div style="font-size:24px;font-weight:800" id="greet5">Dzień dobry 👋</div><div class="small muted">Gdzie dziś zabierzemy się w podróż?</div></div>
+  <div style="display:flex;gap:6px"><button class="ghost" id="stSkel">Ładowanie</button><button class="ghost" id="stList">Lista</button><button class="ghost" id="stEmpty">Pusty stan</button></div>
+  <div id="state"></div>
+</div>`,0));
+
+// 6 SETTINGS
+screens.push(phone('6. Ustawienia','Grupowane sekcje, segmenty zamiast list, przełączniki ze sprężyną, karta Premium. Motyw działa na żywo.',`
+<div class="body"><div style="font-size:22px;font-weight:800;margin-bottom:4px">Ustawienia</div>
+<div class="scroll">
+  <div class="prem"><div style="font-weight:800;font-size:16px">✨ WorldExplorer Premium</div><div class="small" style="opacity:.92;margin:4px 0 10px">Bez reklam, wszystkie quizy i statystyki.</div><button class="cta" style="margin:0;padding:9px">Wypróbuj za darmo</button></div>
+  <div class="grp">Wygląd</div>
+  <div class="card glass"><div class="row"><span>Motyw</span><div class="seg" id="segTheme"><button data-t="auto">Auto</button><button data-t="light" class="on">Jasny</button><button data-t="dark">Ciemny</button></div></div>
+  <div class="row"><span>Język</span><div class="seg" id="segLang"><button>EN</button><button>ES</button><button>FR</button><button>DE</button><button class="on">PL</button></div></div></div>
+  <div class="grp">Quiz</div>
+  <div class="card glass"><div class="row"><span>Trudność</span><div class="seg" id="segDiff"><button>Łatwy</button><button class="on">Średni</button><button>Trudny</button></div></div>
+  <div class="row"><span>Codzienne przypomnienie</span><div class="sw on"></div></div></div>
+  <div class="grp">Doświadczenie</div>
+  <div class="card glass"><div class="row"><span>Wibracje (haptyka)</span><div class="sw on"></div></div>
+  <div class="row"><span>Ogranicz animacje</span><div class="sw"></div></div></div>
+  <div class="grp">O aplikacji</div>
+  <div class="card glass"><div class="row"><span>Wersja</span><span class="muted">2.1.3</span></div><div class="row"><span>Polityka prywatności</span><span class="muted">›</span></div></div>
+  <div style="height:8px"></div>
+</div></div>`,4));
+
+// 7 COUNTRY
+screens.push(phone('7. Karta kraju','Nagłówek z gradientem i flagą, fakty w siatce, pasek populacji, ciekawostka, akcje.',`
+<div class="body"><div class="scroll">
+  <div class="chead"><div style="display:flex;justify-content:space-between;align-items:flex-start"><span class="pill2" style="background:rgba(255,255,255,.25)">Europa</span><span class="heart" style="position:static!important;background:rgba(255,255,255,.3)" id="h7">🤍</span></div>
+    <div style="font-size:70px;margin-top:6px;display:inline-block;animation:float 5s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))">🇫🇷</div>
+    <div style="font-size:26px;font-weight:800">Francja</div><div class="small" style="opacity:.92">Republika Francuska · Paryż</div></div>
+  <div class="facts">
+    <div class="fact card glass"><div class="k">🏛️ Stolica</div><div class="v">Paryż</div></div>
+    <div class="fact card glass"><div class="k">💶 Waluta</div><div class="v">Euro (€)</div></div>
+    <div class="fact card glass"><div class="k">🗣️ Język</div><div class="v">Francuski</div></div>
+    <div class="fact card glass"><div class="k">📐 Powierzchnia</div><div class="v">551 695 km²</div></div>
+  </div>
+  <div class="card glass" style="margin-top:8px"><div style="display:flex;justify-content:space-between"><span class="small muted">👥 Populacja</span><b class="small">68 mln</b></div><div class="bar"><i id="popbar"></i></div><div class="small muted" style="margin-top:4px">≈ 0,85% ludności świata</div></div>
+  <div class="card glass didyou" style="margin-top:8px"><b class="small">💡 Czy wiesz, że…</b><div class="small muted" style="margin-top:3px">Francja ma najwięcej stref czasowych na świecie (12), dzięki terytoriom zamorskim.</div></div>
+  <div style="margin:8px 0 2px"><span class="tag">🥐 Kuchnia</span><span class="tag">🗼 Zabytki</span><span class="tag">🍷 Wino</span><span class="tag">🇪🇺 UE</span></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1">🎯 Quiz o kraju</button><button class="ghost" style="flex:1">⚖️ Porównaj</button></div>
+  <div style="height:6px"></div>
+</div></div>`,1));
+
+$('#grid').innerHTML=screens.join('');
+
+// theme
+const root=document.documentElement, btn=$('#themeBtn');
+function setTheme(t){root.dataset.theme=t;btn.textContent=t==='dark'?'☀️ Przełącz na jasny':'🌙 Przełącz na ciemny';
+  $$('#segTheme button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+btn.onclick=()=>setTheme(root.dataset.theme==='dark'?'light':'dark');
+$$('#segTheme button').forEach(b=>b.onclick=()=>setTheme(b.dataset.t==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):b.dataset.t));
+$$('.seg').forEach(s=>{if(s.id==='segTheme')return;[...s.children].forEach(b=>b.onclick=()=>{[...s.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')})});
+$$('.sw').forEach(s=>s.onclick=()=>s.classList.toggle('on'));
+
+// greeting + countdown
+const h=new Date().getHours(), g=h<5?'Dobranoc':h<12?'Dzień dobry':h<18?'Miłego popołudnia':'Dobry wieczór';
+$('#greet1').textContent=g; $('#greet5').textContent=g+' 👋';
+let s=14*3600+22*60+8;setInterval(()=>{s--;const f=x=>String(x).padStart(2,'0');$('#cd').textContent=`Kraj dnia · ${f(s/3600|0)}:${f(s/60%60|0)}:${f(s%60)}`},1000);
+
+// streak
+const days=['Pn','Wt','Śr','Cz','Pt','So','Nd'];
+$('#week').innerHTML=days.map((d,i)=>`<div class="day">${d}<div class="dot ${i<6?'on':''} ${i===6?'today':''}">${i<6?'✓':''}</div></div>`).join('');
+let n=7,goal=2;
+$('#done').onclick=()=>{
+  if(goal>=5)return;
+  goal++; $('#ring').style.strokeDashoffset=314*(1-goal/5); $('#ringTxt').textContent=goal+'/5';
+  if(goal===5){const t=$('.dot.today');t.classList.add('on');t.textContent='✓';n++;$('#streakN').textContent=n;
+    const f=$('#flame');f.classList.remove('pop');void f.offsetWidth;f.classList.add('pop');
+    $('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),2600);}
+};
+
+// explore
+const regs=['Wszystkie','Europa','Azja','Ameryki','Afryka','Oceania'];
+let reg='Wszystkie',term='';
+const ch=$('#chips');
+regs.forEach((r,i)=>{const e=document.createElement('button');e.className='chip'+(i===0?' on':'');e.textContent=r;e.onclick=()=>{reg=r;sel(e);render()};ch.appendChild(e)});
+function sel(e){$$('#chips .chip').forEach(c=>c.classList.remove('on'));e.classList.add('on');const i=$('#ind');i.style.left=e.offsetLeft+'px';i.style.width=e.offsetWidth+'px'}
+setTimeout(()=>sel($('#chips .chip.on')),80);
+const norm=x=>x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ł/g,'l');
+function render(){
+  const list=C.filter(c=>(reg==='Wszystkie'||c[2]===reg)&&(norm(c[0]+' '+c[2]).includes(norm(term))));
+  $('#cnt').textContent=list.length+' '+(list.length===1?'kraj':'krajów')+(term?` dla „${term}"`:'');
+  $('#qx').style.display=term?'block':'none';
+  $('#cgrid').innerHTML=list.length?list.map((c,i)=>`<div class="ccard ${i===0&&list.length>3?'tall':''}" style="background:${c[3]};animation-delay:${Math.min(i,6)*.05}s"><span class="heart">🤍</span><div class="f" style="${i===0&&list.length>3?'font-size:46px':''}">${c[1]}</div><b>${c[0]}</b><span class="small">${c[2]}</span></div>`).join(''):
+  `<div class="nores"><div style="font-size:38px">🧭</div><b>Brak wyników</b><div class="small muted" style="margin-top:4px">Spróbuj innej nazwy lub wyczyść filtr.</div></div>`;
+  $$('#cgrid .heart').forEach(hh=>hh.onclick=e=>{e.stopPropagation();const on=hh.textContent==='❤️';hh.textContent=on?'🤍':'❤️';hh.classList.remove('pop');void hh.offsetWidth;hh.classList.add('pop')});
+}
+$('#q').oninput=e=>{term=e.target.value.trim();render()};
+$('#qx').onclick=()=>{$('#q').value='';term='';render()};
+render();
+
+// quiz
+$$('.ans').forEach(a=>a.onclick=()=>{
+  if($('.ans.ok,.ans.bad'))return;
+  const ok=a.dataset.ok==='1'; a.classList.add(ok?'ok':'bad');
+  if(!ok)$$('.ans').find(x=>x.dataset.ok==='1').classList.add('ok');
+  if(ok){$('#combo').classList.add('show');$('#qb').style.width='60%'}
+  setTimeout(()=>{$$('.ans').forEach(x=>x.className='ans');$('#combo').classList.remove('show')},1600);
+});
+const cols=['#F5A524','#1E88E5','#2E9E6B','#F472B6','#7C3AED'];
+$('#cf').innerHTML=Array.from({length:28},(_,i)=>`<i class="confetti" style="left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${Math.random()*.6}s"></i>`).join('');
+$('#showRes').onclick=()=>{const r=$('#result');r.classList.remove('show');void r.offsetWidth;r.classList.add('show');
+  $('#ring2').style.strokeDashoffset=314*.2;let v=0;const t=setInterval(()=>{v+=4;if(v>=80){v=80;clearInterval(t)}$('#score').textContent=v+'%'},25)};
+$('#closeRes').onclick=()=>{$('#result').classList.remove('show');$('#ring2').style.strokeDashoffset=314;$('#score').textContent='0%'};
+
+// states
+const st=$('#state');
+function skel(){st.innerHTML='<div class="skel"></div><div class="skel" style="animation-delay:.2s"></div><div class="skel" style="animation-delay:.4s"></div>'}
+function list(){st.innerHTML=['🇯🇵 Japonia','🇮🇹 Włochy','🇰🇷 Korea Płd.'].map((t,i)=>`<div class="card glass" style="margin-top:10px;animation:rise .5s ${i*.1}s both">${t}</div>`).join('')}
+function empty(){st.innerHTML='<div class="card glass empty" style="animation:rise .5s both"><div class="ic">🧭</div><b>Brak odwiedzonych krajów</b><div class="small muted" style="margin:6px 0 12px">Zaznacz pierwszy kraj, aby zacząć kolekcję.</div><button class="btn">Eksploruj kraje</button></div>'}
+$('#stSkel').onclick=skel;$('#stList').onclick=list;$('#stEmpty').onclick=empty;skel();
+
+// country
+const h7=$('#h7');h7.onclick=()=>{const on=h7.textContent==='❤️';h7.textContent=on?'🤍':'❤️';h7.classList.remove('pop');void h7.offsetWidth;h7.classList.add('pop')};
+setTimeout(()=>$('#popbar').style.width='34%',300);
+</script>
+</body>
+</html>
