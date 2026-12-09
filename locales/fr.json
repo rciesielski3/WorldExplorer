@@ -180,5 +180,13 @@
   "weekdayThu": "J",
   "weekdayFri": "V",
   "weekdaySat": "S",
-  "weekdaySun": "D"
+  "weekdaySun": "D",
+  "exploreResultCount_one": "{{count}} pays",
+  "exploreResultCount_many": "{{count}} de pays",
+  "exploreResultCount_other": "{{count}} pays",
+  "exploreEmptyHint": "Essayez un autre nom ou effacez les filtres.",
+  "clearFilters": "Effacer les filtres",
+  "a11yAddFavorite": "Ajouter {{name}} aux favoris",
+  "a11yRemoveFavorite": "Retirer {{name}} des favoris",
+  "addToComparison": "Ajouter {{country}} à la comparaison"
 }
