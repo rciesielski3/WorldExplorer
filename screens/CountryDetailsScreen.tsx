@@ -45,7 +45,7 @@ import {
   getLocalizedOfficialName,
   type Country,
 } from "../utils/countries";
-import { WORLD_POPULATION } from "../utils/worldPopulation";
+import { WORLD_POPULATION, getWorldShare } from "../utils/worldPopulation";
 import { commonTokens } from "../theme/tokens";
 import type { RootStackParamList } from "../types/navigation";
 
@@ -155,7 +155,6 @@ function CountryHeader({ country, name, isFavorite, onToggleFavorite }: CountryH
           testID="favorite-btn"
           accessibilityRole="button"
           accessibilityLabel={isFavorite ? t("removeFromFavorites") : t("addToFavorites")}
-          accessibilityState={{ selected: isFavorite }}
         >
           <MaterialCommunityIcons
             name={isFavorite ? "heart" : "heart-outline"}
@@ -221,6 +220,7 @@ const detailStyles = StyleSheet.create({
     flexWrap: "wrap",
     gap: commonTokens.spacing.sm,
   },
+  hidden: { display: "none" },
   block: { marginTop: commonTokens.spacing.sm },
   didYouKnowHeader: {
     flexDirection: "row",
@@ -250,6 +250,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
 
   React.useEffect(() => {
     let isMounted = true;
+    setFacts([]);
     setFactsLoading(true);
     fetchHistoricalFacts(country.code).then((f) => {
       if (isMounted) {
@@ -266,7 +267,9 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   const capital = country.capital ?? t("noData");
   const currencies = formatCurrencies(country.currencies);
   const languages = formatLanguages(country.languages);
-  const didYouKnow = getDidYouKnow(country.code);
+  // The bundled facts are English only: hide them rather than under a localized title.
+  const didYouKnow = i18n.language.startsWith("en") ? getDidYouKnow(country.code) : null;
+  const showPopulation = getWorldShare(country.population, WORLD_POPULATION) !== null;
   const favorite = isFavorited(country.code);
 
   const extendedStats: Stat[] = [
@@ -388,8 +391,9 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
             })}
           </View>
 
-          {activeTab === "info" && (
-            <View testID="info-tab">
+          {/* Stays mounted (hidden) on other tabs so the population bar fills once per visit. */}
+          <View testID="info-tab" style={activeTab === "info" ? undefined : detailStyles.hidden}>
+            <View>
               <View style={detailStyles.tiles}>
                 {country.capital ? (
                   <FactTile icon="bank" label={t("capital")} value={country.capital} />
@@ -408,8 +412,8 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
                   />
                 ) : null}
               </View>
-              {country.population ? (
-                <View style={detailStyles.block}>
+              {showPopulation ? (
+                <View testID="population-block" style={detailStyles.block}>
                   <PopulationBar
                     population={country.population}
                     worldPopulation={WORLD_POPULATION}
@@ -442,7 +446,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
                 </View>
               ) : null}
             </View>
-          )}
+          </View>
 
           {activeTab === "stats" && renderStatGrid(extendedStats)}
 
@@ -527,7 +531,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
               ]}
               onPress={handleCompare}
               accessibilityRole="button"
-              accessibilityLabel={t("addToComparison", { country: countryName })}
+              accessibilityLabel={`${t("compareCountry")} ${countryName}`}
               activeOpacity={0.82}
             >
               <View style={styles.countryCtaContent}>

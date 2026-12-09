@@ -110,16 +110,17 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   };
 
   // Perform a full reconciliation whenever we (re)gain connectivity, so any
-  // changes made while offline are pushed to Firestore.
+  // changes made while offline are pushed to Firestore. It waits for the
+  // stored favorites to load: reconciling from the initial empty set would
+  // delete every remote favorite.
   useEffect(() => {
-    if (netInfo.isConnected) {
-      reconcileFavoritesWithFirebase(favorites);
+    if (netInfo.isConnected && !isLoading) {
+      void reconcileFavoritesWithFirebase(favoritesRef.current);
     }
-    // Only re-run when connectivity changes; the reconciliation intentionally
-    // reads `favorites` fresh via the closure rather than re-triggering sync
-    // on every keystroke-level favorites change (that's handled per-toggle).
+    // Re-runs on connectivity or load changes only; per-toggle changes are
+    // synced in toggleFavorite.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [netInfo.isConnected]);
+  }, [netInfo.isConnected, isLoading]);
 
   const toggleFavorite = async (countryCode: string) => {
     const updated = new Set(favoritesRef.current);

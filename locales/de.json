@@ -190,5 +190,8 @@
   "didYouKnow": "Wusstest du schon?",
   "populationWorldShare": "≈ {{percent}} % der Weltbevölkerung",
   "populationWorldShareTiny": "Weniger als {{percent}} % der Weltbevölkerung",
-  "compareCountry": "Vergleichen"
+  "compareCountry": "Vergleichen",
+  "regionPolar": "Polargebiet",
+  "regionAntarctic": "Antarktis",
+  "regionAntarcticOcean": "Südpolarmeer"
 }

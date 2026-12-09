@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -47,11 +47,18 @@ export function PopulationBar({ population, worldPopulation }: PopulationBarProp
   const share = getWorldShare(population, worldPopulation);
   const target = share === null ? 0 : Math.max(MIN_FILL_PERCENT, share);
   const fill = useSharedValue(reduced ? target : 0);
+  // The fill plays once per mount. `reduced` is true until preferences load, so
+  // a bar that first rendered then still starts from 0 once motion is allowed.
+  const played = useRef(false);
 
   useEffect(() => {
     if (reduced) {
       fill.value = target;
       return;
+    }
+    if (!played.current) {
+      played.current = true;
+      fill.value = 0;
     }
     fill.value = withTiming(target, {
       duration: POPULATION_FILL_MS,

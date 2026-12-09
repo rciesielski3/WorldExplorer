@@ -7,6 +7,9 @@ export const REGION_KEYS: Record<string, string> = {
   Americas: "regionAmericas",
   Africa: "regionAfrica",
   Oceania: "regionOceania",
+  Polar: "regionPolar",
+  Antarctic: "regionAntarctic",
+  "Antarctic Ocean": "regionAntarcticOcean",
 };
 
 /** Region gradient stops (D3: per region, same on the card and on the details header). */

@@ -80,6 +80,48 @@ describe("PopulationBar", () => {
       );
     });
 
+    describe("with a stable shared value (as the real hook returns)", () => {
+      const original = (useSharedValue as jest.Mock).getMockImplementation();
+      beforeEach(() => {
+        (useSharedValue as jest.Mock).mockImplementation(
+          (initial: number) => React.useRef({ value: initial }).current,
+        );
+      });
+      afterEach(() => (useSharedValue as jest.Mock).mockImplementation(original));
+      const fills = () =>
+        (withTiming as jest.Mock).mock.calls.filter(([, cfg]) => cfg?.duration === 1200);
+
+      it("does not replay the fill on re-renders of the same mount", async () => {
+        const ui = <PopulationBar population={800_000_000} worldPopulation={WORLD} />;
+        const { rerenderUi } = await renderWithTheme(ui);
+        rerenderUi(<PopulationBar population={800_000_000} worldPopulation={WORLD} />);
+        expect(fills()).toHaveLength(1);
+      });
+
+      it("plays once from 0 when it first rendered reduced (preferences loading) and motion is then allowed", async () => {
+        (useReducedMotion as jest.Mock).mockReturnValue(true);
+        const ui = <PopulationBar population={800_000_000} worldPopulation={WORLD} />;
+        const { rerenderUi, findByTestId } = await renderWithTheme(ui);
+        const sv = (useSharedValue as jest.Mock).mock.results[0].value as { value: number };
+        expect(sv.value).toBe(10);
+        expect(fills()).toHaveLength(0);
+
+        (useReducedMotion as jest.Mock).mockReturnValue(false);
+        const starts: number[] = [];
+        (withTiming as jest.Mock).mockImplementationOnce((to: number) => {
+          starts.push(sv.value);
+          return to;
+        });
+        rerenderUi(<PopulationBar population={800_000_000} worldPopulation={WORLD} />);
+        expect(await findByTestId("population-bar-fill")).toBeTruthy();
+        expect(starts).toEqual([0]);
+        expect(fills()).toHaveLength(1);
+
+        rerenderUi(<PopulationBar population={800_000_000} worldPopulation={WORLD} />);
+        expect(fills()).toHaveLength(1);
+      });
+    });
+
     it("never loops", async () => {
       const reanimated = jest.requireMock("react-native-reanimated");
       await renderWithTheme(<PopulationBar population={800_000_000} worldPopulation={WORLD} />);

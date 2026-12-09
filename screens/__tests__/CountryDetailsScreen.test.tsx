@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { render, fireEvent, act } from "@testing-library/react-native";
+import { render, fireEvent, act, cleanup } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -54,7 +54,7 @@ const mockCountry = countries[0];
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
 
-const renderScreen = (
+const buildTree = (
   country: Country = mockCountry,
   params: { fromDailyChallenge?: boolean } = {},
   screenNavigation?: unknown,
@@ -65,7 +65,7 @@ const renderScreen = (
       navigation={{ setOptions: jest.fn(), navigate: mockNavigate, goBack: mockGoBack } as any}
     />
   );
-  return render(
+  return (
     <WithSafeArea>
       <NavigationContainer>
         <ThemeProvider>
@@ -80,9 +80,15 @@ const renderScreen = (
           </FavoritesProvider>
         </ThemeProvider>
       </NavigationContainer>
-    </WithSafeArea>,
+    </WithSafeArea>
   );
 };
+
+const renderScreen = (
+  country: Country = mockCountry,
+  params: { fromDailyChallenge?: boolean } = {},
+  screenNavigation?: unknown,
+) => render(buildTree(country, params, screenNavigation));
 
 describe("CountryDetailsScreen", () => {
   it("should toggle the favorite button when pressed", async () => {
@@ -195,12 +201,13 @@ describe("CountryDetailsScreen country name localization", () => {
     await act(async () => {
       await i18n.changeLanguage(language);
     });
-    const { getAllByText, getByText } = renderScreen(germany);
+    const { getAllByText, getByText, queryByText } = renderScreen(germany);
     await act(async () => {});
 
     // Header name.
     expect(getAllByText(name)).toHaveLength(1);
-    expect(getByText(i18n.t("didYouKnow"))).toBeTruthy();
+    // The bundled facts are English only: the card shows in English and nowhere else.
+    expect(queryByText(i18n.t("didYouKnow")) !== null).toBe(language === "en");
 
     fireEvent.press(getByText(i18n.t("showOnMap")));
 
@@ -232,13 +239,15 @@ const makeNavigation = (focused: boolean) => {
 };
 
 // The ambient ScreenBackground also loops (withRepeat reverse=false); the flag float is the
-// only reversing loop and the only shared value that ends at its rise (-6) in the mock.
+// only reversing loop. In the flag tests withRepeat(reverse=true) returns FLOAT_LOOP, so the
+// float's shared value is the one that was assigned it.
+const FLOAT_LOOP = "float-loop";
 const floatLoops = () =>
   (withRepeat as jest.Mock).mock.calls.filter(([, count, reverse]) => count === -1 && reverse);
 const floatValue = () =>
   (useSharedValue as jest.Mock).mock.results
-    .map((r) => r.value as { value: number })
-    .find((v) => v.value === -6);
+    .map((r) => r.value as { value: unknown })
+    .find((v) => v.value === FLOAT_LOOP);
 
 describe("CountryDetailsScreen header", () => {
   beforeEach(async () => {
@@ -280,18 +289,17 @@ describe("CountryDetailsScreen header", () => {
   describe.each([
     ["light", lightTheme],
     ["dark", darkTheme],
-  ])("%s theme gradient (D3)", (_mode, theme) => {
-    it("uses the same region gradient as the country card", async () => {
-      // ThemeProvider follows the stored preference / system scheme; compare to the
-      // token set it actually applied via the scrim colour.
+  ])("%s theme gradient (D3)", (mode, theme) => {
+    it("uses the same region gradient and scrim as the country card", async () => {
+      await AsyncStorage.setItem("app_theme_preference", mode);
       const { getByTestId, UNSAFE_getAllByType } = renderScreen(germanyFixture);
       await act(async () => {});
       const scrim = StyleSheet.flatten(getByTestId("country-header-scrim").props.style);
-      const applied = scrim.backgroundColor === darkTheme.hero.scrim ? darkTheme : lightTheme;
-      const header = UNSAFE_getAllByType(LinearGradient).find(
-        (g) => g.props.colors === applied.regionGradients.Europe,
+      expect(scrim.backgroundColor).toBe(theme.hero.scrim);
+      const gradient = UNSAFE_getAllByType(LinearGradient).find(
+        (g) => g.props.colors === theme.regionGradients.Europe,
       );
-      expect(header).toBeTruthy();
+      expect(gradient).toBeTruthy();
     });
 
     it.each(Object.entries(theme.regionGradients))(
@@ -327,20 +335,26 @@ describe("CountryDetailsScreen header", () => {
       expect(style.minWidth).toBeGreaterThanOrEqual(48);
       expect(style.minHeight).toBeGreaterThanOrEqual(48);
       expect(heart.props.accessibilityRole).toBe("button");
-      expect(heart.props.accessibilityState).toEqual({ selected: false });
+      expect(heart.props.accessibilityLabel).toBe("Add to favorites");
     });
 
     it("a double tap in one tick ends where it started (no stale-state race)", async () => {
       const { getByTestId } = renderScreen();
       await act(async () => {});
 
+      const setItem = jest.spyOn(AsyncStorage, "setItem");
       await act(async () => {
         fireEvent.press(getByTestId("favorite-btn"));
         fireEvent.press(getByTestId("favorite-btn"));
       });
 
       expect(getByTestId("favorite-btn").props.accessibilityLabel).toBe("Add to favorites");
-      expect(getByTestId("favorite-btn").props.accessibilityState).toEqual({ selected: false });
+      const writes = setItem.mock.calls.filter(([key]) => key === "worldexplorer_favorites");
+      expect(writes.map(([, value]) => value)).toEqual([
+        JSON.stringify([mockCountry.code]),
+        JSON.stringify([]),
+      ]);
+      setItem.mockRestore();
     });
   });
 
@@ -348,13 +362,18 @@ describe("CountryDetailsScreen header", () => {
     // The shared Reanimated mock returns a new object per render, which would re-run the
     // loop effect on every render; the real hook returns a stable one.
     const originalSharedValue = (useSharedValue as jest.Mock).getMockImplementation();
+    const originalRepeat = (withRepeat as jest.Mock).getMockImplementation();
     beforeEach(() => {
+      (withRepeat as jest.Mock).mockImplementation((anim, _count, reverse) =>
+        reverse ? FLOAT_LOOP : anim,
+      );
       (useSharedValue as jest.Mock).mockImplementation(
         (initial: number) => React.useRef({ value: initial }).current,
       );
     });
     afterEach(() => {
       (useSharedValue as jest.Mock).mockImplementation(originalSharedValue);
+      (withRepeat as jest.Mock).mockImplementation(originalRepeat);
     });
 
     it("loops once while the screen is focused", async () => {
@@ -407,7 +426,7 @@ describe("CountryDetailsScreen header", () => {
         expect.objectContaining({ duration: 2500 }),
       );
       const float = floatValue()!;
-      float.value = -3;
+      (float as { value: unknown }).value = -3;
       const styles = (useAnimatedStyle as jest.Mock).mock.calls.map(([fn]) => fn());
       expect(styles.some((st) => st.transform?.[0]?.translateY === -3)).toBe(true);
     });
@@ -487,7 +506,10 @@ describe("CountryDetailsScreen info tab", () => {
     const { getByTestId, getByLabelText } = renderScreen(germanyFixture);
     await act(async () => {});
 
-    expect(getByLabelText("Add Germany to comparison").props.accessibilityRole).toBe("button");
+    const compare = getByLabelText("Compare Germany");
+    expect(compare.props.accessibilityRole).toBe("button");
+    // WCAG 2.5.3: the visible text is part of the accessible name.
+    expect(compare.props.accessibilityLabel).toContain("Compare");
     fireEvent.press(getByTestId("compare-btn"));
 
     expect(mockNavigate).toHaveBeenCalledWith("Comparison", { initialCountries: [germanyFixture] });
@@ -496,13 +518,16 @@ describe("CountryDetailsScreen info tab", () => {
   it("switches tabs and hides the info content on other tabs", async () => {
     const { getByRole, queryByTestId } = renderScreen(germanyFixture);
     await act(async () => {});
-    expect(queryByTestId("info-tab")).toBeTruthy();
+    const display = () =>
+      StyleSheet.flatten(queryByTestId("info-tab", { includeHiddenElements: true })!.props.style)
+        ?.display;
+    expect(display()).toBeUndefined();
 
     fireEvent.press(getByRole("tab", { name: "Stats" }));
-    expect(queryByTestId("info-tab")).toBeNull();
+    expect(display()).toBe("none");
 
     fireEvent.press(getByRole("tab", { name: "Info" }));
-    expect(queryByTestId("info-tab")).toBeTruthy();
+    expect(display()).toBeUndefined();
   });
 
   it("gives every tab a 48dp target and lets the tab row wrap at large font scales", async () => {
@@ -515,5 +540,93 @@ describe("CountryDetailsScreen info tab", () => {
     expect(
       getStyles(lightTheme as unknown as Parameters<typeof getStyles>[0]).countryTabRow.flexWrap,
     ).toBe("wrap");
+  });
+});
+
+describe("CountryDetailsScreen fix round 1", () => {
+  const originalSharedValue = (useSharedValue as jest.Mock).getMockImplementation();
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    jest.clearAllMocks();
+    (useReducedMotion as jest.Mock).mockReturnValue(false);
+    // Stable per-component shared value, as the real hook returns.
+    (useSharedValue as jest.Mock).mockImplementation(
+      (initial: number) => React.useRef({ value: initial }).current,
+    );
+  });
+  afterEach(async () => {
+    // Unmount first: a late re-render must not see the restored (non-stable) mock.
+    cleanup();
+    (useSharedValue as jest.Mock).mockImplementation(originalSharedValue);
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+  });
+
+  it("shows the English-only fact in English and hides the card in other languages", async () => {
+    const en = renderScreen(germanyFixture);
+    await act(async () => {});
+    expect(en.queryByTestId("did-you-know")).toBeTruthy();
+    en.unmount();
+
+    await act(async () => {
+      await i18n.changeLanguage("pl");
+    });
+    const pl = renderScreen(germanyFixture);
+    await act(async () => {});
+    expect(pl.queryByTestId("did-you-know")).toBeNull();
+  });
+
+  it.each([Infinity, NaN, -3])(
+    "renders no population block for population %s",
+    async (population) => {
+      const country = { ...germanyFixture, population } as unknown as Country;
+      const { queryByTestId } = renderScreen(country);
+      await act(async () => {});
+      expect(queryByTestId("population-bar")).toBeNull();
+      expect(queryByTestId("population-block")).toBeNull();
+    },
+  );
+
+  it.each([
+    ["Polar", "pl", "Polarny"],
+    ["Antarctic", "de", "Antarktis"],
+    ["Antarctic Ocean", "fr", "Océan Austral"],
+    ["Antarctic Ocean", "en", "Antarctic Ocean"],
+  ])("localizes the %s region pill (%s)", async (region, language, label) => {
+    await act(async () => {
+      await i18n.changeLanguage(language);
+    });
+    const { getByText } = renderScreen({ ...germanyFixture, region } as Country);
+    await act(async () => {});
+    expect(getByText(label)).toBeTruthy();
+  });
+
+  it("plays the population fill once per visit, not on every return to the Info tab", async () => {
+    const fills = () =>
+      (withTiming as jest.Mock).mock.calls.filter(([, cfg]) => cfg?.duration === 1200).length;
+    const { getByRole } = renderScreen(germanyFixture);
+    await act(async () => {});
+    expect(fills()).toBe(1);
+
+    fireEvent.press(getByRole("tab", { name: "Stats" }));
+    fireEvent.press(getByRole("tab", { name: "Info" }));
+    expect(fills()).toBe(1);
+  });
+
+  it("drops the previous country's facts when the country changes", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    (fetchHistoricalFacts as jest.Mock)
+      .mockResolvedValueOnce(["Fact of Germany"])
+      .mockReturnValueOnce(new Promise(() => undefined));
+    const view = render(buildTree(germanyFixture));
+    await act(async () => {});
+    fireEvent.press(view.getByText("Facts"));
+    expect(view.getByText("Fact of Germany")).toBeTruthy();
+
+    view.rerender(buildTree(countries.find((c) => c.code === "FR")!));
+    await act(async () => {});
+
+    expect(view.queryByText("Fact of Germany")).toBeNull();
   });
 });
