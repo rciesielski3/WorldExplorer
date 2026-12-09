@@ -20,8 +20,8 @@ export const fetchCountries = async () => {
 export const getCountryByCode = (code: string) =>
   countries.find((country) => country.code === code || country.code3 === code);
 
-export const getLocalizedCountryName = (country: Country, language: string) => {
-  const lang = language.startsWith("pl")
+const toDataLanguage = (language: string): "pl" | "de" | "es" | "en" =>
+  language.startsWith("pl")
     ? "pl"
     : language.startsWith("de")
       ? "de"
@@ -29,7 +29,21 @@ export const getLocalizedCountryName = (country: Country, language: string) => {
         ? "es"
         : "en";
 
+export const getLocalizedCountryName = (country: Country, language: string) => {
+  const lang = toDataLanguage(language);
+
   return country.translations?.[lang]?.name ?? country.translations?.en?.name ?? country.code;
+};
+
+/** Official name in the UI language (English fallback); undefined when the data has none. */
+export const getLocalizedOfficialName = (country: Country, language: string) => {
+  const lang = toDataLanguage(language);
+
+  return (
+    country.translations?.[lang]?.officialName ||
+    country.translations?.en?.officialName ||
+    undefined
+  );
 };
 
 export const getSearchableCountryText = (country: Country) =>

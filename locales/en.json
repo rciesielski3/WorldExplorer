@@ -186,5 +186,12 @@
   "a11yAddFavorite": "Add {{name}} to favorites",
   "a11yRemoveFavorite": "Remove {{name}} from favorites",
   "addToComparison": "Add {{country}} to comparison",
-  "exploreResultCount": "Countries: {{count}}"
+  "exploreResultCount": "Countries: {{count}}",
+  "didYouKnow": "Did you know?",
+  "populationWorldShare": "≈ {{percent}} % of world population",
+  "populationWorldShareTiny": "Less than {{percent}} % of world population",
+  "compareCountry": "Compare",
+  "regionPolar": "Polar",
+  "regionAntarctic": "Antarctic",
+  "regionAntarcticOcean": "Antarctic Ocean"
 }

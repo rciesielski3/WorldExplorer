@@ -11,7 +11,8 @@ import { getLocalizedCountryName, type Country } from "../../../utils/countries"
 import { FLAG_ASSETS } from "../../../utils/flagAssets";
 import { formatPopulation } from "../../../utils/formatters";
 import { triggerLightHaptic } from "../../../utils/haptics";
-import { commonTokens, motion, type RegionGradientKey } from "../../../theme/tokens";
+import { commonTokens, motion } from "../../../theme/tokens";
+import { getRegionGradient } from "./region";
 
 export interface CountryCardProps {
   country: Country;
@@ -49,8 +50,8 @@ function CountryCardBase({
   const { reduced, entering } = useMotion();
   const heartScale = useSharedValue(1);
 
-  const { colors, hero, regionGradients } = theme;
-  const gradient = regionGradients[country.region as RegionGradientKey] ?? regionGradients.default;
+  const { colors, hero } = theme;
+  const gradient = getRegionGradient(theme, country.region);
   const name = getLocalizedCountryName(country, i18n.language);
   const facts = [country.capital, country.region, formatPopulation(country.population)].filter(
     Boolean,

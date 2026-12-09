@@ -1,9 +1,9 @@
-import React, { ReactNode, useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNetInfo } from '@react-native-community/netinfo';
-import { db } from '../firebase-config';
-import { collection, doc, setDoc, deleteDoc, getDocs } from 'firebase/firestore';
-import { logger } from '../utils/logger';
+import React, { ReactNode, useEffect, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useNetInfo } from "@react-native-community/netinfo";
+import { db } from "../firebase-config";
+import { collection, doc, setDoc, deleteDoc, getDocs } from "firebase/firestore";
+import { logger } from "../utils/logger";
 
 export interface FavoritesContextType {
   favorites: Set<string>;
@@ -24,16 +24,19 @@ const FavoritesContext = React.createContext<FavoritesContextType>({
 export const useFavorites = () => {
   const context = React.useContext(FavoritesContext);
   if (!context) {
-    throw new Error('useFavorites must be used within FavoritesProvider');
+    throw new Error("useFavorites must be used within FavoritesProvider");
   }
   return context;
 };
 
-const FAVORITES_STORAGE_KEY = 'worldexplorer_favorites';
+const FAVORITES_STORAGE_KEY = "worldexplorer_favorites";
 
 export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
+  // Latest committed set. toggleFavorite reads it instead of the render closure,
+  // so two taps before a re-render (double tap) both build on the previous one.
+  const favoritesRef = useRef<Set<string>>(new Set());
   const netInfo = useNetInfo();
 
   // Load favorites from AsyncStorage on mount
@@ -42,12 +45,14 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
       try {
         const stored = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
         if (stored) {
-          setFavorites(new Set(JSON.parse(stored)));
+          const loaded = new Set<string>(JSON.parse(stored));
+          favoritesRef.current = loaded;
+          setFavorites(loaded);
         }
         setIsLoading(false);
       } catch (error) {
-        logger.error('Failed to load favorites', {
-          context: 'FavoritesContext',
+        logger.error("Failed to load favorites", {
+          context: "FavoritesContext",
           timestamp: new Date().toISOString(),
           metadata: {
             error: error instanceof Error ? error.message : String(error),
@@ -60,9 +65,9 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   }, []);
 
   // TODO: Replace with the actual authenticated user ID once auth is wired up.
-  const userId = 'user-123';
+  const userId = "user-123";
 
-  const getFavoritesCollection = () => collection(db, 'users', userId, 'favorites');
+  const getFavoritesCollection = () => collection(db, "users", userId, "favorites");
 
   /**
    * Reconcile the full local favorites set with Firestore: write anything
@@ -84,18 +89,18 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
           setDoc(doc(favoritesCollection, countryCode), {
             countryCode,
             addedAt: new Date(),
-          })
+          }),
         ),
         ...toDelete.map((countryCode) => deleteDoc(doc(favoritesCollection, countryCode))),
       ]);
 
-      logger.info('Favorites reconciled with Firebase', {
-        context: 'FavoritesContext',
+      logger.info("Favorites reconciled with Firebase", {
+        context: "FavoritesContext",
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
-      logger.warn('Failed to reconcile favorites with Firebase', {
-        context: 'FavoritesContext',
+      logger.warn("Failed to reconcile favorites with Firebase", {
+        context: "FavoritesContext",
         timestamp: new Date().toISOString(),
         metadata: {
           error: error instanceof Error ? error.message : String(error),
@@ -105,36 +110,35 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   };
 
   // Perform a full reconciliation whenever we (re)gain connectivity, so any
-  // changes made while offline are pushed to Firestore.
+  // changes made while offline are pushed to Firestore. It waits for the
+  // stored favorites to load: reconciling from the initial empty set would
+  // delete every remote favorite.
   useEffect(() => {
-    if (netInfo.isConnected) {
-      reconcileFavoritesWithFirebase(favorites);
+    if (netInfo.isConnected && !isLoading) {
+      void reconcileFavoritesWithFirebase(favoritesRef.current);
     }
-    // Only re-run when connectivity changes; the reconciliation intentionally
-    // reads `favorites` fresh via the closure rather than re-triggering sync
-    // on every keystroke-level favorites change (that's handled per-toggle).
+    // Re-runs on connectivity or load changes only; per-toggle changes are
+    // synced in toggleFavorite.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [netInfo.isConnected]);
+  }, [netInfo.isConnected, isLoading]);
 
   const toggleFavorite = async (countryCode: string) => {
-    const updated = new Set(favorites);
+    const updated = new Set(favoritesRef.current);
     const isRemoving = updated.has(countryCode);
     if (isRemoving) {
       updated.delete(countryCode);
     } else {
       updated.add(countryCode);
     }
+    favoritesRef.current = updated;
     setFavorites(updated);
 
     // Persist to AsyncStorage
     try {
-      await AsyncStorage.setItem(
-        FAVORITES_STORAGE_KEY,
-        JSON.stringify(Array.from(updated))
-      );
+      await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(Array.from(updated)));
     } catch (error) {
-      logger.error('Failed to save favorites', {
-        context: 'FavoritesContext',
+      logger.error("Failed to save favorites", {
+        context: "FavoritesContext",
         timestamp: new Date().toISOString(),
         metadata: {
           error: error instanceof Error ? error.message : String(error),
@@ -156,8 +160,8 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
           });
         }
       } catch (error) {
-        logger.warn('Failed to sync favorite to Firebase', {
-          context: 'FavoritesContext',
+        logger.warn("Failed to sync favorite to Firebase", {
+          context: "FavoritesContext",
           timestamp: new Date().toISOString(),
           metadata: {
             error: error instanceof Error ? error.message : String(error),

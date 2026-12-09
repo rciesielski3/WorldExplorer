@@ -186,5 +186,12 @@
   "a11yAddFavorite": "{{name}} zu Favoriten hinzufügen",
   "a11yRemoveFavorite": "{{name}} aus Favoriten entfernen",
   "addToComparison": "{{country}} zum Vergleich hinzufügen",
-  "exploreResultCount": "Länder: {{count}}"
+  "exploreResultCount": "Länder: {{count}}",
+  "didYouKnow": "Wusstest du schon?",
+  "populationWorldShare": "≈ {{percent}} % der Weltbevölkerung",
+  "populationWorldShareTiny": "Weniger als {{percent}} % der Weltbevölkerung",
+  "compareCountry": "Vergleichen",
+  "regionPolar": "Polargebiet",
+  "regionAntarctic": "Antarktis",
+  "regionAntarcticOcean": "Südpolarmeer"
 }

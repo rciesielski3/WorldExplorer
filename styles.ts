@@ -445,12 +445,14 @@ export const getStyles = (theme: Theme) =>
     },
     countryTabRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       gap: 8,
       marginBottom: 14,
     },
     countryTab: {
-      flex: 1,
-      minHeight: 42,
+      flexGrow: 1,
+      flexBasis: 72,
+      minHeight: commonTokens.touchTarget.minimum,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
@@ -578,8 +580,8 @@ export const getStyles = (theme: Theme) =>
     countryTopBarButton: {
       padding: 8,
       borderRadius: 8,
-      width: 40,
-      height: 40,
+      minWidth: commonTokens.touchTarget.minimum,
+      minHeight: commonTokens.touchTarget.minimum,
       alignItems: "center",
       justifyContent: "center",
     },
