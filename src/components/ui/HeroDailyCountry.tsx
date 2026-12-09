@@ -23,6 +23,7 @@ import { getLocalizedCountryName, type Country } from "../../../utils/countries"
 import { FLAG_ASSETS } from "../../../utils/flagAssets";
 import { commonTokens } from "../../../theme/tokens";
 import { FlightPath } from "./FlightPath";
+import { REGION_KEYS } from "./region";
 
 export interface HeroDailyCountryProps {
   country: Country;
@@ -43,14 +44,6 @@ const FLAG_WIDTH = 72;
 const FLAG_HEIGHT = 54;
 
 const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse);
-
-const REGION_KEYS: Record<string, string> = {
-  Europe: "regionEurope",
-  Asia: "regionAsia",
-  Americas: "regionAmericas",
-  Africa: "regionAfrica",
-  Oceania: "regionOceania",
-};
 
 // getDayIndex() in utils/dailyCountry.ts switches country at UTC midnight.
 const nextUtcMidnight = (now: Date): Date =>
