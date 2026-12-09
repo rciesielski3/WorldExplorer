@@ -1,7 +1,11 @@
 import React from "react";
+import * as Haptics from "expo-haptics";
+import { withSpring } from "react-native-reanimated";
+import { PixelRatio, StyleSheet, Text } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FloatingNavBar } from "../FloatingNavBar";
+import { setHapticsEnabledFlag } from "../../../../utils/haptics";
 import { ThemeProvider } from "../../../../context/ThemeContext";
 
 // FloatingNavBar calls useSafeAreaInsets(), which throws unless there is a
@@ -11,6 +15,11 @@ const TEST_SAFE_AREA_METRICS = {
   frame: { x: 0, y: 0, width: 375, height: 812 },
   insets: { top: 44, left: 0, right: 0, bottom: 34 },
 };
+
+let mockReduced = false;
+jest.mock("../../../../hooks/useMotion", () => ({
+  useMotion: () => ({ reduced: mockReduced, entering: () => undefined }),
+}));
 
 describe("FloatingNavBar Component", () => {
   const mockNavItems = [
@@ -834,8 +843,7 @@ describe("FloatingNavBar Component", () => {
     });
 
     it("fires a light haptic only when the selection changes", async () => {
-      const Haptics = require("expo-haptics");
-      Haptics.impactAsync.mockClear();
+      (Haptics.impactAsync as jest.Mock).mockClear();
       const onNavigate = jest.fn();
       const { getByTestId } = renderBar("home", onNavigate);
       await act(async () => {});
@@ -858,8 +866,7 @@ describe("FloatingNavBar Component", () => {
     });
 
     it("snaps the pill on first layout and slides only on later changes", async () => {
-      const { withSpring } = require("react-native-reanimated");
-      withSpring.mockClear();
+      (withSpring as jest.Mock).mockClear();
       const tree = (route: string) => (
         <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
           <ThemeProvider>
@@ -890,6 +897,74 @@ describe("FloatingNavBar Component", () => {
       const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
       fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
       expect(queryByTestId("nav-bar-pill")).toBeNull();
+    });
+
+    it("does not fire a haptic on change when haptics are turned off", async () => {
+      (Haptics.impactAsync as jest.Mock).mockClear();
+      setHapticsEnabledFlag(false);
+      try {
+        const onNavigate = jest.fn();
+        const { getByTestId } = renderBar("home", onNavigate);
+        await act(async () => {});
+        fireEvent.press(getByTestId("nav-bar-item-quiz"));
+        expect(Haptics.impactAsync).not.toHaveBeenCalled();
+        // Navigation itself is unaffected by the haptics preference.
+        expect(onNavigate).toHaveBeenCalledWith("quiz");
+      } finally {
+        setHapticsEnabledFlag(true);
+      }
+    });
+
+    it("gives every item a touch target of at least 48dp", async () => {
+      const { getByTestId } = renderBar("home");
+      await act(async () => {});
+      for (const item of mockNavItems) {
+        const style = StyleSheet.flatten(getByTestId(`nav-bar-item-${item.name}`).props.style);
+        expect(style.minHeight).toBeGreaterThanOrEqual(48);
+      }
+    });
+
+    it("renders no text, so a 2.0 font scale cannot clip or resize the fixed-height bar", async () => {
+      const spy = jest.spyOn(PixelRatio, "getFontScale").mockReturnValue(2);
+      try {
+        const { getByTestId, UNSAFE_queryAllByType } = renderBar("home");
+        await act(async () => {});
+        expect(UNSAFE_queryAllByType(Text)).toHaveLength(0);
+        const bar = StyleSheet.flatten(getByTestId("nav-bar").props.style);
+        expect(bar.height).toBe(56);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  });
+
+  describe("Reduced motion", () => {
+    afterEach(() => {
+      mockReduced = false;
+    });
+
+    it("jumps the pill instead of springing when motion is reduced", async () => {
+      mockReduced = true;
+      (withSpring as jest.Mock).mockClear();
+      const tree = (route: string) => (
+        <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
+          <ThemeProvider>
+            <FloatingNavBar
+              currentRoute={route}
+              onNavigate={jest.fn()}
+              items={mockNavItems}
+              testID="nav-bar"
+            />
+          </ThemeProvider>
+        </SafeAreaProvider>
+      );
+      const { getByTestId, rerender } = render(tree("home"));
+      await act(async () => {});
+      const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
+      fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
+      rerender(tree("map"));
+      await act(async () => {});
+      expect(withSpring).not.toHaveBeenCalled();
     });
   });
 });

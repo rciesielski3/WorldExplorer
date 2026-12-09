@@ -1,10 +1,11 @@
 import React from "react";
-import { Alert, AccessibilityInfo } from "react-native";
+import { Alert, AccessibilityInfo, ScrollView, StyleSheet } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SettingsScreen } from "../SettingsScreen";
 import { ThemeProvider } from "../../context/ThemeContext";
+import { commonTokens } from "../../theme/tokens";
 
 // react-native-safe-area-context reads device metrics from a native module
 // that isn't available under Jest, so `initialWindowMetrics` resolves to
@@ -604,7 +605,7 @@ describe("SettingsScreen - Privacy options", () => {
   });
 });
 
-describe('SettingsScreen - Restore purchases feedback', () => {
+describe("SettingsScreen - Restore purchases feedback", () => {
   const copy: Record<string, string> = en;
   let alertSpy: jest.SpyInstance;
   let announceSpy: jest.SpyInstance;
@@ -612,9 +613,9 @@ describe('SettingsScreen - Restore purchases feedback', () => {
   beforeEach(() => {
     mockPremiumEnabled = true;
     mockRestorePurchases.mockReset();
-    alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     announceSpy = jest
-      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
       .mockImplementation(() => {});
   });
 
@@ -633,10 +634,10 @@ describe('SettingsScreen - Restore purchases feedback', () => {
   };
 
   it.each([
-    ['restored', 'restorePurchasesSuccess'],
-    ['nothing', 'restorePurchasesNothing'],
-    ['failed', 'restorePurchasesFailed'],
-  ])('shows and announces the %s message', async (result, key) => {
+    ["restored", "restorePurchasesSuccess"],
+    ["nothing", "restorePurchasesNothing"],
+    ["failed", "restorePurchasesFailed"],
+  ])("shows and announces the %s message", async (result, key) => {
     mockRestorePurchases.mockResolvedValue(result);
 
     await pressRestore();
@@ -645,5 +646,27 @@ describe('SettingsScreen - Restore purchases feedback', () => {
     expect(alertSpy).toHaveBeenCalledTimes(1);
     expect(alertSpy).toHaveBeenCalledWith(en.restorePurchases, copy[key]);
     expect(announceSpy).toHaveBeenCalledWith(copy[key]);
+  });
+});
+
+describe("SettingsScreen - nav bar clearance", () => {
+  it("pads the scroll content so the last row clears the floating nav bar", async () => {
+    const { UNSAFE_getByType } = render(
+      <SafeAreaProvider
+        initialMetrics={{
+          ...TEST_SAFE_AREA_METRICS,
+          insets: { top: 0, left: 0, right: 0, bottom: 34 },
+        }}
+      >
+        <ThemeProvider>
+          <SettingsScreen navigation={{ navigate: jest.fn() } as any} />
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+    await act(async () => {});
+    const content = StyleSheet.flatten(UNSAFE_getByType(ScrollView).props.contentContainerStyle);
+    expect(content.paddingBottom).toBe(
+      commonTokens.spacing.xxl + commonTokens.navBar.height + commonTokens.navBar.gap + 34,
+    );
   });
 });

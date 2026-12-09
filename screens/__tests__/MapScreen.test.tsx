@@ -115,4 +115,15 @@ describe("MapScreen responsive layout", () => {
     const fab = StyleSheet.flatten((await findByTestId("map-fab-container")).props.style);
     expect(fab.right).toBe(commonTokens.spacing.md + 32);
   });
+
+  it("lifts the info card above the nav bar by bar height, gap and bottom inset", async () => {
+    setWindow(400, 800);
+    const { findByTestId } = render(makeElement({ top: 0, left: 0, right: 0, bottom: 34 }));
+
+    fireEvent.press(await findByTestId("map-marker"));
+    await act(async () => {});
+
+    const card = StyleSheet.flatten((await findByTestId("map-info-card")).props.style);
+    expect(card.bottom).toBe(commonTokens.navBar.height + commonTokens.navBar.gap + 34);
+  });
 });
