@@ -4,6 +4,7 @@ import { render, act, within } from "@testing-library/react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { NavigationContext } from "@react-navigation/native";
 import { QuizResultsScreen } from "../QuizResultsScreen";
+import * as Preferences from "../../../context/PreferencesContext";
 import { THEMES, over, parse, ratio } from "../../../tests/contrast";
 import { withTheme } from "../../../tests/renderWithTheme";
 import { auditContrast } from "../../../tests/auditContrast";
@@ -217,4 +218,59 @@ describe.each(THEMES)("QuizResultsScreen ring and new best (%s theme)", (_name, 
     const badge = StyleSheet.flatten(screen.getByTestId("new-best").props.style);
     expect(badge.backgroundColor).toBe(theme.colors.warningStrong);
   });
+});
+
+describe("QuizResultsScreen odd scores", () => {
+  it.each([
+    [1, 3, "33%"],
+    [2, 3, "67%"],
+    [1, 6, "17%"],
+    [2, 7, "29%"],
+  ])("ends at the exact rounded percentage for %i of %i", async (correct, total, text) => {
+    const screen = await renderResults(quiz(correct, total));
+    await act(async () => {
+      jest.advanceTimersByTime(motion.duration.celebrate * 2);
+    });
+    expect(within(screen.getByTestId("score-badge")).getByText(text)).toBeTruthy();
+    expect(screen.getByRole("progressbar").props.accessibilityValue.now).toBe(
+      Number.parseInt(text, 10),
+    );
+  });
+});
+
+describe("QuizResultsScreen in-app reduced motion", () => {
+  it("draws no confetti and no counter timer when the in-app flag is on", async () => {
+    jest.spyOn(Preferences, "usePreferences").mockReturnValue({
+      reduceMotion: true,
+      hapticsEnabled: true,
+      setReduceMotion: jest.fn().mockResolvedValue(undefined),
+      setHapticsEnabled: jest.fn().mockResolvedValue(undefined),
+      isLoaded: true,
+    });
+    const screen = await renderResults(quiz(5, 5, { isNewBest: true }));
+    expect(confetti(screen, "query")).toBeNull();
+    expect(setIntervalSpy).not.toHaveBeenCalled();
+    expect(within(screen.getByTestId("score-badge")).getByText("100%")).toBeTruthy();
+  });
+});
+
+describe("QuizResultsScreen buttons", () => {
+  it.each(["Play Again", "Share Score"])(
+    "%s has its visible text as name and a 48dp target",
+    async (name) => {
+      const screen = await renderResults(quiz(3, 5));
+      const button = screen.getByRole("button", { name });
+      expect(within(button).getByText(name)).toBeTruthy();
+      // Walk up from the label to the first box that has a height.
+      let node = within(button).getByText(name).parent;
+      let height = 0;
+      while (node && !height) {
+        const style = StyleSheet.flatten(node.props.style) as
+          { height?: number; minHeight?: number } | undefined;
+        height = Math.max(style?.height ?? 0, style?.minHeight ?? 0);
+        node = node.parent;
+      }
+      expect(height).toBeGreaterThanOrEqual(48);
+    },
+  );
 });

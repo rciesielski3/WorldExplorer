@@ -7,6 +7,7 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { cancelAnimation, useReducedMotion, withTiming } from "react-native-reanimated";
 import QuizScreen from "../QuizScreen";
+import * as Preferences from "../../../context/PreferencesContext";
 import * as QuizHistory from "../../../context/QuizHistoryContext";
 import { lightTheme, motion } from "../../../theme/tokens";
 import { getAnswerColors } from "../answerColors";
@@ -281,5 +282,82 @@ describe("QuizScreen new best", () => {
   ])("a run that %s", async (_case, history, wrongAnswers, expected) => {
     const params = await finishAndOpenResults(history, wrongAnswers);
     expect(params.isNewBest).toBe(expected);
+  });
+});
+
+describe("QuizScreen reduced motion, in-app flag and OS flag", () => {
+  const setInAppReduced = () =>
+    jest.spyOn(Preferences, "usePreferences").mockReturnValue({
+      reduceMotion: true,
+      hapticsEnabled: true,
+      setReduceMotion: jest.fn().mockResolvedValue(undefined),
+      setHapticsEnabled: jest.fn().mockResolvedValue(undefined),
+      isLoaded: true,
+    });
+  const setOsReduced = () => (useReducedMotion as jest.Mock).mockReturnValue(true);
+
+  // The progress bar also uses withTiming, so look only at the feedback durations.
+  const expectNoFeedbackAnimation = () => {
+    for (const duration of [motion.shake.duration, motion.duration.micro]) {
+      expect(withTiming).not.toHaveBeenCalledWith(1, expect.objectContaining({ duration }));
+    }
+  };
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    ["in-app flag", setInAppReduced],
+    ["OS flag", setOsReduced],
+  ])("does not shake a wrong answer with the %s, and answering still works", async (_n, enable) => {
+    enable();
+    const screen = await renderQuiz();
+    await answer(screen, WRONG);
+
+    expectNoFeedbackAnimation();
+    expect(fillOf(screen, WRONG)).toBe(
+      getAnswerColors(lightTheme.colors, "selectedWrong").background,
+    );
+    await next(screen);
+    expect(screen.getByText("Question 2 of 4")).toBeTruthy();
+  });
+
+  it.each([
+    ["in-app flag", setInAppReduced],
+    ["OS flag", setOsReduced],
+  ])("does not pulse a correct answer with the %s", async (_n, enable) => {
+    enable();
+    const screen = await renderQuiz();
+    await answer(screen, RIGHT);
+
+    expectNoFeedbackAnimation();
+    expect(fillOf(screen, RIGHT)).toBe(
+      getAnswerColors(lightTheme.colors, "selectedCorrect").background,
+    );
+  });
+});
+
+describe("QuizScreen answer accessibility", () => {
+  it("names every option by its visible text and keeps a 48dp target", async () => {
+    const screen = await renderQuiz();
+    practiceQuestions[0].options.forEach((text, index) => {
+      const option = screen.getByTestId(`quiz-answer-option-${index}`);
+      expect(option.props.accessibilityLabel).toContain(text);
+      expect(within(option).getByText(text)).toBeTruthy();
+      expect(StyleSheet.flatten(option.props.style).minHeight).toBeGreaterThanOrEqual(48);
+    });
+  });
+});
+
+describe("QuizScreen combo after a miss", () => {
+  it("shows x2 once two right answers follow a miss", async () => {
+    const screen = await renderQuiz({
+      practiceQuestions: [...practiceQuestions, ...practiceQuestions],
+    });
+    await answerAndNext(screen, RIGHT);
+    await answerAndNext(screen, RIGHT);
+    await answerAndNext(screen, WRONG);
+    await answerAndNext(screen, RIGHT);
+    await answer(screen, RIGHT);
+    expect(screen.getByText("×2 combo")).toBeTruthy();
   });
 });

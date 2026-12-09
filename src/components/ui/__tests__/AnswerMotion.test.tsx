@@ -110,4 +110,22 @@ describe("AnswerMotion", () => {
     act(() => handlers.blur.forEach((h) => h()));
     expect(cancelAnimation).toHaveBeenCalled();
   });
+
+  it("drops a shake in progress on blur: back to rest, not frozen mid-sweep", async () => {
+    const handlers: Record<string, Array<() => void>> = { focus: [], blur: [] };
+    const navigation = {
+      isFocused: () => true,
+      addListener: (event: string, h: () => void) => {
+        handlers[event].push(h);
+        return () => undefined;
+      },
+    };
+    await renderMotion("shake", navigation);
+    const latest = () =>
+      (useSharedValue as jest.Mock).mock.results.at(-1)?.value as { value: number };
+    // The mock makes a new object per render, so the instance is read at each step.
+    expect(latest().value).toBe(1);
+    act(() => handlers.blur.forEach((h) => h()));
+    expect(latest().value).toBe(0);
+  });
 });

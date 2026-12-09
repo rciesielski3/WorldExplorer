@@ -1,6 +1,11 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { useReducedMotion, withSpring, useSharedValue } from "react-native-reanimated";
+import {
+  cancelAnimation,
+  useReducedMotion,
+  withSpring,
+  useSharedValue,
+} from "react-native-reanimated";
 import { ComboBadge } from "../ComboBadge";
 import { renderWithTheme, MODES } from "./renderWithTheme";
 import { over, parse, ratio } from "../../../../tests/contrast";
@@ -56,5 +61,17 @@ describe("ComboBadge", () => {
     const label = StyleSheet.flatten(screen.getByText("×2 combo").props.style);
     const fill = parse(badge.backgroundColor as string);
     expect(ratio(over(parse(label.color as string), fill), fill)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("cancels the pop spring on unmount", async () => {
+    const screen = await renderWithTheme(<ComboBadge count={2} />);
+    (cancelAnimation as jest.Mock).mockClear();
+    screen.unmount();
+    expect(cancelAnimation).toHaveBeenCalled();
+  });
+
+  it("does not start a spring while the badge is hidden", async () => {
+    await renderWithTheme(<ComboBadge count={1} />);
+    expect(withSpring).not.toHaveBeenCalled();
   });
 });
