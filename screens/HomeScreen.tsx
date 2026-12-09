@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Image,
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-} from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavBarInset } from "../hooks/useNavBarInset";
 import { useTranslation } from "react-i18next";
@@ -19,18 +11,21 @@ import { getStyles } from "../styles";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { ContentContainer } from "../src/components/ContentContainer";
 import { getDailyCountry } from "../utils/dailyCountry";
-import { fetchCountries, getLocalizedCountryName } from "../utils/countries";
-import { FLAG_ASSETS } from "../utils/flagAssets";
+import { fetchCountries } from "../utils/countries";
 import { useQuizHistory } from "../context/QuizHistoryContext";
-import LottieView from "lottie-react-native";
 import { logger } from "../utils/logger";
 import { getTodayChallenge } from "../utils/dailyChallenge";
+import { HeroDailyCountry } from "../src/components/ui/HeroDailyCountry";
+import { Skeleton } from "../src/components/ui/Skeleton";
+import { useGreeting } from "../hooks/useGreeting";
 import { DailyChallengeCard } from "../src/components/ui/DailyChallengeCard";
 import { countries } from "../utils/countries";
 import { commonTokens } from "../theme/tokens";
 import type { Country } from "../utils/countries";
 import type { DailyChallengeData } from "../utils/dailyChallenge";
 import type { RootStackParamList } from "../types/navigation";
+
+const HERO_SKELETON_HEIGHT = 280;
 
 type HomeScreenProps = StackScreenProps<RootStackParamList, "Home">;
 
@@ -45,7 +40,7 @@ interface HomeAction {
 }
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [dailyCountry, setDailyCountry] = React.useState<Country | null>(null);
   const [isDailyCountryLoading, setIsDailyCountryLoading] = React.useState<boolean>(true);
 
@@ -54,6 +49,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const navBarInset = useNavBarInset();
   const styles = getStyles(theme);
   const { getStats } = useQuizHistory();
+  const greeting = useGreeting();
   const stats = getStats();
   const streak = stats.currentStreak;
 
@@ -62,6 +58,23 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const localStyles = React.useMemo(
     () =>
       StyleSheet.create({
+        scrollContent: {
+          flexGrow: 1,
+          justifyContent: "center",
+        },
+        greetingBlock: {
+          alignItems: "center",
+          marginBottom: commonTokens.spacing.md,
+        },
+        greeting: {
+          ...commonTokens.typography.bodyLg,
+          color: theme.colors.textSubtle,
+        },
+        unavailable: {
+          ...commonTokens.typography.bodyMd,
+          color: theme.colors.textSubtle,
+          textAlign: "center",
+        },
         statsBtn: {
           alignItems: "center",
           justifyContent: "center",
@@ -210,21 +223,26 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       <ScreenBackground gradient="home" />
       <ContentContainer>
         <ScrollView
+          testID="home-scroll"
           style={styles.homeScroll}
-          contentContainerStyle={styles.homeScrollContent}
+          contentContainerStyle={[styles.homeScrollContent, localStyles.scrollContent]}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.homeHero}>
-            <LottieView
-              source={require("../assets/animations/explore.json")}
-              autoPlay
-              loop
-              style={styles.homeGlobe}
-            />
-            <Text style={styles.homeEyebrow}>World Explorer</Text>
+          <View style={localStyles.greetingBlock}>
+            <Text style={localStyles.greeting}>{t(greeting)}</Text>
             <Text style={styles.homeTitle}>{t("welcome")} World Explorer</Text>
-            <Text style={styles.homeSubtitle}>{t("homeHeroSubtitle")}</Text>
           </View>
+
+          {isDailyCountryLoading ? (
+            <Skeleton height={HERO_SKELETON_HEIGHT} radius={commonTokens.borderRadius.xl} />
+          ) : dailyCountry ? (
+            <HeroDailyCountry
+              country={dailyCountry}
+              onPress={() => navigation.navigate("CountryDetails", { country: dailyCountry })}
+            />
+          ) : (
+            <Text style={localStyles.unavailable}>{t("dailyCountryUnavailable")}</Text>
+          )}
 
           {streak > 0 && (
             <View style={localStyles.streakContainer} testID="streak-badge">
@@ -286,58 +304,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                 <Text style={localStyles.statsBadge}>{stats.totalQuizzes}</Text>
                 <Text style={localStyles.statsLabel}>{t("quizzes")}</Text>
               </TouchableOpacity>
-            )}
-          </View>
-
-          <View style={styles.dailyCountryCard}>
-            <View style={styles.dailyCountryHeader}>
-              <Text style={styles.dailyCountryEyebrow}>{t("dailyCountry")}</Text>
-              <MaterialCommunityIcons name="star" size={18} color={theme.colors.button} />
-            </View>
-            {isDailyCountryLoading ? (
-              <ActivityIndicator color={theme.colors.button} style={styles.dailyCountryLoader} />
-            ) : dailyCountry ? (
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("CountryDetails", {
-                    country: dailyCountry,
-                  })
-                }
-                accessibilityRole="button"
-                accessibilityLabel={`${getLocalizedCountryName(dailyCountry, i18n.language)}. ${t(
-                  "dailyCountrySubtitle",
-                  {
-                    capital: dailyCountry.capital,
-                  },
-                )}. ${t("viewCountry")}`}
-              >
-                <View style={styles.dailyCountryContent}>
-                  <Image
-                    source={FLAG_ASSETS[dailyCountry.flagPath]}
-                    style={styles.dailyCountryFlag}
-                  />
-                  <View style={[styles.dailyCountryText, { flex: 1 }]}>
-                    <Text style={styles.countryName}>
-                      {getLocalizedCountryName(dailyCountry, i18n.language)}
-                    </Text>
-                    <Text style={styles.settingDescription} numberOfLines={2} ellipsizeMode="tail">
-                      {t("dailyCountrySubtitle", {
-                        capital: dailyCountry.capital,
-                      })}
-                    </Text>
-                    <View style={styles.dailyCountryActionRow}>
-                      <Text style={styles.dailyCountryAction}>{t("viewCountry")}</Text>
-                      <MaterialCommunityIcons
-                        name="arrow-right"
-                        size={16}
-                        color={theme.colors.button}
-                      />
-                    </View>
-                  </View>
-                </View>
-              </TouchableOpacity>
-            ) : (
-              <Text style={styles.settingDescription}>{t("dailyCountryUnavailable")}</Text>
             )}
           </View>
         </ScrollView>

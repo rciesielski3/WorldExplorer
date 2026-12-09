@@ -1,4 +1,5 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import HomeScreen from "../HomeScreen";
 import { ThemeProvider } from "../../context/ThemeContext";
@@ -71,6 +72,36 @@ describe("HomeScreen", () => {
 
     fireEvent.press(getByRole("button", { name: /^Favorites\./ }));
     expect(mockNavigate).toHaveBeenCalledWith("Favorites");
+  });
+
+  it("shows the country-of-the-day hero with a time-of-day greeting", async () => {
+    const { getByTestId, getByText } = renderHomeScreen();
+    await act(async () => {});
+
+    expect(getByTestId("hero-daily-country")).toBeTruthy();
+    expect(getByText(/Good (night|morning|afternoon|evening)/)).toBeTruthy();
+  });
+
+  it.each([
+    ["Explore", /^Explore\./, "Explore"],
+    ["Map", /^Map\./, "Map"],
+    ["Quiz", /^Quiz\./, "Quiz"],
+    ["Favorites", /^Favorites\./, "Favorites"],
+    ["Settings", /^Settings\./, "Settings"],
+  ])("quick-action card %s navigates to %s", async (_label, name, screen) => {
+    const { getByRole } = renderHomeScreen();
+    await act(async () => {});
+
+    fireEvent.press(getByRole("button", { name }));
+    expect(mockNavigate).toHaveBeenCalledWith(screen);
+  });
+
+  it("vertically centres the content in the space above the nav bar", async () => {
+    const { getByTestId } = renderHomeScreen();
+    await act(async () => {});
+
+    const style = StyleSheet.flatten(getByTestId("home-scroll").props.contentContainerStyle);
+    expect(style).toMatchObject({ flexGrow: 1, justifyContent: "center" });
   });
 
   describe("HomeScreen - Streak and Daily Challenge", () => {
