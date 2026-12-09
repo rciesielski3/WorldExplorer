@@ -141,4 +141,124 @@ describe("useCountdown", () => {
     emit("focus");
     expect(onExpire).toHaveBeenCalledTimes(1);
   });
+
+  it("is zero exactly at the target and counts down to it second by second", () => {
+    const target = targetIn(2);
+    const { result } = renderHook(() => useCountdown(target));
+    expect(result.current.ss).toBe("02");
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(result.current).toMatchObject({ ss: "01", msLeft: 1000 });
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(result.current).toEqual({ hh: "00", mm: "00", ss: "00", msLeft: 0 });
+  });
+
+  it("is already zero (and expires on mount) when the target is in the past", () => {
+    const onExpire = jest.fn();
+    const target = new Date(Date.now() - 5000);
+    const { result } = renderHook(() => useCountdown(target, onExpire));
+    expect(result.current).toEqual({ hh: "00", mm: "00", ss: "00", msLeft: 0 });
+    expect(onExpire).toHaveBeenCalledTimes(1);
+  });
+
+  it("is zero when target equals now", () => {
+    const onExpire = jest.fn();
+    const { result } = renderHook(() => useCountdown(new Date(Date.now()), onExpire));
+    expect(result.current.msLeft).toBe(0);
+    expect(onExpire).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not call onExpire while time is left", () => {
+    const onExpire = jest.fn();
+    renderHook(() => useCountdown(targetIn(100), onExpire));
+    act(() => {
+      jest.advanceTimersByTime(50_000);
+    });
+    expect(onExpire).not.toHaveBeenCalled();
+  });
+
+  it("does not call onExpire again on later ticks after expiry", () => {
+    const onExpire = jest.fn();
+    const target = targetIn(1);
+    renderHook(() => useCountdown(target, onExpire));
+    act(() => {
+      jest.advanceTimersByTime(10_000);
+    });
+    expect(onExpire).toHaveBeenCalledTimes(1);
+  });
+
+  it("rounds a partial second up so the display never shows 00 before the target", () => {
+    const { result } = renderHook(() => useCountdown(new Date(Date.now() + 1500)));
+    expect(result.current).toMatchObject({ ss: "02", msLeft: 1500 });
+    const { result: r2 } = renderHook(() => useCountdown(new Date(Date.now() + 1)));
+    expect(r2.current.ss).toBe("01");
+  });
+
+  it("recomputes from the new target and re-arms onExpire when the target changes", () => {
+    const onExpire = jest.fn();
+    const first = targetIn(1);
+    const { result, rerender } = renderHook(
+      ({ target }: { target: Date }) => useCountdown(target, onExpire),
+      { initialProps: { target: first } },
+    );
+    act(() => {
+      jest.advanceTimersByTime(2000);
+    });
+    expect(onExpire).toHaveBeenCalledTimes(1);
+    expect(result.current.msLeft).toBe(0);
+
+    const second = new Date(Date.now() + 3 * 3600 * 1000);
+    rerender({ target: second });
+    expect(result.current).toMatchObject({ hh: "03", mm: "00", ss: "00" });
+    expect(onExpire).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      jest.advanceTimersByTime(3 * 3600 * 1000);
+    });
+    expect(onExpire).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a single interval across a target change", () => {
+    const { rerender } = renderHook(({ target }: { target: Date }) => useCountdown(target), {
+      initialProps: { target: targetIn(60) },
+    });
+    rerender({ target: targetIn(120) });
+    expect(jest.getTimerCount()).toBe(1);
+  });
+
+  it("calls the latest onExpire callback, not the one from the first render", () => {
+    const stale = jest.fn();
+    const fresh = jest.fn();
+    const target = targetIn(2);
+    const { rerender } = renderHook(({ cb }: { cb: () => void }) => useCountdown(target, cb), {
+      initialProps: { cb: stale },
+    });
+    rerender({ cb: fresh });
+    act(() => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(stale).not.toHaveBeenCalled();
+    expect(fresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("unmounting between ticks leaves nothing running and later time does not throw or expire", () => {
+    const onExpire = jest.fn();
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const target = targetIn(3);
+    const { unmount } = renderHook(() => useCountdown(target, onExpire));
+    act(() => {
+      jest.advanceTimersByTime(1500);
+    });
+    unmount();
+    expect(jest.getTimerCount()).toBe(0);
+    act(() => {
+      jest.advanceTimersByTime(10_000);
+    });
+    expect(onExpire).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
 });

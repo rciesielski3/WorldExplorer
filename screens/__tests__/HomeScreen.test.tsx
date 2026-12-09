@@ -3,7 +3,9 @@ import { StyleSheet } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import HomeScreen from "../HomeScreen";
 import { getDailyCountry } from "../../utils/dailyCountry";
+import * as countriesModule from "../../utils/countries";
 import { countries } from "../../utils/countries";
+import { logger } from "../../utils/logger";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
 // Side effect: initializes the shared i18next instance (resources + default
@@ -208,6 +210,130 @@ describe("HomeScreen", () => {
       });
       fireEvent.press(getByTestId("hero-daily-country-cta"));
       expect(mockNavigate).toHaveBeenLastCalledWith("CountryDetails", { country: second });
+    });
+  });
+
+  describe("daily country loading and failure", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it("shows a skeleton instead of the hero while the countries load, then the hero", async () => {
+      let resolve!: (value: typeof countries) => void;
+      jest.spyOn(countriesModule, "fetchCountries").mockReturnValue(
+        new Promise<typeof countries>((r) => {
+          resolve = r;
+        }),
+      );
+      const { queryByTestId, getByTestId, getByRole } = renderHomeScreen();
+      await act(async () => {});
+
+      expect(getByTestId("skeleton", { includeHiddenElements: true })).toBeTruthy();
+      expect(queryByTestId("hero-daily-country")).toBeNull();
+      // The rest of the screen stays usable while loading.
+      fireEvent.press(getByRole("button", { name: /^Map\./ }));
+      expect(mockNavigate).toHaveBeenCalledWith("Map");
+
+      await act(async () => {
+        resolve(countries);
+      });
+      expect(queryByTestId("skeleton", { includeHiddenElements: true })).toBeNull();
+      expect(getByTestId("hero-daily-country")).toBeTruthy();
+    });
+
+    it("shows the unavailable message, logs the error and keeps the cards usable when the fetch fails", async () => {
+      jest.spyOn(countriesModule, "fetchCountries").mockRejectedValue(new Error("boom"));
+      const errorSpy = jest.spyOn(logger, "error").mockImplementation(() => undefined);
+      const { queryByTestId, getByText, getByRole } = renderHomeScreen();
+      await act(async () => {});
+
+      expect(getByText("Country of the day is unavailable right now.")).toBeTruthy();
+      expect(queryByTestId("hero-daily-country")).toBeNull();
+      expect(queryByTestId("skeleton", { includeHiddenElements: true })).toBeNull();
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Failed to fetch countries for daily country",
+        expect.objectContaining({
+          context: "HomeScreen",
+          metadata: expect.objectContaining({ error: "boom" }),
+        }),
+      );
+      fireEvent.press(getByRole("button", { name: /^Quiz\./ }));
+      expect(mockNavigate).toHaveBeenCalledWith("Quiz");
+    });
+
+    it("shows the unavailable message when no country is eligible", async () => {
+      jest.spyOn(countriesModule, "fetchCountries").mockResolvedValue([] as never);
+      const { queryByTestId, getByText } = renderHomeScreen();
+      await act(async () => {});
+
+      expect(getByText("Country of the day is unavailable right now.")).toBeTruthy();
+      expect(queryByTestId("hero-daily-country")).toBeNull();
+      expect(queryByTestId("skeleton", { includeHiddenElements: true })).toBeNull();
+    });
+
+    it("does not show the unavailable message when the fetch succeeds", async () => {
+      const { queryByText } = renderHomeScreen();
+      await act(async () => {});
+      expect(queryByText("Country of the day is unavailable right now.")).toBeNull();
+    });
+  });
+
+  describe("hero and cards navigation", () => {
+    afterEach(() => jest.useRealTimers());
+
+    it("pressing the hero opens CountryDetails of exactly the country of the day, once", async () => {
+      const day = new Date(Date.UTC(2026, 11, 9, 12, 0, 0));
+      jest.useFakeTimers().setSystemTime(day);
+      const expected = getDailyCountry(countries, day);
+      const { getByTestId, getByText } = renderHomeScreen();
+      await act(async () => {});
+
+      fireEvent.press(getByTestId("hero-daily-country-cta"));
+
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith("CountryDetails", { country: expected });
+      expect(getByText(expected!.translations.en.name, { exact: false })).toBeTruthy();
+    });
+
+    it("each quick-action card navigates once, without opening a country", async () => {
+      const { getByRole } = renderHomeScreen();
+      await act(async () => {});
+
+      for (const [name, screen] of [
+        [/^Explore\./, "Explore"],
+        [/^Map\./, "Map"],
+        [/^Quiz\./, "Quiz"],
+        [/^Favorites\./, "Favorites"],
+        [/^Settings\./, "Settings"],
+      ] as const) {
+        mockNavigate.mockClear();
+        fireEvent.press(getByRole("button", { name }));
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
+        expect(mockNavigate).toHaveBeenCalledWith(screen);
+      }
+    });
+
+    it("renders exactly the five quick-action cards", async () => {
+      const { getAllByRole } = renderHomeScreen();
+      await act(async () => {});
+      const cards = getAllByRole("button").filter((b) =>
+        /^(Explore|Map|Quiz|Favorites|Settings)\./.test(String(b.props.accessibilityLabel)),
+      );
+      expect(cards).toHaveLength(5);
+    });
+  });
+
+  describe("greeting follows the local time of day", () => {
+    afterEach(() => jest.useRealTimers());
+
+    it.each([
+      [3, "Good night"],
+      [5, "Good morning"],
+      [13, "Good afternoon"],
+      [18, "Good evening"],
+    ])("at local %i:00 it says %s", async (hour, text) => {
+      jest.useFakeTimers().setSystemTime(new Date(2026, 11, 9, hour, 0, 0));
+      const { getByText } = renderHomeScreen();
+      await act(async () => {});
+      expect(getByText(text)).toBeTruthy();
     });
   });
 });
