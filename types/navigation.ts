@@ -13,6 +13,8 @@ export interface QuizResultsParams {
   questions: Array<{ answer: string; selectedAnswer?: string }>;
   /** Set after a quiz about one country, so "Play Again" repeats it. */
   countryQuiz?: string;
+  /** The run beat every earlier one: the results celebrate it whatever the score. */
+  isNewBest?: boolean;
 }
 
 export type RootStackParamList = {

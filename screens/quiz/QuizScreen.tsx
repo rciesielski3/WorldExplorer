@@ -18,6 +18,8 @@ import { TopBar } from "../../src/components/Navigation/TopBar";
 import { goBackOrHome } from "../../src/components/ui/BackButton";
 import { ProgressBar } from "../../src/components/ui/ProgressBar";
 import { QuestionCard } from "../../src/components/ui/QuestionCard";
+import { AnswerMotion, type AnswerMotionKind } from "../../src/components/ui/AnswerMotion";
+import { ComboBadge } from "../../src/components/ui/ComboBadge";
 import { Button } from "../../src/components/ui/Button";
 import { useNavBarInset } from "../../hooks/useNavBarInset";
 import { ScreenBackground } from "../../src/components/ScreenBackground";
@@ -25,14 +27,14 @@ import { ContentContainer } from "../../src/components/ContentContainer";
 import AdBanner from "../../src/components/AdBanner";
 import { FLAG_ASSETS } from "../../utils/flagAssets";
 import { getCountryByCode } from "../../utils/countries";
-import { triggerMediumHaptic } from "../../utils/haptics";
+import { triggerErrorHaptic, triggerSuccessHaptic } from "../../utils/haptics";
 import { logger } from "../../utils/logger";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
 import { useQuizDifficulty } from "../../src/hooks/useQuizDifficulty";
 import type { Difficulty } from "../../utils/quizDifficulty";
 import type { QuizQuestion, RootStackParamList } from "../../types/navigation";
 import { getQuestionText } from "../../utils/quizQuestionText";
-import { getAnswerColors, getAnswerState } from "./answerColors";
+import { getAnswerColors, getAnswerState, type AnswerState } from "./answerColors";
 
 const { answerQuestion, countCorrectAnswers, getScoreMessageKey } = require("./quizSession");
 
@@ -53,6 +55,10 @@ const getCountryFlag = (countryCode: string) => {
 const getFlagSource = ({ type, params }: QuizQuestion) =>
   type === "flag" ? getCountryFlag(params.countryCode) : undefined;
 
+/** Only the pressed option moves: it pulses when right and shakes when wrong. */
+const getFeedbackKind = (state: AnswerState): AnswerMotionKind =>
+  state === "selectedCorrect" ? "pulse" : state === "selectedWrong" ? "shake" : null;
+
 /** A, B, C, D, E, ... */
 const getLetter = (index: number) => String.fromCharCode(65 + index);
 
@@ -61,6 +67,8 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
   const [questions, setQuestions] = React.useState<QuizQuestion[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [selectedAnswer, setSelectedAnswer] = React.useState<string | null>(null);
+  /** Correct answers in a row, reset by a wrong answer and by every new run. */
+  const [combo, setCombo] = React.useState(0);
   const { theme } = useTheme();
   const navBarInset = useNavBarInset();
   const { t, i18n } = useTranslation();
@@ -76,14 +84,18 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
   // Set when the quiz is about one country (daily challenge): no difficulty choice.
   const countryQuiz = route.params?.countryQuiz;
   const localStyles = React.useMemo(() => createLocalStyles(theme), [theme]);
-  const { addQuizSession } = useQuizHistory();
+  const { addQuizSession, getStats } = useQuizHistory();
   const quizStartTimeRef = React.useRef<number | null>(null);
   const hasRecordedRef = React.useRef(false);
+  /** Whether the finished run beat every earlier one; read when opening the results. */
+  const isNewBestRef = React.useRef(false);
 
   /** Each run of the quiz is timed and recorded in the history on its own. */
   const beginRun = () => {
     quizStartTimeRef.current = Date.now();
     hasRecordedRef.current = false;
+    isNewBestRef.current = false;
+    setCombo(0);
   };
 
   React.useEffect(() => {
@@ -159,6 +171,14 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
     }
     hasRecordedRef.current = true;
 
+    // Compared with the history as it was before this run is added to it. With
+    // no earlier run there is nothing to beat.
+    const { bestScore, totalQuizzes } = getStats();
+    isNewBestRef.current =
+      totalQuizzes > 0 &&
+      questions.length > 0 &&
+      Math.round((score / questions.length) * 100) > bestScore;
+
     addQuizSession({
       timestamp: Date.now(),
       difficulty: practiceQuestions?.length ? "medium" : selectedDifficulty,
@@ -181,8 +201,10 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
       return;
     }
 
-    // Haptic feedback for answer selection
-    triggerMediumHaptic();
+    const isCorrect = answer === questions[currentQuestion].answer;
+    // One haptic per answer, telling right from wrong.
+    void (isCorrect ? triggerSuccessHaptic() : triggerErrorHaptic());
+    setCombo((previous) => (isCorrect ? previous + 1 : 0));
 
     setSelectedAnswer(answer);
     const answered = questions.map((question, index) =>
@@ -238,6 +260,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
               testID="quiz-progress"
               progress={progress}
               color={theme.colors.buttonStrong}
+              gradient={[theme.colors.buttonStrong, theme.colors.successFill]}
             />
           </View>
 
@@ -272,6 +295,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
                   }
                   setCurrentQuestion(0);
                   setSelectedAnswer(null);
+                  setCombo(0);
                   setQuestions([]);
                   resetQuiz();
                 }}
@@ -336,6 +360,8 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
               }}
               scrollEventThrottle={16}
             >
+              <ComboBadge count={combo} />
+
               {/* Question Card */}
               <QuestionCard
                 question={getQuestionText(answeredQuestion, t, i18n.language)}
@@ -391,47 +417,53 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
                           {letter}
                         </Text>
                       </View>
-                      <Pressable
-                        testID={`quiz-answer-option-${index}`}
-                        onPress={() => handleAnswer(option)}
-                        disabled={hasAnsweredCurrentQuestion}
-                        accessibilityRole="button"
-                        accessibilityLabel={getOptionLabel(option)}
-                        accessibilityState={{
-                          disabled: hasAnsweredCurrentQuestion,
-                          selected: selectedAnswer === option,
-                        }}
-                        style={({ pressed }) => ({
-                          flex: 1,
-                          minHeight: 48,
-                          paddingVertical: commonTokens.spacing.sm,
-                          borderRadius: commonTokens.borderRadius.md,
-                          backgroundColor: colors.background,
-                          borderWidth: 2,
-                          borderColor: colors.border,
-                          justifyContent: "center",
-                          paddingHorizontal: commonTokens.spacing.md,
-                          opacity: pressed ? 0.8 : 1,
-                        })}
-                      >
-                        {flagSource ? (
-                          <Image
-                            source={flagSource}
-                            style={localStyles.optionFlag}
-                            resizeMode="contain"
-                          />
-                        ) : (
-                          <Text
-                            style={{
-                              fontSize: commonTokens.typography.bodyMd.fontSize,
-                              fontFamily: commonTokens.typography.bodyMd.fontFamily,
-                              color: colors.text,
-                            }}
-                          >
-                            {option}
-                          </Text>
+                      <AnswerMotion
+                        style={{ flex: 1 }}
+                        kind={getFeedbackKind(
+                          getAnswerState(option, answeredQuestion.answer, selectedAnswer),
                         )}
-                      </Pressable>
+                      >
+                        <Pressable
+                          testID={`quiz-answer-option-${index}`}
+                          onPress={() => handleAnswer(option)}
+                          disabled={hasAnsweredCurrentQuestion}
+                          accessibilityRole="button"
+                          accessibilityLabel={getOptionLabel(option)}
+                          accessibilityState={{
+                            disabled: hasAnsweredCurrentQuestion,
+                            selected: selectedAnswer === option,
+                          }}
+                          style={({ pressed }) => ({
+                            minHeight: 48,
+                            paddingVertical: commonTokens.spacing.sm,
+                            borderRadius: commonTokens.borderRadius.md,
+                            backgroundColor: colors.background,
+                            borderWidth: 2,
+                            borderColor: colors.border,
+                            justifyContent: "center",
+                            paddingHorizontal: commonTokens.spacing.md,
+                            opacity: pressed ? 0.8 : 1,
+                          })}
+                        >
+                          {flagSource ? (
+                            <Image
+                              source={flagSource}
+                              style={localStyles.optionFlag}
+                              resizeMode="contain"
+                            />
+                          ) : (
+                            <Text
+                              style={{
+                                fontSize: commonTokens.typography.bodyMd.fontSize,
+                                fontFamily: commonTokens.typography.bodyMd.fontFamily,
+                                color: colors.text,
+                              }}
+                            >
+                              {option}
+                            </Text>
+                          )}
+                        </Pressable>
+                      </AnswerMotion>
                     </View>
                   );
                 })}
@@ -585,7 +617,12 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
                     label={t("quizViewAnswers")}
                     accessibilityLabel={t("quizViewAnswers")}
                     onPress={() =>
-                      navigation.navigate("QuizResults", { score, questions, countryQuiz })
+                      navigation.navigate("QuizResults", {
+                        score,
+                        questions,
+                        countryQuiz,
+                        isNewBest: isNewBestRef.current,
+                      })
                     }
                   />
                   <Button

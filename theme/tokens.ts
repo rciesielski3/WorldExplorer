@@ -193,6 +193,10 @@ export const motion = {
     pop: { damping: 10, stiffness: 220 },
   },
   stagger: { step: 60, max: 6 },
+  /** Wrong-answer shake: one horizontal sweep, `offsets` (dp) spread evenly over `duration` ms. */
+  shake: { duration: 240, offsets: [0, -7, 6, -4, 3, 0] },
+  /** Correct-answer pulse: scales up to `peak` and back over the `micro` duration. */
+  pulse: { peak: 1.04 },
 } as const;
 
 // ─── Fixed colours (identical in every theme) ──────────────────────────────

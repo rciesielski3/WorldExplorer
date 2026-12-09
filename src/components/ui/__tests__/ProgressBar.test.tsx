@@ -1,7 +1,12 @@
 import React from "react";
 import { render, waitFor } from "@testing-library/react-native";
 import { ProgressBar } from "../ProgressBar";
+import { LinearGradient } from "expo-linear-gradient";
+import { withTiming } from "react-native-reanimated";
 import { ThemeProvider } from "../../../../context/ThemeContext";
+import { THEMES, over, parse, ratio } from "../../../../tests/contrast";
+import { lightTheme } from "../../../../theme/tokens";
+import { renderWithTheme } from "./renderWithTheme";
 
 describe("ProgressBar Component", () => {
   beforeEach(() => {
@@ -571,6 +576,41 @@ describe("ProgressBar Component", () => {
         );
         expect(toJSON()).not.toBeNull();
       });
+    });
+  });
+});
+
+describe("ProgressBar gradient", () => {
+  const gradient = [lightTheme.colors.buttonStrong, lightTheme.colors.successFill] as const;
+
+  it("draws no gradient unless asked to", async () => {
+    const screen = await renderWithTheme(<ProgressBar testID="bar" progress={0.5} />);
+    expect(screen.UNSAFE_queryByType(LinearGradient)).toBeNull();
+  });
+
+  it("fills the bar with a left to right gradient over the solid colour", async () => {
+    const screen = await renderWithTheme(
+      <ProgressBar testID="bar" progress={0.5} gradient={gradient} />,
+    );
+    const drawn = screen.UNSAFE_getByType(LinearGradient);
+    expect(drawn.props.colors).toEqual(gradient);
+    expect(drawn.props.start).toEqual({ x: 0, y: 0 });
+    expect(drawn.props.end).toEqual({ x: 1, y: 0 });
+    // The gradient is decoration: it must not be announced or take touches.
+    expect(drawn.props.pointerEvents).toBe("none");
+  });
+
+  it("clamps out-of-range progress to the track", async () => {
+    await renderWithTheme(<ProgressBar progress={1.5} />);
+    expect(withTiming).toHaveBeenLastCalledWith(100, expect.anything());
+    await renderWithTheme(<ProgressBar progress={-1} />);
+    expect(withTiming).toHaveBeenLastCalledWith(0, expect.anything());
+  });
+
+  it.each(THEMES)("keeps both gradient stops at 3:1 on the %s track", (_name, theme) => {
+    const track = over(parse(theme.colors.surfaceVariant), parse(theme.colors.background));
+    [theme.colors.buttonStrong, theme.colors.successFill].forEach((stop) => {
+      expect(ratio(parse(stop), track)).toBeGreaterThanOrEqual(3);
     });
   });
 });
