@@ -1,0 +1,44 @@
+import React from "react";
+import { fireEvent, waitFor } from "@testing-library/react-native";
+import EmptyStateCard from "../EmptyStateCard";
+import { MODES, renderWithTheme } from "./renderWithTheme";
+
+describe.each(MODES)("EmptyStateCard (%s)", (mode) => {
+  it("renders icon, title and subtitle without a CTA by default", async () => {
+    const { findByText, findByTestId, queryByRole } = await renderWithTheme(
+      <EmptyStateCard icon="compass-outline" title="No visited countries" subtitle="Mark one." />,
+      mode,
+    );
+    expect(await findByText("No visited countries")).toBeTruthy();
+    expect(await findByText("Mark one.")).toBeTruthy();
+    expect(await findByTestId("empty-state-card")).toBeTruthy();
+    expect(queryByRole("button")).toBeNull();
+  });
+
+  it("renders the CTA and calls onAction once when pressed", async () => {
+    const onAction = jest.fn();
+    const { findByRole } = await renderWithTheme(
+      <EmptyStateCard title="Nothing" actionLabel="Explore" onAction={onAction} />,
+      mode,
+    );
+    const cta = await findByRole("button");
+    expect(cta.props.accessibilityLabel).toBe("Explore");
+    fireEvent.press(cta);
+    await waitFor(() => expect(onAction).toHaveBeenCalledTimes(1));
+  });
+
+  it("hides the CTA when showAction is false or onAction is missing", async () => {
+    const { queryByRole, rerenderUi } = await renderWithTheme(
+      <EmptyStateCard title="Nothing" actionLabel="Explore" onAction={jest.fn()} showAction={false} />,
+      mode,
+    );
+    await waitFor(() => expect(queryByRole("button")).toBeNull());
+    rerenderUi(<EmptyStateCard title="Nothing" actionLabel="Explore" />);
+    expect(queryByRole("button")).toBeNull();
+  });
+
+  it("keeps the title reachable as a header for screen readers", async () => {
+    const { findByRole } = await renderWithTheme(<EmptyStateCard title="Nothing" />, mode);
+    expect((await findByRole("header")).props.children).toBe("Nothing");
+  });
+});

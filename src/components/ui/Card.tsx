@@ -9,6 +9,12 @@ interface CardProps {
   onPress?: () => void;
   style?: ViewStyle;
   elevation?: "sm" | "md" | "lg";
+  /**
+   * `glass` fills with `surfaceGlass` (surface at ~78 % alpha) plus a hairline
+   * border so the animated backdrop shows through. It skips the drop shadow,
+   * which Android would render through the translucent fill.
+   */
+  variant?: "solid" | "glass";
   testID?: string;
   accessibilityLabel?: string;
 }
@@ -18,6 +24,7 @@ export function Card({
   onPress,
   style,
   elevation = "sm",
+  variant = "solid",
   testID = "card",
   accessibilityLabel,
 }: CardProps) {
@@ -38,13 +45,16 @@ export function Card({
       onPressOut={onPress ? () => (scale.value = withSpring(1)) : undefined}
     >
       <Animated.View
+        testID={`${testID}-surface`}
         style={[
           {
-            backgroundColor: theme.colors.surface,
+            backgroundColor: variant === "glass" ? theme.colors.surfaceGlass : theme.colors.surface,
             borderRadius: commonTokens.borderRadius.lg,
             padding: commonTokens.spacing.md,
-            ...commonTokens.shadows[elevation],
           },
+          variant === "glass"
+            ? { borderWidth: 1, borderColor: theme.colors.border }
+            : commonTokens.shadows[elevation],
           animatedStyle,
           style,
         ]}

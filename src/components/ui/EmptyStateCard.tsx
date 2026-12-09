@@ -1,10 +1,11 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
-import * as Haptics from "expo-haptics";
 
 import { useTheme } from "../../../context/ThemeContext";
+import { triggerLightHaptic } from "../../../utils/haptics";
 import {
+  commonTokens,
   spacing,
   radius,
   typography,
@@ -18,6 +19,8 @@ interface EmptyStateCardProps {
   title: string;
   subtitle?: string;
   actionLabel?: string;
+  /** Optional icon in the CTA; none by default. */
+  actionIcon?: string;
   onAction?: () => void | Promise<void>;
   showAction?: boolean;
   testID?: string;
@@ -27,8 +30,8 @@ interface EmptyStateCardProps {
  * EmptyStateCard - Displays empty state message when no data is available
  *
  * Features:
- * - Customizable icon, title, and subtitle
- * - Optional action button
+ * - Customizable icon, title, and subtitle on a glass surface
+ * - Optional filled call-to-action button
  * - Theme-aware styling
  * - Clean, user-friendly presentation
  *
@@ -50,6 +53,7 @@ const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
   title,
   subtitle,
   actionLabel,
+  actionIcon,
   onAction,
   showAction = true,
   testID = "empty-state-card",
@@ -58,7 +62,7 @@ const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
   const colors = theme.colors;
 
   const handleActionPress = async () => {
-    await Haptics.selectionAsync();
+    void triggerLightHaptic();
 
     if (onAction) {
       await onAction();
@@ -69,26 +73,16 @@ const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
   const shouldShowAction = actionLabel && onAction && showAction;
 
   return (
-    <View
-      style={styles.container}
-      testID={testID}
-      accessible
-      accessibilityRole="none"
-      accessibilityLabel={`Empty state: ${title}`}
-    >
-      <View style={styles.iconContainer}>
-        <MaterialCommunityIcons name={icon} size={48} color={colors.textTertiary} />
+    <View style={styles.container} testID={testID}>
+      <View style={styles.iconContainer} importantForAccessibility="no-hide-descendants">
+        <MaterialCommunityIcons name={icon} size={40} color={colors.primary} />
       </View>
 
-      <Text style={styles.title} accessibilityRole="header" accessibilityLabel={title}>
+      <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
 
-      {subtitle && (
-        <Text style={styles.subtitle} accessibilityLabel={subtitle}>
-          {subtitle}
-        </Text>
-      )}
+      {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
 
       {shouldShowAction && (
         <TouchableOpacity
@@ -99,12 +93,14 @@ const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
           accessibilityRole="button"
           accessibilityLabel={actionLabel}
         >
-          <MaterialCommunityIcons
-            name="refresh"
-            size={16}
-            color={colors.primary}
-            style={styles.actionIcon}
-          />
+          {actionIcon ? (
+            <MaterialCommunityIcons
+              name={actionIcon}
+              size={16}
+              color={colors.onFill}
+              style={styles.actionIcon}
+            />
+          ) : null}
           <Text style={styles.actionButtonText}>{actionLabel}</Text>
         </TouchableOpacity>
       )}
@@ -120,13 +116,18 @@ function createStyles(colors: ThemeColors) {
       paddingVertical: spacing.xxl,
       paddingHorizontal: spacing.lg,
       borderRadius: radius.lg,
-      backgroundColor: colors.surfaceSubtle,
+      backgroundColor: colors.surfaceGlass,
       borderWidth: 1,
       borderColor: colors.border,
     },
     iconContainer: {
-      marginBottom: spacing.lg,
-      opacity: 0.6,
+      width: 72,
+      height: 72,
+      borderRadius: radius.full,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primaryLight,
+      marginBottom: spacing.md,
     },
     title: {
       ...typography.displaySm,
@@ -136,7 +137,7 @@ function createStyles(colors: ThemeColors) {
     },
     subtitle: {
       ...typography.bodyMd,
-      color: colors.textSecondary,
+      color: colors.textSubtle,
       textAlign: "center",
       marginBottom: spacing.lg,
       maxWidth: 300,
@@ -144,20 +145,18 @@ function createStyles(colors: ThemeColors) {
     actionButton: {
       flexDirection: "row",
       alignItems: "center",
-      paddingVertical: spacing.sm,
+      justifyContent: "center",
+      minHeight: commonTokens.touchTarget.minimum,
       paddingHorizontal: spacing.lg,
-      borderRadius: radius.md,
-      backgroundColor: colors.primaryLight,
-      borderWidth: 1,
-      borderColor: colors.primaryBorder,
+      borderRadius: radius.lg,
+      backgroundColor: colors.primaryFill,
     },
     actionIcon: {
       marginRight: spacing.xs,
     },
     actionButtonText: {
       ...typography.titleMd,
-      color: colors.primary,
-      fontWeight: "600",
+      color: colors.onFill,
     },
   });
 }
