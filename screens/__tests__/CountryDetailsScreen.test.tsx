@@ -830,4 +830,27 @@ describe("CountryDetailsScreen interaction gaps", () => {
       expect(flat.maxHeight).toBeUndefined();
     }
   });
+
+  describe("CountryDetailsScreen touch targets and long stat values", () => {
+    it.each(["Go back", "Open settings"])("gives the %s button a 48dp target", async (label) => {
+      const { getByLabelText } = renderScreen(germanyFixture);
+      await act(async () => {});
+      const style = StyleSheet.flatten(getByLabelText(label).props.style);
+      expect(style.minWidth).toBeGreaterThanOrEqual(48);
+      expect(style.minHeight).toBeGreaterThanOrEqual(48);
+      expect(style.width).toBeUndefined();
+      expect(style.height).toBeUndefined();
+    });
+
+    it("shows long stat values in full on the Stats tab (no line clamp)", async () => {
+      const long = Array.from({ length: 12 }, (_, i) => `UTC+${String(i).padStart(2, "0")}:00`);
+      const country = { ...germanyFixture, timezones: long } as Country;
+      const { getByText, getByRole } = renderScreen(country);
+      await act(async () => {});
+      fireEvent.press(getByRole("tab", { name: "Stats" }));
+
+      const value = getByText(long.join(", "));
+      expect(value.props.numberOfLines).toBeUndefined();
+    });
+  });
 });

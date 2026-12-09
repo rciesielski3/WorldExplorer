@@ -305,9 +305,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
           <View key={item.label} style={styles.countryStatCard}>
             <View style={styles.countryStatCardContent}>
               <Text style={styles.countryStatLabel}>{item.label}</Text>
-              <Text style={styles.countryStatValue} numberOfLines={2}>
-                {item.value}
-              </Text>
+              <Text style={styles.countryStatValue}>{item.value}</Text>
             </View>
           </View>
         ))}

@@ -580,8 +580,8 @@ export const getStyles = (theme: Theme) =>
     countryTopBarButton: {
       padding: 8,
       borderRadius: 8,
-      width: 40,
-      height: 40,
+      minWidth: commonTokens.touchTarget.minimum,
+      minHeight: commonTokens.touchTarget.minimum,
       alignItems: "center",
       justifyContent: "center",
     },
