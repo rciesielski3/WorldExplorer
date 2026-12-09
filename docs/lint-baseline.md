@@ -14,7 +14,7 @@ History: 316 (introduced with ESLint, PR #72) -> 172 -> 171 -> 170 (the results 
 | `react-native-a11y/has-valid-accessibility-descriptors` | 0 |
 | `@typescript-eslint/no-floating-promises` | 33 |
 | `@typescript-eslint/no-explicit-any` | 15 |
-| `@typescript-eslint/no-require-imports` | 26 |
+| `@typescript-eslint/no-require-imports` | 25 |
 | `no-console` | 11 |
 | `no-case-declarations` | 2 |
 | `react-hooks/exhaustive-deps` | 3 |
