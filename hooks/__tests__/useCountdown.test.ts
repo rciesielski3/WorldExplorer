@@ -116,4 +116,29 @@ describe("useCountdown", () => {
     expect(remove).toHaveBeenCalled();
     spy.mockRestore();
   });
+
+  it("calls onExpire once when the target is reached", () => {
+    const onExpire = jest.fn();
+    const target = targetIn(2);
+    renderHook(() => useCountdown(target, onExpire));
+    expect(onExpire).not.toHaveBeenCalled();
+    act(() => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(onExpire).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onExpire on resume when the target passed while the screen was blurred", () => {
+    const { wrapper, emit } = makeNavigation();
+    const onExpire = jest.fn();
+    const target = targetIn(10);
+    renderHook(() => useCountdown(target, onExpire), { wrapper });
+    emit("blur");
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(onExpire).not.toHaveBeenCalled();
+    emit("focus");
+    expect(onExpire).toHaveBeenCalledTimes(1);
+  });
 });

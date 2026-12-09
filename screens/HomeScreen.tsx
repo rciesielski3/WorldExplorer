@@ -17,6 +17,7 @@ import { logger } from "../utils/logger";
 import { getTodayChallenge } from "../utils/dailyChallenge";
 import { HeroDailyCountry } from "../src/components/ui/HeroDailyCountry";
 import { Skeleton } from "../src/components/ui/Skeleton";
+import { useScreenActive } from "../hooks/useScreenActive";
 import { useGreeting } from "../hooks/useGreeting";
 import { DailyChallengeCard } from "../src/components/ui/DailyChallengeCard";
 import { countries } from "../utils/countries";
@@ -170,9 +171,22 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     },
   ];
 
+  const countriesRef = React.useRef<Country[]>([]);
+  const screenActive = useScreenActive();
+
+  // Re-pick the country for the current UTC day (midnight rollover).
+  const refreshDailyCountry = React.useCallback(() => {
+    if (countriesRef.current.length) setDailyCountry(getDailyCountry(countriesRef.current));
+  }, []);
+
+  React.useEffect(() => {
+    if (screenActive) refreshDailyCountry();
+  }, [screenActive, refreshDailyCountry]);
+
   React.useEffect(() => {
     fetchCountries()
       .then((countriesData: Country[]) => {
+        countriesRef.current = countriesData;
         setDailyCountry(getDailyCountry(countriesData));
       })
       .catch((error: Error) => {
@@ -238,6 +252,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           ) : dailyCountry ? (
             <HeroDailyCountry
               country={dailyCountry}
+              onExpire={refreshDailyCountry}
               onPress={() => navigation.navigate("CountryDetails", { country: dailyCountry })}
             />
           ) : (

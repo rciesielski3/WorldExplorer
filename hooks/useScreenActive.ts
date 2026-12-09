@@ -24,8 +24,12 @@ export function useScreenActive(): boolean {
   }, [navigation]);
 
   useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) => setForeground(state === "active"));
-    return () => sub.remove();
+    const sub = AppState.addEventListener("change", (state) =>
+      setForeground(state !== "background"),
+    );
+    // Catch a change that happened between the first render and subscribing.
+    setForeground(AppState.currentState !== "background");
+    return () => sub?.remove();
   }, []);
 
   return focused && foreground;

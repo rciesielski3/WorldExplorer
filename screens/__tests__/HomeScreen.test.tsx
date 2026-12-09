@@ -2,6 +2,8 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import HomeScreen from "../HomeScreen";
+import { getDailyCountry } from "../../utils/dailyCountry";
+import { countries } from "../../utils/countries";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
 // Side effect: initializes the shared i18next instance (resources + default
@@ -182,6 +184,30 @@ describe("HomeScreen", () => {
       expect(mockNavigate).toHaveBeenCalledWith("CountryDetails", {
         country: expect.objectContaining({ code: expect.any(String) }),
       });
+    });
+  });
+
+  describe("midnight rollover", () => {
+    afterEach(() => jest.useRealTimers());
+
+    it("switches to the new day's country when UTC midnight passes", async () => {
+      const before = new Date(Date.UTC(2026, 11, 9, 23, 59, 58));
+      const after = new Date(Date.UTC(2026, 11, 10, 0, 0, 1));
+      const first = getDailyCountry(countries, before);
+      const second = getDailyCountry(countries, after);
+      expect(second?.code).not.toBe(first?.code);
+
+      jest.useFakeTimers().setSystemTime(before);
+      const { getByTestId } = renderHomeScreen();
+      await act(async () => {});
+      fireEvent.press(getByTestId("hero-daily-country-cta"));
+      expect(mockNavigate).toHaveBeenLastCalledWith("CountryDetails", { country: first });
+
+      await act(async () => {
+        jest.advanceTimersByTime(4000);
+      });
+      fireEvent.press(getByTestId("hero-daily-country-cta"));
+      expect(mockNavigate).toHaveBeenLastCalledWith("CountryDetails", { country: second });
     });
   });
 });

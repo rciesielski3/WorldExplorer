@@ -1,4 +1,5 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { HeroDailyCountry } from "../HeroDailyCountry";
@@ -82,6 +83,52 @@ describe("HeroDailyCountry", () => {
     expect(queryByTestId("flight-ping", { includeHiddenElements: true })).toBeNull();
     fireEvent.press(await findByRole("button", { name: /View country/ }));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not limit the country name to a number of lines (no truncation at large font scale)", async () => {
+    const long = {
+      ...japan,
+      translations: { ...japan.translations, en: { name: "Democratic Republic of the Congo" } },
+    };
+    const { findByText } = await renderWithTheme(
+      <HeroDailyCountry country={long as typeof japan} onPress={jest.fn()} />,
+    );
+    const name = await findByText("Democratic Republic of the Congo");
+    expect(name.props.numberOfLines).toBeUndefined();
+  });
+
+  it("anchors the shimmer band at left 0 and sweeps to the measured CTA width", async () => {
+    const { findByTestId, UNSAFE_getAllByType } = await renderWithTheme(
+      <HeroDailyCountry country={japan} onPress={jest.fn()} />,
+    );
+    const cta = await findByTestId("hero-daily-country-cta");
+    act(() => {
+      fireEvent(cta, "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 600, height: 48 } } });
+    });
+    const bands = UNSAFE_getAllByType("View" as never).filter((n) => {
+      const style = StyleSheet.flatten(n.props.style);
+      return style?.position === "absolute" && style?.width === 56;
+    });
+    expect(bands.length).toBeGreaterThan(0);
+    expect(StyleSheet.flatten(bands[0].props.style)).toMatchObject({ left: 0 });
+  });
+
+  describe("midnight rollover", () => {
+    afterEach(() => jest.useRealTimers());
+
+    it("calls onExpire at UTC midnight and restarts the countdown for the next day", async () => {
+      jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2026, 11, 9, 23, 59, 58)));
+      const onExpire = jest.fn();
+      const { getByText } = await renderWithTheme(
+        <HeroDailyCountry country={japan} onPress={jest.fn()} onExpire={onExpire} />,
+      );
+      expect(getByText(/00:00:02/)).toBeTruthy();
+      act(() => {
+        jest.advanceTimersByTime(3000);
+      });
+      expect(onExpire).toHaveBeenCalledTimes(1);
+      expect(getByText(/23:59:5\d/)).toBeTruthy();
+    });
   });
 
   describe.each(MODES)("contrast (%s)", (mode) => {

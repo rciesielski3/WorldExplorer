@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Image, LayoutChangeEvent, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Animated, {
   Easing,
@@ -27,6 +27,8 @@ import { FlightPath } from "./FlightPath";
 export interface HeroDailyCountryProps {
   country: Country;
   onPress: () => void;
+  /** Called when the country of the day has rolled over (UTC midnight). */
+  onExpire?: () => void;
 }
 
 const GLOBE_SIZE = 190;
@@ -34,6 +36,7 @@ const GLOBE_VIEWBOX = 200;
 const GLOBE_RADIUS = 92;
 const GLOBE_PERIOD_MS = 6000;
 const SHIMMER_PERIOD_MS = 3200;
+const SHIMMER_WIDTH = 56;
 const FLAG_WIDTH = 72;
 const FLAG_HEIGHT = 54;
 
@@ -130,8 +133,29 @@ function HeroGlobe({ animate }: { animate: boolean }) {
   );
 }
 
+/** Own component so the per-second tick re-renders only the pill, not the hero. */
+function CountdownPill({ target, onExpire }: { target: Date; onExpire: () => void }) {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
+  const { hh, mm, ss } = useCountdown(target, onExpire);
+  return (
+    <View
+      accessible
+      accessibilityLabel={t("dailyCountry")}
+      style={[
+        styles.pill,
+        { backgroundColor: theme.hero.scrim, borderColor: theme.colors.onAccent },
+      ]}
+    >
+      <Text style={[styles.pillText, { color: theme.colors.onAccent }]}>
+        {t("heroNextCountryIn")} {hh}:{mm}:{ss}
+      </Text>
+    </View>
+  );
+}
+
 /** Light streak across the CTA, at most once per SHIMMER_PERIOD_MS. */
-function CtaShimmer({ animate, color }: { animate: boolean; color: string }) {
+function CtaShimmer({ animate, color, width }: { animate: boolean; color: string; width: number }) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
@@ -148,12 +172,18 @@ function CtaShimmer({ animate, color }: { animate: boolean; color: string }) {
   // Sweeps during the first 25 % of the period, then rests off to the right.
   const style = useAnimatedStyle(() => ({
     transform: [
-      { translateX: interpolate(progress.value, [0, 0.25, 1], [-80, 360, 360]) },
+      {
+        translateX: interpolate(
+          progress.value,
+          [0, 0.25, 1],
+          [-SHIMMER_WIDTH * 1.5, width + SHIMMER_WIDTH, width + SHIMMER_WIDTH],
+        ),
+      },
       { skewX: "-20deg" },
     ],
   }));
 
-  if (!animate) return null;
+  if (!animate || width <= 0) return null;
   return (
     <Animated.View
       pointerEvents="none"
@@ -168,7 +198,7 @@ function CtaShimmer({ animate, color }: { animate: boolean; color: string }) {
  * data and a call to action. Only the globe and the plane move continuously
  * (plus a CTA shimmer every 3.2 s); under reduced motion nothing loops.
  */
-export function HeroDailyCountry({ country, onPress }: HeroDailyCountryProps) {
+export function HeroDailyCountry({ country, onPress, onExpire }: HeroDailyCountryProps) {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { reduced, entering } = useMotion();
@@ -176,8 +206,12 @@ export function HeroDailyCountry({ country, onPress }: HeroDailyCountryProps) {
   const animate = !reduced && active;
   const [size, setSize] = useState({ width: 0, height: 0 });
 
-  const target = useMemo(() => nextUtcMidnight(new Date()), [country.code]);
-  const { hh, mm, ss } = useCountdown(target);
+  const [target, setTarget] = useState(() => nextUtcMidnight(new Date()));
+  const [ctaWidth, setCtaWidth] = useState(0);
+  const handleExpire = useCallback(() => {
+    setTarget(nextUtcMidnight(new Date()));
+    onExpire?.();
+  }, [onExpire]);
 
   const { hero, colors } = theme;
   const name = getLocalizedCountryName(country, i18n.language);
@@ -225,15 +259,7 @@ export function HeroDailyCountry({ country, onPress }: HeroDailyCountryProps) {
           />
         )}
 
-        <View
-          accessible
-          accessibilityLabel={t("dailyCountry")}
-          style={[styles.pill, { backgroundColor: hero.scrim, borderColor: colors.onAccent }]}
-        >
-          <Text style={[styles.pillText, { color: colors.onAccent }]}>
-            {t("heroNextCountryIn")} {hh}:{mm}:{ss}
-          </Text>
-        </View>
+        <CountdownPill target={target} onExpire={handleExpire} />
 
         <Image
           source={FLAG_ASSETS[country.flagPath]}
@@ -241,9 +267,7 @@ export function HeroDailyCountry({ country, onPress }: HeroDailyCountryProps) {
           resizeMode="contain"
           accessible={false}
         />
-        <Text style={[styles.name, { color: colors.onAccent }]} numberOfLines={2}>
-          {name}
-        </Text>
+        <Text style={[styles.name, { color: colors.onAccent }]}>{name}</Text>
         <Text style={[styles.meta, { color: colors.onAccent }]}>
           {country.capital} · {region}
         </Text>
@@ -254,9 +278,10 @@ export function HeroDailyCountry({ country, onPress }: HeroDailyCountryProps) {
           accessibilityLabel={`${name}. ${subtitle}. ${t("viewCountry")}`}
           activeOpacity={0.85}
           testID="hero-daily-country-cta"
+          onLayout={(e) => setCtaWidth(e.nativeEvent.layout.width)}
           style={[styles.cta, { backgroundColor: colors.onAccent }]}
         >
-          <CtaShimmer animate={animate} color={hero.from} />
+          <CtaShimmer animate={animate} color={hero.from} width={ctaWidth} />
           <Text style={[styles.ctaText, { color: hero.via }]}>{t("viewCountry")}</Text>
           <MaterialCommunityIcons name="arrow-right" size={18} color={hero.via} />
         </TouchableOpacity>
@@ -308,5 +333,5 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   ctaText: { ...commonTokens.typography.titleLg },
-  shimmer: { position: "absolute", top: 0, bottom: 0, width: 56, opacity: 0.3 },
+  shimmer: { position: "absolute", left: 0, top: 0, bottom: 0, width: SHIMMER_WIDTH, opacity: 0.3 },
 });
