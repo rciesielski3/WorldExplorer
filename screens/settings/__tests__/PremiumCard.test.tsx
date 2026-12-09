@@ -101,6 +101,27 @@ describe("PremiumCard", () => {
     expect(view.queryByText(copy[key])).toBeNull();
   });
 
+  it.each([["isRestoring"], ["isPurchasing"], ["isLoading"]])(
+    "while %s both actions are disabled and presses do nothing",
+    async (flag) => {
+      mockPremium = { [flag]: true };
+      const view = await renderSection(<PremiumCard />);
+      const buy = view.getByLabelText(flag === "isPurchasing" ? en.loading : en.buyPremium);
+      const restore = view.getByLabelText(
+        flag === "isRestoring" ? en.loading : en.restorePurchases,
+      );
+      expect(buy.props.accessibilityState).toMatchObject({ disabled: true });
+      expect(restore.props.accessibilityState).toMatchObject({ disabled: true });
+      await act(async () => {
+        fireEvent.press(buy);
+        fireEvent.press(restore);
+        fireEvent.press(restore);
+      });
+      expect(mockPurchase).not.toHaveBeenCalled();
+      expect(mockRestore).not.toHaveBeenCalled();
+    },
+  );
+
   it("does not log or render any purchase identifiers or keys", async () => {
     mockRestore.mockResolvedValue("restored");
     const spies = (["log", "info", "warn", "error"] as const).map((m) =>

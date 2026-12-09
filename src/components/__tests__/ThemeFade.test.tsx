@@ -22,9 +22,14 @@ const METRICS = {
 const Switcher = () => {
   const { setThemePreference } = useTheme();
   return (
-    <Text testID="to-dark" onPress={() => void setThemePreference("dark")}>
-      dark
-    </Text>
+    <>
+      <Text testID="to-dark" onPress={() => void setThemePreference("dark")}>
+        dark
+      </Text>
+      <Text testID="to-light" onPress={() => void setThemePreference("light")}>
+        light
+      </Text>
+    </>
   );
 };
 
@@ -100,6 +105,24 @@ describe("theme change fades the backdrop and the nav bar (D6)", () => {
 
     // One fade-out timing per surface, never longer than the entering duration.
     expect(fadeOutCalls()).toHaveLength(2);
+  });
+
+  it("a second change during a fade restarts it from the colors just shown", async () => {
+    const view = await mount();
+    await act(async () => {
+      fireEvent.press(view.getByTestId("to-dark"));
+    });
+    await act(async () => {
+      fireEvent.press(view.getByTestId("to-light"));
+    });
+    expect(
+      view.getByTestId("screen-background-fade-gradient", { hidden: true }).props.colors,
+    ).toEqual([darkTheme.backdrop.a, darkTheme.colors.background, darkTheme.backdrop.b]);
+    expect(flat(view.getByTestId("floating-nav-bar-fade", { hidden: true })).backgroundColor).toBe(
+      `${darkTheme.colors.surface}F2`,
+    );
+    expect(fadeOutCalls()).toHaveLength(4);
+    expect(cancelAnimation).toHaveBeenCalled();
   });
 
   it("does not fade (and leaves no stale layer) when motion is reduced", async () => {
