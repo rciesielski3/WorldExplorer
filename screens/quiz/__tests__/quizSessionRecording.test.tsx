@@ -20,29 +20,6 @@ jest.mock("lottie-react-native", () => {
   return React.forwardRef(() => null);
 });
 
-// The global reanimated mock lacks what the results screen animates with.
-jest.mock("react-native-reanimated", () => {
-  const RN = jest.requireActual("react-native");
-  const chainable = () => ({ delay: () => chainable(), springify: () => chainable() });
-  return {
-    __esModule: true,
-    default: { createAnimatedComponent: (Component: unknown) => Component, View: RN.View },
-    useAnimatedStyle: () => ({}),
-    useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => value,
-    withTiming: (value: unknown) => value,
-    withDelay: (_delay: number, value: unknown) => value,
-    ZoomIn: chainable(),
-    FadeInUp: chainable(),
-    // Used by ScreenBackground / useMotion.
-    FadeInDown: chainable(),
-    useReducedMotion: () => false,
-    withRepeat: (value: unknown) => value,
-    cancelAnimation: () => {},
-    Easing: { linear: (t: number) => t },
-  };
-});
-
 const Stack = createStackNavigator<RootStackParamList>();
 const navigation = createNavigationContainerRef<RootStackParamList>();
 

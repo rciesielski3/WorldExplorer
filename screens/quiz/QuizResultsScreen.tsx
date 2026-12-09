@@ -1,38 +1,48 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Share } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import { useRoute, useNavigation, StackActions } from "@react-navigation/native";
+import { useRoute, useNavigation } from "@react-navigation/native";
 import type { StackNavigationProp } from "@react-navigation/stack";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
-import Animated, {
-  ZoomIn,
-  FadeInUp,
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withDelay,
-} from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import LottieView from "lottie-react-native";
-import * as Haptics from "expo-haptics";
 
-import { useTheme } from "../../context/ThemeContext";
-import { commonTokens } from "../../theme/tokens";
+import { useTheme, type ThemeContextType } from "../../context/ThemeContext";
+
+import { commonTokens, motion } from "../../theme/tokens";
+import { useMotion } from "../../hooks/useMotion";
+import { useScreenActive } from "../../hooks/useScreenActive";
+import { triggerLightHaptic, triggerMediumHaptic } from "../../utils/haptics";
+import { AnimatedNumber } from "../../src/components/ui/AnimatedNumber";
+import { ProgressRing } from "../../src/components/ui/ProgressRing";
 import { Button } from "../../src/components/ui/Button";
 import { Card } from "../../src/components/ui/Card";
 import { logger } from "../../utils/logger";
-import type { QuizResultsParams } from "../../types/navigation";
+import type { QuizResultsParams, RootStackParamList } from "../../types/navigation";
+import CONFETTI from "../../assets/animations/confetti.json";
 
-const AnimatedView = Animated.createAnimatedComponent(View);
+/** A score of at least this share of correct answers is worth a celebration. */
+const CELEBRATE_FROM_PERCENT = 80;
+
+/** Plays the animation in the `celebrate` budget, whatever its authored length. */
+const CONFETTI_SPEED =
+  (CONFETTI.op - CONFETTI.ip) / CONFETTI.fr / (motion.duration.celebrate / 1000) || 1;
+
+const RING_SIZE = 204;
+const RING_STROKE = 10;
+const BADGE_SIZE = 168;
+
+const formatPercent = (n: number) => `${Math.round(n)}%`;
 
 export function QuizResultsScreen() {
   const route = useRoute();
-  const navigation = useNavigation<StackNavigationProp<any>>();
-  const { score, questions, countryQuiz } = route.params as QuizResultsParams;
-  const { t, i18n } = useTranslation();
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
+  const { score, questions, countryQuiz, isNewBest = false } = route.params as QuizResultsParams;
+  const { t } = useTranslation();
   const { theme } = useTheme();
-  const lottieRef = React.useRef<LottieView>(null);
-  const badgeScale = useSharedValue(0);
+  const { reduced, entering } = useMotion();
+  const active = useScreenActive();
 
   const scorePercentage = Math.round((score / questions.length) * 100);
   const correctCount = score;
@@ -41,31 +51,25 @@ export function QuizResultsScreen() {
   ).length;
   const skippedCount = questions.filter((q) => !q.selectedAnswer).length;
 
-  // Animations
-  const badgeAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: badgeScale.value }],
-  }));
-
-  useEffect(() => {
-    // Start confetti animation
-    if (lottieRef.current) {
-      lottieRef.current.play();
+  // The confetti is the one climax of this screen. It plays once, only for a
+  // good score or a new best, and never under reduced motion; leaving the
+  // screen ends it for good.
+  const celebrate = scorePercentage >= CELEBRATE_FROM_PERCENT || isNewBest;
+  const [confettiDone, setConfettiDone] = React.useState(false);
+  React.useEffect(() => {
+    if (!active) {
+      setConfettiDone(true);
     }
-
-    // Animate score badge after 500ms
-    badgeScale.value = withDelay(
-      500,
-      withSpring(1, { damping: 8, mass: 1, overshootClamping: false }),
-    );
-  }, []);
+  }, [active]);
+  const showConfetti = celebrate && !reduced && !confettiDone;
 
   const handlePlayAgain = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void triggerMediumHaptic();
     navigation.replace("Quiz", countryQuiz ? { countryQuiz } : undefined);
   };
 
   const handleShareScore = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void triggerMediumHaptic();
     try {
       await Share.share({
         message: t("quizShareMessage", {
@@ -90,14 +94,25 @@ export function QuizResultsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      {/* Confetti Animation */}
-      <LottieView
-        ref={lottieRef}
-        source={require("../../assets/animations/confetti.json")}
-        autoPlay={false}
-        loop={false}
-        style={styles.confetti}
-      />
+      {/* Confetti: the single climax of the screen */}
+      {showConfetti ? (
+        <View
+          style={styles.confetti}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <LottieView
+            testID="results-confetti"
+            source={CONFETTI}
+            autoPlay
+            loop={false}
+            speed={CONFETTI_SPEED}
+            onAnimationFinish={() => setConfettiDone(true)}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
+      ) : null}
 
       {/* Top Bar */}
       <View style={styles.topBar}>
@@ -106,7 +121,7 @@ export function QuizResultsScreen() {
         </Text>
         <TouchableOpacity
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            void triggerLightHaptic();
             navigation.replace("Home");
           }}
           accessibilityRole="button"
@@ -122,19 +137,47 @@ export function QuizResultsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Score Badge */}
-        <Animated.View
-          style={[styles.badgeContainer, badgeAnimatedStyle]}
-          entering={ZoomIn.springify().delay(300)}
-        >
-          <View testID="score-badge" style={styles.scoreBadge}>
-            <Text style={styles.scorePercentage}>{scorePercentage}%</Text>
-            <Text style={styles.scoreLabel}>{t("quizCorrect", { defaultValue: "Correct" })}</Text>
-          </View>
+        {/* Score ring: the percentage counts up while the ring fills */}
+        <Animated.View style={styles.badgeContainer} entering={entering(0)}>
+          <ProgressRing
+            size={RING_SIZE}
+            strokeWidth={RING_STROKE}
+            progress={scorePercentage / 100}
+            color={theme.colors.successFill}
+            accessibilityLabel={t("quizScoreRing", {
+              percent: scorePercentage,
+              score,
+              total: questions.length,
+            })}
+          >
+            <View testID="score-badge" style={styles.scoreBadge}>
+              <AnimatedNumber
+                value={scorePercentage}
+                format={formatPercent}
+                style={styles.scorePercentage}
+                maxFontSizeMultiplier={1.2}
+              />
+              <Text style={styles.scoreLabel} maxFontSizeMultiplier={1.2}>
+                {t("quizCorrect", { defaultValue: "Correct" })}
+              </Text>
+            </View>
+          </ProgressRing>
+          {isNewBest ? (
+            <View
+              testID="new-best"
+              accessible
+              accessibilityRole="text"
+              accessibilityLabel={t("quizNewBest")}
+              style={styles.newBest}
+            >
+              <MaterialCommunityIcons name="trophy" size={16} color={theme.colors.onAccent} />
+              <Text style={styles.newBestText}>{t("quizNewBest")}</Text>
+            </View>
+          ) : null}
         </Animated.View>
 
         {/* Performance Message */}
-        <AnimatedView entering={FadeInUp.delay(600).springify()} style={styles.performanceSection}>
+        <Animated.View entering={entering(1)} style={styles.performanceSection}>
           <Text style={styles.performanceTitle}>
             {t("quizYouGot", { defaultValue: `You got ${scorePercentage}% correct!` })}
           </Text>
@@ -153,10 +196,10 @@ export function QuizResultsScreen() {
               {score}/{questions.length} {t("quizQuestions", { defaultValue: "Questions" })}
             </Text>
           </View>
-        </AnimatedView>
+        </Animated.View>
 
         {/* Breakdown Cards */}
-        <AnimatedView entering={FadeInUp.delay(800).springify()} style={styles.breakdownContainer}>
+        <Animated.View entering={entering(2)} style={styles.breakdownContainer}>
           <Text style={styles.breakdownTitle}>
             {t("quizBreakdown", { defaultValue: "Breakdown" })}
           </Text>
@@ -227,10 +270,10 @@ export function QuizResultsScreen() {
               </View>
             </Card>
           </View>
-        </AnimatedView>
+        </Animated.View>
 
         {/* Action Buttons */}
-        <AnimatedView entering={FadeInUp.delay(1000).springify()} style={styles.actionsContainer}>
+        <Animated.View entering={entering(3)} style={styles.actionsContainer}>
           <Button
             label={t("quizPlayAgain", { defaultValue: "Play Again" })}
             onPress={handlePlayAgain}
@@ -245,7 +288,7 @@ export function QuizResultsScreen() {
             variant="outlined"
             style={styles.secondaryButton}
           />
-        </AnimatedView>
+        </Animated.View>
 
         {/* Floating Navigation Bar Placeholder */}
         <View style={styles.navigationBarPlaceholder} />
@@ -254,7 +297,7 @@ export function QuizResultsScreen() {
   );
 }
 
-const createStyles = (theme: any) =>
+const createStyles = (theme: ThemeContextType["theme"]) =>
   StyleSheet.create({
     safeArea: {
       flex: 1,
@@ -306,16 +349,16 @@ const createStyles = (theme: any) =>
       marginBottom: commonTokens.spacing.xl,
     },
     scoreBadge: {
-      width: 180,
-      height: 180,
-      borderRadius: 90,
+      width: BADGE_SIZE,
+      height: BADGE_SIZE,
+      borderRadius: BADGE_SIZE / 2,
       backgroundColor: theme.colors.primaryFill,
       justifyContent: "center",
       alignItems: "center",
       ...theme.shadows.lg,
     },
     scorePercentage: {
-      fontSize: 56,
+      fontSize: 48,
       fontFamily: commonTokens.typography.displayMd.fontFamily,
       color: theme.colors.onFill,
       fontWeight: "700",
@@ -325,6 +368,22 @@ const createStyles = (theme: any) =>
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
       color: theme.colors.onFill,
       marginTop: commonTokens.spacing.xs,
+    },
+    newBest: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: commonTokens.spacing.xs,
+      marginTop: commonTokens.spacing.md,
+      paddingVertical: commonTokens.spacing.xs,
+      paddingHorizontal: commonTokens.spacing.md,
+      borderRadius: commonTokens.borderRadius.full,
+      backgroundColor: theme.colors.warningStrong,
+    },
+    newBestText: {
+      fontSize: commonTokens.typography.bodySm.fontSize,
+      fontFamily: commonTokens.typography.bodySm.fontFamily,
+      color: theme.colors.onAccent,
+      fontWeight: "700",
     },
     performanceSection: {
       marginBottom: commonTokens.spacing.xl,

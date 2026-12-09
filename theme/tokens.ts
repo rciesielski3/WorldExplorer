@@ -175,6 +175,11 @@ export const commonTokens = {
   // Floating nav bar (App-level overlay). `gap` is the space between the bar
   // and the bottom safe-area inset; `adSpacer` is the minimum clearance
   // between an ad banner and the bar (AdMob accidental-click policy).
+  // Quiz combo badge: the row it appears in keeps this minimum height so the
+  // question card below does not jump (a minimum, so large fonts can grow it).
+  combo: {
+    slotMinHeight: 28,
+  },
   navBar: {
     height: 56,
     gap: 16,
@@ -193,6 +198,10 @@ export const motion = {
     pop: { damping: 10, stiffness: 220 },
   },
   stagger: { step: 60, max: 6 },
+  /** Wrong-answer shake: one horizontal sweep, `offsets` (dp) spread evenly over `duration` ms. */
+  shake: { duration: 240, offsets: [0, -7, 6, -4, 3, 0] },
+  /** Correct-answer pulse: scales up to `peak` and back over the `micro` duration. */
+  pulse: { peak: 1.04 },
 } as const;
 
 // ─── Fixed colours (identical in every theme) ──────────────────────────────
