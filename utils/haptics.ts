@@ -5,13 +5,21 @@
 
 import * as Haptics from "expo-haptics";
 
+// Set by PreferencesProvider; module-level so non-React callers stay simple.
+let hapticsEnabled = true;
+
+export const setHapticsEnabledFlag = (enabled: boolean): void => {
+  hapticsEnabled = enabled;
+};
+
 /**
  * Light haptic feedback (for small interactions like toggles, selections)
  */
 export const triggerLightHaptic = async (): Promise<void> => {
+  if (!hapticsEnabled) return;
   try {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  } catch (error) {
+  } catch {
     // Haptics not available on all devices, fail silently
   }
 };
@@ -20,9 +28,10 @@ export const triggerLightHaptic = async (): Promise<void> => {
  * Medium haptic feedback (for main actions like navigation, submit)
  */
 export const triggerMediumHaptic = async (): Promise<void> => {
+  if (!hapticsEnabled) return;
   try {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  } catch (error) {
+  } catch {
     // Haptics not available on all devices, fail silently
   }
 };
@@ -31,9 +40,10 @@ export const triggerMediumHaptic = async (): Promise<void> => {
  * Success haptic feedback (for positive confirmations)
  */
 export const triggerSuccessHaptic = async (): Promise<void> => {
+  if (!hapticsEnabled) return;
   try {
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  } catch (error) {
+  } catch {
     // Haptics not available on all devices, fail silently
   }
 };
@@ -42,9 +52,10 @@ export const triggerSuccessHaptic = async (): Promise<void> => {
  * Warning haptic feedback (for alerts or errors)
  */
 export const triggerWarningHaptic = async (): Promise<void> => {
+  if (!hapticsEnabled) return;
   try {
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-  } catch (error) {
+  } catch {
     // Haptics not available on all devices, fail silently
   }
 };
@@ -53,9 +64,10 @@ export const triggerWarningHaptic = async (): Promise<void> => {
  * Error haptic feedback (for critical errors)
  */
 export const triggerErrorHaptic = async (): Promise<void> => {
+  if (!hapticsEnabled) return;
   try {
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-  } catch (error) {
+  } catch {
     // Haptics not available on all devices, fail silently
   }
 };

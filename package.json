@@ -20,7 +20,7 @@
     "test:node": "node --test screens/quiz/quizSession.test.js",
     "postinstall": "patch-package",
     "prepare": "husky || true",
-    "lint": "eslint . --max-warnings=167",
+    "lint": "eslint . --max-warnings=161",
     "lint:fix": "eslint . --fix",
     "version:check": "node scripts/version/check.js",
     "bump": "node scripts/version/bump.js"
@@ -62,6 +62,7 @@
     "react-native-reanimated": "~3.17.4",
     "react-native-safe-area-context": "5.4.0",
     "react-native-screens": "~4.11.1",
+    "react-native-svg": "15.11.2",
     "react-native-toast-message": "^2.5.2",
     "react-native-vector-icons": "^10.2.0",
     "react-native-webview": "13.13.5"

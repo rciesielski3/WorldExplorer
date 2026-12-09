@@ -88,16 +88,30 @@ jest.mock("react-native", () => {
 });
 
 // Mock react-native-reanimated
-jest.mock("react-native-reanimated", () => ({
-  useAnimatedStyle: jest.fn(() => ({})),
-  useSharedValue: jest.fn((value) => ({ value })),
-  withSpring: jest.fn((value) => value),
-  withTiming: jest.fn((value) => value),
-  View: "View",
-  ZoomIn: {
-    springify: jest.fn(() => ({})),
-  },
-}));
+// `FadeInDown` mimics the chainable layout-animation builder: `.delay(n)`
+// and `.duration(n)` both return the same chain, and the chain's own
+// `.duration` returns a plain marker object so tests can tell an entering
+// animation was produced.
+jest.mock("react-native-reanimated", () => {
+  const chain = {};
+  chain.delay = jest.fn(() => chain);
+  chain.duration = jest.fn(() => ({ __entering: true }));
+  return {
+    useAnimatedStyle: jest.fn(() => ({})),
+    useSharedValue: jest.fn((value) => ({ value })),
+    useReducedMotion: jest.fn(() => false),
+    withSpring: jest.fn((value) => value),
+    withTiming: jest.fn((value) => value),
+    withRepeat: jest.fn((value) => value),
+    cancelAnimation: jest.fn(),
+    Easing: { linear: (t) => t },
+    View: "View",
+    ZoomIn: {
+      springify: jest.fn(() => ({})),
+    },
+    FadeInDown: chain,
+  };
+});
 
 // Mock expo-haptics
 // Includes the ImpactFeedbackStyle/NotificationFeedbackType enums (mirroring

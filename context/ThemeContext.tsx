@@ -6,16 +6,16 @@ import React, {
   useEffect,
   useCallback,
   useContext,
-} from 'react';
-import { useColorScheme } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { lightTheme, darkTheme, type Theme } from '../theme/tokens';
-import { logger } from '../utils/logger';
-import { SplashScreen } from '../components/SplashScreen';
+} from "react";
+import { useColorScheme } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { lightTheme, darkTheme, type Theme } from "../theme/tokens";
+import { logger } from "../utils/logger";
+import { SplashScreen } from "../components/SplashScreen";
 
 // ─── Storage key ───────────────────────────────────────────────────────────
 
-const THEME_STORAGE_KEY = 'app_theme_preference';
+const THEME_STORAGE_KEY = "app_theme_preference";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -60,27 +60,29 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
         if (!mounted) return;
 
         if (saved !== null) {
-          setIsDarkMode(saved === 'dark');
+          setIsDarkMode(saved === "dark");
           setHasCustomPreference(true);
         } else {
           // No saved preference — follow system
-          setIsDarkMode(systemScheme === 'dark');
+          setIsDarkMode(systemScheme === "dark");
         }
       } catch (err) {
         if (!mounted) return;
-        logger.warn('Failed to load theme preference from AsyncStorage', {
-          context: 'ThemeProvider',
+        logger.warn("Failed to load theme preference from AsyncStorage", {
+          context: "ThemeProvider",
           timestamp: new Date().toISOString(),
           metadata: { error: err instanceof Error ? err.message : String(err) },
         });
-        setIsDarkMode(systemScheme === 'dark');
+        setIsDarkMode(systemScheme === "dark");
       } finally {
         if (mounted) setIsLoading(false);
       }
     };
 
     loadTheme();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
     // Run only once on mount; systemScheme is intentionally excluded here
     // (initial system value captured at mount time via closure)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,7 +91,7 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
   // Mirror system preference changes while no custom preference is set
   useEffect(() => {
     if (!isLoading && !hasCustomPreference) {
-      setIsDarkMode(systemScheme === 'dark');
+      setIsDarkMode(systemScheme === "dark");
     }
   }, [systemScheme, isLoading, hasCustomPreference]);
 
@@ -98,13 +100,13 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
     setIsDarkMode(next);
     setHasCustomPreference(true);
     try {
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
+      await AsyncStorage.setItem(THEME_STORAGE_KEY, next ? "dark" : "light");
     } catch (err) {
-      logger.warn('Failed to save theme preference to AsyncStorage', {
-        context: 'ThemeProvider',
+      logger.warn("Failed to save theme preference to AsyncStorage", {
+        context: "ThemeProvider",
         timestamp: new Date().toISOString(),
         metadata: {
-          preference: next ? 'dark' : 'light',
+          preference: next ? "dark" : "light",
           error: err instanceof Error ? err.message : String(err),
         },
       });
@@ -120,6 +122,9 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
     shadows: activeTheme.shadows,
     gradients: activeTheme.gradients,
     overlay: activeTheme.overlay,
+    backdrop: activeTheme.backdrop,
+    hero: activeTheme.hero,
+    regionGradients: activeTheme.regionGradients,
     isDarkMode,
     toggleTheme,
   };
@@ -136,11 +141,7 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
     return <SplashScreen />;
   }
 
-  return (
-    <ThemeContext.Provider value={value}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
 
 // ─── Hook ──────────────────────────────────────────────────────────────────
@@ -148,7 +149,7 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
 export const useTheme = (): ThemeContextType => {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
-    throw new Error('useTheme must be called within <ThemeProvider>');
+    throw new Error("useTheme must be called within <ThemeProvider>");
   }
   return ctx;
 };

@@ -80,6 +80,26 @@ const palette = {
   neutralGrey400: '#78909C',
   neutralGrey500: '#607D8B',
   neutralGrey700: '#455A64',
+
+  // Animated backdrop (ScreenBackground): three soft blobs + dot/globe grid
+  backdropLightA: '#CFE8FF',
+  backdropLightB: '#D9F5E6',
+  backdropLightC: '#FFE9C7',
+  backdropLightGrid: 'rgba(30,136,229,0.16)',
+  backdropDarkA: '#0F2A50',
+  backdropDarkB: '#0A322C',
+  backdropDarkC: '#3A2A10',
+  backdropDarkGrid: 'rgba(120,180,255,0.14)',
+
+  // Hero gradients (daily country, details, results) + the scrim kept under their text
+  heroLightFrom: '#6DB8F2',
+  heroLightVia: '#2F6FE4',
+  heroLightTo: '#6D5AE6',
+  heroLightScrim: 'rgba(8,20,40,0.45)',
+  heroDarkFrom: '#1D4ED8',
+  heroDarkVia: '#0E7490',
+  heroDarkTo: '#6D28D9',
+  heroDarkScrim: 'rgba(0,0,0,0.40)',
 } as const;
 
 // ─── Common tokens (shared between light and dark themes) ──────────────────
@@ -144,6 +164,17 @@ export const commonTokens = {
     // foldables and phones in landscape.
     maxContentWidth: 720,
   },
+} as const;
+
+// ─── Motion tokens (durations in ms; springs for Reanimated withSpring) ─────
+
+export const motion = {
+  duration: { micro: 200, enter: 350, celebrate: 1000 },
+  spring: {
+    soft: { damping: 16, stiffness: 180 },
+    pop: { damping: 10, stiffness: 220 },
+  },
+  stagger: { step: 60, max: 6 },
 } as const;
 
 // ─── Fixed colours (identical in every theme) ──────────────────────────────
@@ -291,6 +322,24 @@ export type ThemeOverlay = {
   gradientOpacity: number;
 };
 
+/** Colours of the animated screen backdrop (blobs a/b/c, dot + globe grid). */
+export type ThemeBackdrop = { a: string; b: string; c: string; grid: string };
+
+/** Hero gradient stops plus the scrim that keeps text on top at AA contrast. */
+export type ThemeHero = { from: string; via: string; to: string; scrim: string };
+
+export type RegionGradientKey =
+  | 'Europe'
+  | 'Asia'
+  | 'Americas'
+  | 'Africa'
+  | 'Oceania'
+  | 'Antarctic'
+  | 'default';
+
+/** Two-stop card gradient per region. Always draw text on top over a scrim. */
+export type RegionGradients = Record<RegionGradientKey, [string, string]>;
+
 export type TypographyStyles = typeof commonTokens.typography;
 
 export type TypographyShortcuts = {
@@ -308,6 +357,9 @@ export type Theme = {
   colors: ThemeColors;
   gradients: ThemeGradients;
   overlay: ThemeOverlay;
+  backdrop: ThemeBackdrop;
+  hero: ThemeHero;
+  regionGradients: RegionGradients;
   spacing: typeof commonTokens.spacing;
   typography: TypographyStyles & TypographyShortcuts;
   shadows: typeof commonTokens.shadows;
@@ -397,6 +449,27 @@ export const lightTheme = {
     map:     [palette.oceanBlue500, palette.earthGreen500] as const,
     default: [palette.neutralGrey500, palette.neutralGrey700] as const,
   } satisfies ThemeGradients,
+  backdrop: {
+    a: palette.backdropLightA,
+    b: palette.backdropLightB,
+    c: palette.backdropLightC,
+    grid: palette.backdropLightGrid,
+  } satisfies ThemeBackdrop,
+  hero: {
+    from: palette.heroLightFrom,
+    via: palette.heroLightVia,
+    to: palette.heroLightTo,
+    scrim: palette.heroLightScrim,
+  } satisfies ThemeHero,
+  regionGradients: {
+    Europe: ['#5B8DEF', '#2F5FD0'],
+    Asia: ['#F2994A', '#C2561A'],
+    Americas: ['#34B58A', '#0E7F5E'],
+    Africa: ['#E8B04A', '#B7791F'],
+    Oceania: ['#2BB5C9', '#0E7490'],
+    Antarctic: ['#8FB8DE', '#4F7CA8'],
+    default: ['#78909C', '#455A64'],
+  } satisfies RegionGradients,
   overlay: {
     // Derived from lightBg so the scrim matches the solid background it
     // stands in for; opaque enough to preserve text/card contrast over the
@@ -474,6 +547,27 @@ export const darkTheme = {
     map:     [palette.oceanBlue300, palette.earthGreen300] as const,
     default: [palette.neutralGrey300, palette.neutralGrey400] as const,
   } satisfies ThemeGradients,
+  backdrop: {
+    a: palette.backdropDarkA,
+    b: palette.backdropDarkB,
+    c: palette.backdropDarkC,
+    grid: palette.backdropDarkGrid,
+  } satisfies ThemeBackdrop,
+  hero: {
+    from: palette.heroDarkFrom,
+    via: palette.heroDarkVia,
+    to: palette.heroDarkTo,
+    scrim: palette.heroDarkScrim,
+  } satisfies ThemeHero,
+  regionGradients: {
+    Europe: ['#1D4ED8', '#1E3A8A'],
+    Asia: ['#B45309', '#7C2D12'],
+    Americas: ['#047857', '#064E3B'],
+    Africa: ['#A16207', '#713F12'],
+    Oceania: ['#0E7490', '#164E63'],
+    Antarctic: ['#3B6A99', '#1E3A5F'],
+    default: ['#455A64', '#263238'],
+  } satisfies RegionGradients,
   overlay: {
     // Derived from dark900 so the scrim matches the solid background it
     // stands in for; opaque enough to preserve text/card contrast over the
