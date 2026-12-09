@@ -1,10 +1,22 @@
 import React from "react";
 import { Pressable, View, Text } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
-import * as Haptics from "expo-haptics";
 import { useTheme } from "../../../context/ThemeContext";
-import { commonTokens } from "../../../theme/tokens";
+import { useMotion } from "../../../hooks/useMotion";
+import { triggerLightHaptic } from "../../../utils/haptics";
+import { commonTokens, motion } from "../../../theme/tokens";
+
+const TRACK_WIDTH = 56;
+const THUMB_SIZE = 28;
+const TRACK_PADDING = commonTokens.spacing.xs;
+/** Distance the thumb travels so it stops flush with the padded track end. */
+const THUMB_TRAVEL = TRACK_WIDTH - THUMB_SIZE - TRACK_PADDING * 2;
 
 interface ToggleSwitchProps {
   value: boolean;
@@ -28,17 +40,24 @@ export function ToggleSwitch({
   testID,
 }: ToggleSwitchProps) {
   const { theme } = useTheme();
-  const translateX = useSharedValue(value ? 24 : 0);
+  const { reduced } = useMotion();
+  const translateX = useSharedValue(value ? THUMB_TRAVEL : 0);
 
+  // The thumb follows `value`, so a parent that rejects the toggle leaves it put.
   React.useEffect(() => {
-    translateX.value = withSpring(value ? 24 : 0);
-  }, [value, translateX]);
+    const target = value ? THUMB_TRAVEL : 0;
+    if (reduced) {
+      cancelAnimation(translateX);
+      translateX.value = target;
+    } else {
+      translateX.value = withSpring(target, motion.spring.pop);
+    }
+    return () => cancelAnimation(translateX);
+  }, [value, reduced, translateX]);
 
   const handleToggle = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const newValue = !value;
-    onToggle(newValue);
-    translateX.value = withSpring(newValue ? 24 : 0);
+    void triggerLightHaptic();
+    onToggle(!value);
   };
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -60,22 +79,23 @@ export function ToggleSwitch({
         accessibilityState={{ checked: value }}
         accessibilityLabel={accessibilityLabel || label}
         testID={testID}
+        hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
         style={{
-          width: 56,
+          width: TRACK_WIDTH,
           height: 32,
           borderRadius: 16,
           backgroundColor: value ? theme.colors.primary : theme.colors.surfaceVariant,
           justifyContent: "center",
-          paddingLeft: commonTokens.spacing.xs,
+          paddingLeft: TRACK_PADDING,
           ...theme.shadows.sm,
         }}
       >
         <Animated.View
           style={[
             {
-              width: 28,
-              height: 28,
-              borderRadius: 14,
+              width: THUMB_SIZE,
+              height: THUMB_SIZE,
+              borderRadius: THUMB_SIZE / 2,
               backgroundColor: theme.colors.switchThumb,
               justifyContent: "center",
               alignItems: "center",

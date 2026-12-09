@@ -99,6 +99,8 @@ jest.mock("react-native-reanimated", () => {
   return {
     useAnimatedStyle: jest.fn(() => ({})),
     useSharedValue: jest.fn((value) => ({ value })),
+    useAnimatedProps: jest.fn(() => ({})),
+    createAnimatedComponent: (component) => component,
     useReducedMotion: jest.fn(() => false),
     withSpring: jest.fn((value) => value),
     withTiming: jest.fn((value) => value),

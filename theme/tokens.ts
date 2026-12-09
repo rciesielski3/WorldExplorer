@@ -100,6 +100,12 @@ const palette = {
   heroDarkVia: '#0E7490',
   heroDarkTo: '#6D28D9',
   heroDarkScrim: 'rgba(0,0,0,0.40)',
+
+  // Glass card fill: `surface` at 78 % alpha (no blur dependency) and the dim behind dialogs
+  glassLight: 'rgba(255,255,255,0.78)',
+  glassDark: 'rgba(22,27,34,0.78)',
+  modalScrimLight: 'rgba(8,20,40,0.5)',
+  modalScrimDark: 'rgba(0,0,0,0.6)',
 } as const;
 
 // ─── Common tokens (shared between light and dark themes) ──────────────────
@@ -261,6 +267,10 @@ export type ThemeColors = {
   button: string;
   /** Content (text/icons) drawn on saturated fills such as badges, FABs and filled buttons */
   onAccent: string;
+  /** `surface` at ~78 % alpha for `Card variant="glass"` over the animated backdrop */
+  surfaceGlass: string;
+  /** Dim layer behind modal dialogs */
+  modalScrim: string;
   /** Colour of drop shadows */
   shadow: string;
   /** Thumb of the custom toggle switch */
@@ -420,6 +430,8 @@ export const lightTheme = {
     textOnCardSecondary: palette.lightTextOnCardSecondary,
     button:        palette.skyBlue500,
     onAccent:      '#FFFFFF',
+    surfaceGlass:  palette.glassLight,
+    modalScrim:    palette.modalScrimLight,
     shadow:        '#000000',
     switchThumb:   '#FFFFFF',
     textMuted:     '#666666',
@@ -516,6 +528,8 @@ export const darkTheme = {
     textOnCardSecondary: palette.textOnCardSecondary,
     button:        palette.skyBlue300,
     onAccent:      '#FFFFFF',
+    surfaceGlass:  palette.glassDark,
+    modalScrim:    palette.modalScrimDark,
     shadow:        '#000000',
     switchThumb:   '#FFFFFF',
     textMuted:     '#666666',
