@@ -34,6 +34,12 @@ jest.mock("react-native-reanimated", () => {
     withDelay: (_delay: number, value: unknown) => value,
     ZoomIn: chainable(),
     FadeInUp: chainable(),
+    // Used by ScreenBackground / useMotion.
+    FadeInDown: chainable(),
+    useReducedMotion: () => false,
+    withRepeat: (value: unknown) => value,
+    cancelAnimation: () => {},
+    Easing: { linear: (t: number) => t },
   };
 });
 

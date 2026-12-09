@@ -1,0 +1,98 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { setHapticsEnabledFlag } from "../utils/haptics";
+
+const REDUCE_MOTION_KEY = "pref_reduce_motion";
+const HAPTICS_KEY = "pref_haptics";
+
+export interface PreferencesContextValue {
+  reduceMotion: boolean;
+  hapticsEnabled: boolean;
+  setReduceMotion: (value: boolean) => Promise<void>;
+  setHapticsEnabled: (value: boolean) => Promise<void>;
+  isLoaded: boolean;
+}
+
+const defaultValue: PreferencesContextValue = {
+  reduceMotion: false,
+  hapticsEnabled: true,
+  setReduceMotion: async () => {},
+  setHapticsEnabled: async () => {},
+  isLoaded: false,
+};
+
+const PreferencesContext = createContext<PreferencesContextValue>(defaultValue);
+
+/** Parses a stored JSON boolean; anything else (null, "yes", "1", broken JSON) yields the fallback. */
+function parseBoolean(raw: string | null, fallback: boolean): boolean {
+  if (raw === null) return fallback;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return typeof parsed === "boolean" ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function readBoolean(key: string, fallback: boolean): Promise<boolean> {
+  try {
+    return parseBoolean(await AsyncStorage.getItem(key), fallback);
+  } catch {
+    return fallback;
+  }
+}
+
+export function PreferencesProvider({ children }: { children: React.ReactNode }) {
+  const [reduceMotion, setReduceMotionState] = useState(false);
+  const [hapticsEnabled, setHapticsEnabledState] = useState(true);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    void (async () => {
+      const [reduce, haptics] = await Promise.all([
+        readBoolean(REDUCE_MOTION_KEY, false),
+        readBoolean(HAPTICS_KEY, true),
+      ]);
+      if (!mounted) return;
+      setReduceMotionState(reduce);
+      setHapticsEnabledState(haptics);
+      setHapticsEnabledFlag(haptics);
+      setIsLoaded(true);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const setReduceMotion = useCallback(async (value: boolean) => {
+    setReduceMotionState(value);
+    try {
+      await AsyncStorage.setItem(REDUCE_MOTION_KEY, JSON.stringify(value));
+    } catch {
+      // Keep the in-memory value; persisting is best effort.
+    }
+  }, []);
+
+  const setHapticsEnabled = useCallback(async (value: boolean) => {
+    setHapticsEnabledState(value);
+    setHapticsEnabledFlag(value);
+    try {
+      await AsyncStorage.setItem(HAPTICS_KEY, JSON.stringify(value));
+    } catch {
+      // Keep the in-memory value; persisting is best effort.
+    }
+  }, []);
+
+  const value = useMemo(
+    () => ({ reduceMotion, hapticsEnabled, setReduceMotion, setHapticsEnabled, isLoaded }),
+    [reduceMotion, hapticsEnabled, setReduceMotion, setHapticsEnabled, isLoaded],
+  );
+
+  return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
+}
+
+/** Outside a provider this returns defaults (motion on, haptics on, no persistence). */
+export function usePreferences(): PreferencesContextValue {
+  return useContext(PreferencesContext);
+}

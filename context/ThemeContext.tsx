@@ -122,6 +122,9 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
     shadows: activeTheme.shadows,
     gradients: activeTheme.gradients,
     overlay: activeTheme.overlay,
+    backdrop: activeTheme.backdrop,
+    hero: activeTheme.hero,
+    regionGradients: activeTheme.regionGradients,
     isDarkMode,
     toggleTheme,
   };
