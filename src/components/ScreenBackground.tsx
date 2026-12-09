@@ -1,10 +1,10 @@
-import React from 'react';
-import { ImageBackground, StyleSheet, View } from 'react-native';
-import type { StyleProp, ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import React from "react";
+import { ImageBackground, StyleSheet, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
-import { useTheme } from '../../context/ThemeContext';
-import type { ThemeGradients } from '../../theme/tokens';
+import { useTheme } from "../../context/ThemeContext";
+import type { ThemeGradients } from "../../theme/tokens";
 
 export interface ScreenBackgroundProps {
   /**
@@ -38,9 +38,9 @@ export interface ScreenBackgroundProps {
  * stay tuned per light/dark theme without touching this component.
  */
 export function ScreenBackground({
-  gradient = 'default',
+  gradient = "default",
   style,
-  testID = 'screen-background',
+  testID = "screen-background",
 }: ScreenBackgroundProps) {
   const { theme } = useTheme();
   const gradientColors = theme.gradients[gradient] ?? theme.gradients.default;
@@ -48,7 +48,7 @@ export function ScreenBackground({
   return (
     <ImageBackground
       testID={testID}
-      source={require('../../assets/worldMapBackground.png')}
+      source={require("../../assets/worldMapBackground.png")}
       style={[StyleSheet.absoluteFillObject, style]}
       resizeMode="cover"
     >
