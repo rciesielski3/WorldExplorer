@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setHapticsEnabledFlag } from "../utils/haptics";
 
@@ -18,7 +26,8 @@ const defaultValue: PreferencesContextValue = {
   hapticsEnabled: true,
   setReduceMotion: async () => {},
   setHapticsEnabled: async () => {},
-  isLoaded: false,
+  // No provider means nothing to wait for: defaults are final.
+  isLoaded: true,
 };
 
 const PreferencesContext = createContext<PreferencesContextValue>(defaultValue);
@@ -46,6 +55,8 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
   const [reduceMotion, setReduceMotionState] = useState(false);
   const [hapticsEnabled, setHapticsEnabledState] = useState(true);
   const [isLoaded, setIsLoaded] = useState(false);
+  // Keys a setter already wrote; the initial load must not overwrite them with a stale stored value.
+  const touched = useRef({ reduceMotion: false, haptics: false });
 
   useEffect(() => {
     let mounted = true;
@@ -55,9 +66,11 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
         readBoolean(HAPTICS_KEY, true),
       ]);
       if (!mounted) return;
-      setReduceMotionState(reduce);
-      setHapticsEnabledState(haptics);
-      setHapticsEnabledFlag(haptics);
+      if (!touched.current.reduceMotion) setReduceMotionState(reduce);
+      if (!touched.current.haptics) {
+        setHapticsEnabledState(haptics);
+        setHapticsEnabledFlag(haptics);
+      }
       setIsLoaded(true);
     })();
     return () => {
@@ -66,6 +79,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const setReduceMotion = useCallback(async (value: boolean) => {
+    touched.current.reduceMotion = true;
     setReduceMotionState(value);
     try {
       await AsyncStorage.setItem(REDUCE_MOTION_KEY, JSON.stringify(value));
@@ -75,6 +89,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const setHapticsEnabled = useCallback(async (value: boolean) => {
+    touched.current.haptics = true;
     setHapticsEnabledState(value);
     setHapticsEnabledFlag(value);
     try {
@@ -92,7 +107,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }
 
-/** Outside a provider this returns defaults (motion on, haptics on, no persistence). */
+/** Outside a provider this returns loaded defaults (motion on, haptics on, no persistence). */
 export function usePreferences(): PreferencesContextValue {
   return useContext(PreferencesContext);
 }

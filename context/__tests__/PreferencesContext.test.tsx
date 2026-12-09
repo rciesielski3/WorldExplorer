@@ -79,9 +79,42 @@ describe("PreferencesContext", () => {
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
   });
 
-  it("returns defaults outside a provider", () => {
+  it("a setter called before the load finishes is not overwritten by the stale stored value", async () => {
+    await AsyncStorage.setItem("pref_reduce_motion", "false");
+    await AsyncStorage.setItem("pref_haptics", "true");
+    let latest: Prefs | undefined;
+    render(
+      <PreferencesProvider>
+        <Probe onValue={(p) => (latest = p)} />
+      </PreferencesProvider>,
+    );
+    // Provider has rendered but the async load has not been flushed yet.
+    expect(latest?.isLoaded).toBe(false);
+    await act(async () => {
+      await latest!.setReduceMotion(true);
+      await latest!.setHapticsEnabled(false);
+    });
+    await waitFor(() => expect(latest?.isLoaded).toBe(true));
+    expect(latest?.reduceMotion).toBe(true);
+    expect(latest?.hapticsEnabled).toBe(false);
+    expect(await AsyncStorage.getItem("pref_reduce_motion")).toBe("true");
+  });
+
+  it("is not loaded on the first render and loaded afterwards", async () => {
+    let latest: Prefs | undefined;
+    render(
+      <PreferencesProvider>
+        <Probe onValue={(p) => (latest = p)} />
+      </PreferencesProvider>,
+    );
+    expect(latest?.isLoaded).toBe(false);
+    await waitFor(() => expect(latest?.isLoaded).toBe(true));
+  });
+
+  it("returns loaded defaults outside a provider", () => {
     let latest: Prefs | undefined;
     render(<Probe onValue={(p) => (latest = p)} />);
+    expect(latest?.isLoaded).toBe(true);
     expect(latest?.reduceMotion).toBe(false);
     expect(latest?.hapticsEnabled).toBe(true);
   });

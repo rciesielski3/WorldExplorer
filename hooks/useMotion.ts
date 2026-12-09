@@ -14,8 +14,10 @@ export interface UseMotion {
 
 export function useMotion(): UseMotion {
   const osReduced = useReducedMotion();
-  const { reduceMotion } = usePreferences();
-  const reduced = osReduced || reduceMotion;
+  const { reduceMotion, isLoaded } = usePreferences();
+  // Until the stored preference is read, assume reduced so a user who turned
+  // motion off never sees a flash of loops or entering animations.
+  const reduced = osReduced || reduceMotion || !isLoaded;
 
   const entering = useCallback(
     (index = 0) =>
