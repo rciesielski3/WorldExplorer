@@ -111,6 +111,59 @@ describe("PreferencesContext", () => {
     await waitFor(() => expect(latest?.isLoaded).toBe(true));
   });
 
+  it("keeps the in-memory value and does not throw when persisting setReduceMotion fails", async () => {
+    const { get } = await mountProvider();
+    (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error("disk full"));
+    await act(async () => {
+      await expect(get().setReduceMotion(true)).resolves.toBeUndefined();
+    });
+    expect(get().reduceMotion).toBe(true);
+    expect(await AsyncStorage.getItem("pref_reduce_motion")).toBeNull();
+  });
+
+  it("keeps the in-memory value, still silences haptics and does not throw when persisting setHapticsEnabled fails", async () => {
+    const { get } = await mountProvider();
+    (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error("disk full"));
+    await act(async () => {
+      await expect(get().setHapticsEnabled(false)).resolves.toBeUndefined();
+    });
+    expect(get().hapticsEnabled).toBe(false);
+    await triggerLightHaptic();
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    expect(await AsyncStorage.getItem("pref_haptics")).toBeNull();
+  });
+
+  it("falls back to defaults and still finishes loading when reading storage rejects", async () => {
+    (AsyncStorage.getItem as jest.Mock)
+      .mockRejectedValueOnce(new Error("read failed"))
+      .mockRejectedValueOnce(new Error("read failed"));
+    const { get } = await mountProvider();
+    expect(get().reduceMotion).toBe(false);
+    expect(get().hapticsEnabled).toBe(true);
+  });
+
+  it("re-enables haptic helpers when hapticsEnabled is toggled back on", async () => {
+    const { get } = await mountProvider();
+    await act(async () => {
+      await get().setHapticsEnabled(false);
+    });
+    await triggerLightHaptic();
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    await act(async () => {
+      await get().setHapticsEnabled(true);
+    });
+    await triggerLightHaptic();
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(await AsyncStorage.getItem("pref_haptics")).toBe("true");
+  });
+
+  it("applies a stored haptics=false to the haptic helpers on load", async () => {
+    await AsyncStorage.setItem("pref_haptics", "false");
+    await mountProvider();
+    await triggerLightHaptic();
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+  });
+
   it("returns loaded defaults outside a provider", () => {
     let latest: Prefs | undefined;
     render(<Probe onValue={(p) => (latest = p)} />);

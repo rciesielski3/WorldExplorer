@@ -1,9 +1,15 @@
 import React from "react";
-import { render } from "@testing-library/react-native";
+import { act, render } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { StyleSheet } from "react-native";
-import { cancelAnimation, useAnimatedStyle, useReducedMotion } from "react-native-reanimated";
+import { AppState, StyleSheet } from "react-native";
+import { NavigationContext } from "@react-navigation/native";
+import {
+  cancelAnimation,
+  useAnimatedStyle,
+  useReducedMotion,
+  withRepeat,
+} from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { ScreenBackground } from "../ScreenBackground";
 import { ThemeProvider } from "../../../context/ThemeContext";
@@ -204,6 +210,144 @@ describe("ScreenBackground Component", () => {
       const root = await findByTestId("screen-background", { hidden: true });
       expect(root.props.pointerEvents).toBe("none");
       expect(root.props.importantForAccessibility).toBe("no-hide-descendants");
+    });
+  });
+
+  describe("Loop pausing", () => {
+    type Listener = () => void;
+    let listeners: Record<string, Listener[]>;
+    let focused: boolean;
+    let appStateHandlers: ((s: string) => void)[];
+    let removeAppState: jest.Mock;
+
+    const originalAppState = AppState.currentState;
+    const setCurrentState = (state: string) =>
+      Object.defineProperty(AppState, "currentState", {
+        value: state,
+        configurable: true,
+        writable: true,
+      });
+
+    const fakeNavigation = () => ({
+      isFocused: () => focused,
+      addListener: (event: string, cb: Listener) => {
+        (listeners[event] ??= []).push(cb);
+        return () => {
+          listeners[event] = listeners[event].filter((l) => l !== cb);
+        };
+      },
+    });
+    const emit = (event: string) => act(() => listeners[event]?.forEach((l) => l()));
+    const setAppState = (state: string) => act(() => appStateHandlers.forEach((h) => h(state)));
+
+    function renderInNavigator() {
+      return renderScreenBackground(
+        <NavigationContext.Provider value={fakeNavigation() as never}>
+          <ScreenBackground />
+        </NavigationContext.Provider>,
+      );
+    }
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      (useReducedMotion as jest.Mock).mockReturnValue(false);
+      listeners = {};
+      focused = true;
+      appStateHandlers = [];
+      removeAppState = jest.fn();
+      setCurrentState("active");
+      jest.spyOn(AppState, "addEventListener").mockImplementation(((
+        _e: string,
+        h: (s: string) => void,
+      ) => {
+        appStateHandlers.push(h);
+        return { remove: removeAppState };
+      }) as never);
+    });
+
+    afterEach(() => {
+      setCurrentState(originalAppState);
+      jest.restoreAllMocks();
+    });
+
+    it("starts the infinite rotation loop when focused, active and not reduced", async () => {
+      const { findByTestId } = renderInNavigator();
+      await findByTestId("screen-background", { hidden: true });
+      expect(withRepeat).toHaveBeenCalledWith(expect.anything(), -1, false);
+    });
+
+    it("does not start the loop when motion is reduced", async () => {
+      (useReducedMotion as jest.Mock).mockReturnValue(true);
+      const { findByTestId } = renderInNavigator();
+      await findByTestId("screen-background", { hidden: true });
+      expect(withRepeat).not.toHaveBeenCalled();
+    });
+
+    it("does not start the loop when the screen is not focused", async () => {
+      focused = false;
+      const { findByTestId } = renderInNavigator();
+      await findByTestId("screen-background", { hidden: true });
+      expect(withRepeat).not.toHaveBeenCalled();
+    });
+
+    it("does not start the loop when the app is in the background", async () => {
+      setCurrentState("background");
+      const { findByTestId } = renderInNavigator();
+      await findByTestId("screen-background", { hidden: true });
+      expect(withRepeat).not.toHaveBeenCalled();
+    });
+
+    it("pauses on blur and resumes on focus", async () => {
+      const { findByTestId } = renderInNavigator();
+      await findByTestId("screen-background", { hidden: true });
+      (withRepeat as jest.Mock).mockClear();
+      (cancelAnimation as jest.Mock).mockClear();
+
+      focused = false;
+      emit("blur");
+      expect(cancelAnimation).toHaveBeenCalled();
+      expect(withRepeat).not.toHaveBeenCalled();
+
+      focused = true;
+      emit("focus");
+      expect(withRepeat).toHaveBeenCalledTimes(1);
+    });
+
+    it("pauses when the app is backgrounded and resumes when it becomes active", async () => {
+      const { findByTestId } = renderInNavigator();
+      await findByTestId("screen-background", { hidden: true });
+      (withRepeat as jest.Mock).mockClear();
+      (cancelAnimation as jest.Mock).mockClear();
+
+      setAppState("background");
+      expect(cancelAnimation).toHaveBeenCalled();
+      expect(withRepeat).not.toHaveBeenCalled();
+
+      setAppState("active");
+      expect(withRepeat).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays paused while only one of focus or app state is restored", async () => {
+      const { findByTestId } = renderInNavigator();
+      await findByTestId("screen-background", { hidden: true });
+      focused = false;
+      emit("blur");
+      setAppState("inactive");
+      (withRepeat as jest.Mock).mockClear();
+
+      focused = true;
+      emit("focus");
+      expect(withRepeat).not.toHaveBeenCalled();
+    });
+
+    it("removes the AppState and navigation listeners on unmount", async () => {
+      const { findByTestId, unmount } = renderInNavigator();
+      await findByTestId("screen-background", { hidden: true });
+      expect(listeners.focus).toHaveLength(1);
+      unmount();
+      expect(removeAppState).toHaveBeenCalledTimes(1);
+      expect(listeners.focus).toHaveLength(0);
+      expect(listeners.blur).toHaveLength(0);
     });
   });
 
