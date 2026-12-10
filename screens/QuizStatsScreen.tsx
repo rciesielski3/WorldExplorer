@@ -11,6 +11,7 @@ import { commonTokens } from "../theme/tokens";
 import { StreakCard } from "../src/components/ui/StreakCard";
 import { AnimatedNumber } from "../src/components/ui/AnimatedNumber";
 import { ScreenBackground } from "../src/components/ScreenBackground";
+import { logger } from "../utils/logger";
 import { getWeekActivity, nextMilestone } from "../utils/streak";
 
 const formatPercent = (n: number) => `${Math.round(n)}%`;
@@ -25,7 +26,13 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
   const streak = stats.currentStreak;
 
   const handleClearHistory = () => {
-    void clearHistory();
+    clearHistory().catch((error) => {
+      logger.error("Failed to clear quiz history", {
+        context: "QuizStatsScreen",
+        timestamp: new Date().toISOString(),
+        metadata: { error: error instanceof Error ? error.message : String(error) },
+      });
+    });
   };
 
   const labelStyle = [styles.countryStatLabel, { color: theme.colors.textSubtle, opacity: 1 }];
