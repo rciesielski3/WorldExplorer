@@ -1,10 +1,11 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { render, fireEvent } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { TopBar } from "../TopBar";
 import { ThemeProvider } from "../../../../context/ThemeContext";
 // TopBar's back button label is localized; initialize the shared i18n instance.
-import "../../../../i18n";
+import i18n from "../../../../i18n";
 
 // NOTE: ThemeProvider renders a SplashScreen placeholder while it loads the
 // persisted theme preference from AsyncStorage, and only mounts `children`
@@ -141,6 +142,17 @@ describe("TopBar Component", () => {
   });
 
   describe("Settings Button", () => {
+    afterEach(async () => {
+      await i18n.changeLanguage("en");
+    });
+
+    it("localizes the settings label", async () => {
+      await i18n.changeLanguage("de");
+      const { findByLabelText } = renderTopBar(<TopBar onSettingsPress={jest.fn()} />);
+
+      expect(await findByLabelText("Einstellungen")).toBeTruthy();
+    });
+
     it("should render settings button when onSettingsPress is provided", async () => {
       const { findByLabelText } = renderTopBar(<TopBar onSettingsPress={jest.fn()} />);
 
@@ -295,11 +307,12 @@ describe("TopBar Component", () => {
   });
 
   describe("Touch Targets", () => {
-    it("should have adequate hitSlop on settings button", async () => {
+    it("gives the settings button a 48dp target of its own", async () => {
       const { findByLabelText } = renderTopBar(<TopBar onSettingsPress={jest.fn()} />);
 
-      const settingsButton = await findByLabelText("Settings");
-      expect(settingsButton.props.hitSlop).toBe(8);
+      const style = StyleSheet.flatten((await findByLabelText("Settings")).props.style);
+      expect(style.minWidth).toBeGreaterThanOrEqual(48);
+      expect(style.minHeight).toBeGreaterThanOrEqual(48);
     });
   });
 
