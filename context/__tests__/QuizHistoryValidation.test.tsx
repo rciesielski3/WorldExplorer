@@ -125,7 +125,7 @@ describe("QuizHistoryProvider stored value validation", () => {
     expect(stored[0]).toMatchObject({ difficulty: "hard", score: 1, total: 2 });
   });
 
-  it("clearHistory empties the list, rejects on a storage failure and keeps the stored value", async () => {
+  it("clearHistory rejects on a storage failure and keeps both the list and the stored value", async () => {
     await AsyncStorage.setItem(KEY, JSON.stringify([valid()]));
     const { getByTestId } = await mount();
     expect(getByTestId("count").props.children).toBe(1);
@@ -138,9 +138,40 @@ describe("QuizHistoryProvider stored value validation", () => {
       });
     });
     expect((failure as Error).message).toBe("disk");
-    // The list is emptied optimistically even though the stored copy survived.
-    expect(getByTestId("count").props.children).toBe(0);
+    expect(getByTestId("count").props.children).toBe(1);
     expect(await AsyncStorage.getItem(KEY)).not.toBeNull();
+  });
+
+  it("clearHistory empties the list and the stored value when storage succeeds", async () => {
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid()]));
+    const { getByTestId } = await mount();
+    await act(async () => {
+      await api.clearHistory();
+    });
+    expect(getByTestId("count").props.children).toBe(0);
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("keeps a session added before the load finished, on top of the stored ones", async () => {
+    let release: (value: string | null) => void = () => undefined;
+    (AsyncStorage.getItem as jest.Mock).mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    );
+    const { getByTestId } = render(
+      <QuizHistoryProvider>
+        <Probe />
+      </QuizHistoryProvider>,
+    );
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    await act(async () => {
+      release(JSON.stringify([valid({ id: "stored" })]));
+    });
+    expect(getByTestId("count").props.children).toBe(2);
+    const stored = JSON.parse((await AsyncStorage.getItem(KEY)) as string);
+    expect(stored).toHaveLength(2);
+    expect(stored.map((s: { id: string }) => s.id)).toContain("stored");
   });
 });
 
@@ -151,6 +182,14 @@ describe("toPercentage and best score with extreme values", () => {
     expect(toPercentage({ ...base, score: 1_000_000, total: 1_000_000 })).toBe(100);
     expect(toPercentage({ ...base, score: 1, total: 3 })).toBe(33);
     expect(toPercentage({ ...base, score: 2, total: 3 })).toBe(67);
+  });
+
+  it("clamps a percentage and the best score to 100 when the score exceeds the total", async () => {
+    expect(toPercentage({ ...base, score: 15, total: 10 })).toBe(100);
+    expect(toPercentage({ ...base, score: 12 })).toBe(100);
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid({ score: 15, total: 10 })]));
+    await mount();
+    expect(api.getStats().bestScore).toBe(100);
   });
 
   it("treats a missing total as 10 and a zero score as 0%", () => {

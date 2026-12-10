@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useState } from "react";
+import React, { ReactNode, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { logger } from "../utils/logger";
 
@@ -16,8 +16,9 @@ export interface QuizSession {
 /** Every released quiz had 10 questions before `total` was stored. */
 const DEFAULT_TOTAL = 10;
 
+/** Share of correct answers, never above 100 (a stored score can exceed its total). */
 export const toPercentage = ({ score, total }: QuizSession) =>
-  Math.round((score / (total ?? DEFAULT_TOTAL)) * 100);
+  Math.min(100, Math.round((score / (total ?? DEFAULT_TOTAL)) * 100));
 
 export interface UserStats {
   totalQuizzes: number;
@@ -136,6 +137,12 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
   const [sessions, setSessions] = useState<QuizSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Latest committed list. Writers build on it instead of the render closure.
+  const sessionsRef = useRef<QuizSession[]>([]);
+  // Pending while the initial load runs. A write waits for it, so it builds on
+  // the loaded history instead of being overwritten by it (or saved over it).
+  const loadPromiseRef = useRef<Promise<void> | null>(null);
+
   // Load sessions from AsyncStorage on mount
   useEffect(() => {
     const loadSessions = async () => {
@@ -144,9 +151,10 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
         if (stored) {
           // A value of the wrong shape counts as no history; it stays in
           // storage untouched until a new session is saved.
-          setSessions(parseStoredSessions(JSON.parse(stored)));
+          const loaded = parseStoredSessions(JSON.parse(stored));
+          sessionsRef.current = loaded;
+          setSessions(loaded);
         }
-        setIsLoading(false);
       } catch (error) {
         logger.error("Failed to load quiz sessions", {
           context: "QuizHistoryContext",
@@ -155,10 +163,12 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
             error: error instanceof Error ? error.message : String(error),
           },
         });
-        setIsLoading(false);
       }
+      setIsLoading(false);
     };
-    loadSessions();
+    loadPromiseRef.current = loadSessions().then(() => {
+      loadPromiseRef.current = null;
+    });
   }, []);
 
   /**
@@ -224,25 +234,27 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
         id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       };
 
-      setSessions((prevSessions) => {
-        const updated = [...prevSessions, newSession];
+      if (loadPromiseRef.current) {
+        await loadPromiseRef.current;
+      }
+      const updated = [...sessionsRef.current, newSession];
+      sessionsRef.current = updated;
+      setSessions(updated);
 
-        // Persist to AsyncStorage
-        AsyncStorage.setItem(QUIZ_SESSIONS_STORAGE_KEY, JSON.stringify(updated)).catch((error) => {
-          logger.error("Failed to save quiz session", {
-            context: "QuizHistoryContext",
-            timestamp: new Date().toISOString(),
-            metadata: {
-              error: error instanceof Error ? error.message : String(error),
-            },
-          });
+      try {
+        await AsyncStorage.setItem(QUIZ_SESSIONS_STORAGE_KEY, JSON.stringify(updated));
+      } catch (error) {
+        logger.error("Failed to save quiz session", {
+          context: "QuizHistoryContext",
+          timestamp: new Date().toISOString(),
+          metadata: {
+            error: error instanceof Error ? error.message : String(error),
+          },
         });
+      }
 
-        // Sync to Firebase (non-blocking)
-        syncToFirebase(updated);
-
-        return updated;
-      });
+      // Sync to Firebase (non-blocking)
+      void syncToFirebase(updated);
     },
     [syncToFirebase],
   );
@@ -265,10 +277,14 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
    * Clear all quiz history
    */
   const clearHistory = React.useCallback(async (): Promise<void> => {
-    setSessions([]);
-
+    if (loadPromiseRef.current) {
+      await loadPromiseRef.current;
+    }
     try {
+      // The list is only emptied once the stored copy is gone, so the two never disagree.
       await AsyncStorage.removeItem(QUIZ_SESSIONS_STORAGE_KEY);
+      sessionsRef.current = [];
+      setSessions([]);
     } catch (error) {
       logger.error("Failed to clear quiz history", {
         context: "QuizHistoryContext",
