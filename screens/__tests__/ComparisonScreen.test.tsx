@@ -157,6 +157,83 @@ describe("ComparisonScreen", () => {
     });
   });
 
+  describe("selection edge cases", () => {
+    const THREE = [...TWO, { code: "DE", translations: { en: { name: "Germany" } } }] as any;
+
+    beforeEach(() => jest.clearAllMocks());
+
+    it("with one country there is no table; removing one of two hides it and keeps the other", async () => {
+      const { getByTestId, queryByText, queryByTestId } = await renderComparison();
+      fireEvent.press(getByTestId("remove-country-US"));
+      expect(queryByTestId("remove-country-US")).toBeNull();
+      expect(getByTestId("remove-country-FR")).toBeTruthy();
+      expect(queryByText("Capital")).toBeNull();
+    });
+
+    it("with no countries it shows only the add control", async () => {
+      const { getByTestId, queryByTestId, queryByText } = await renderComparison([]);
+      expect(getByTestId("add-country-btn")).toBeTruthy();
+      expect(queryByTestId("clear-comparison-btn")).toBeNull();
+      expect(queryByText("Capital")).toBeNull();
+    });
+
+    it("hides the add control at three countries and brings it back after a removal", async () => {
+      const { getByTestId, queryByTestId } = await renderComparison(THREE);
+      expect(queryByTestId("add-country-btn")).toBeNull();
+      fireEvent.press(getByTestId("remove-country-DE"));
+      expect(getByTestId("add-country-btn")).toBeTruthy();
+    });
+
+    it("removes exactly the pressed chip", async () => {
+      const { getByTestId, queryByTestId } = await renderComparison(THREE);
+      fireEvent.press(getByTestId("remove-country-FR"));
+      expect(queryByTestId("remove-country-FR")).toBeNull();
+      expect(getByTestId("remove-country-US")).toBeTruthy();
+      expect(getByTestId("remove-country-DE")).toBeTruthy();
+    });
+
+    it("the picker does not offer a country that is already selected", async () => {
+      const { getByTestId, queryByTestId } = await renderComparison(TWO.slice(0, 1));
+      fireEvent.press(getByTestId("add-country-btn"));
+      // Search so both rows are inside the virtualised window.
+      fireEvent.changeText(getByTestId("picker-search"), "United States");
+      expect(queryByTestId("picker-item-US")).toBeNull();
+      fireEvent.changeText(getByTestId("picker-search"), "France");
+      expect(getByTestId("picker-item-FR")).toBeTruthy();
+    });
+
+    it("every chip remove label names its own country", async () => {
+      const { getByTestId } = await renderComparison(THREE);
+      expect(getByTestId("remove-country-US").props.accessibilityLabel).toBe(
+        "Remove United States from comparison",
+      );
+      expect(getByTestId("remove-country-DE").props.accessibilityLabel).toBe(
+        "Remove Germany from comparison",
+      );
+    });
+
+    it("cancelling leaves the selection intact and a later clear still works", async () => {
+      const { getByTestId, getByText, queryByTestId } = await renderComparison();
+      fireEvent.press(getByTestId("clear-comparison-btn"));
+      fireEvent.press(getByText("Cancel"));
+      fireEvent.press(getByTestId("clear-comparison-btn"));
+      fireEvent.press(getByText("Clear"));
+      expect(queryByTestId("remove-country-US")).toBeNull();
+      expect(triggerMediumHaptic).toHaveBeenCalledTimes(1);
+    });
+
+    it("picker rows and the picker close control are at least 48dp", async () => {
+      const { getByTestId } = await renderComparison(TWO.slice(0, 1));
+      fireEvent.press(getByTestId("add-country-btn"));
+      fireEvent.changeText(getByTestId("picker-search"), "France");
+      const close = StyleSheet.flatten(getByTestId("picker-close-btn").props.style);
+      expect(close.minWidth).toBeGreaterThanOrEqual(48);
+      expect(close.minHeight).toBeGreaterThanOrEqual(48);
+      const row = StyleSheet.flatten(getByTestId("picker-item-FR").props.style);
+      expect(row.minHeight).toBeGreaterThanOrEqual(48);
+    });
+  });
+
   it("keeps every control at least 48dp", async () => {
     const { getByTestId } = await renderComparison();
     const size = (id: string) => {

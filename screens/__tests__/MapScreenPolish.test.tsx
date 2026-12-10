@@ -1,6 +1,6 @@
 import React from "react";
 import { render, fireEvent, act } from "@testing-library/react-native";
-import { Platform } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NavigationContext } from "@react-navigation/native";
 import {
@@ -88,7 +88,13 @@ const renderMap = async ({
   mode = "light",
   region: initialRegion = "Europe",
   navigation = makeNavigation().navigation,
-}: { mode?: "light" | "dark"; region?: string; navigation?: unknown } = {}) => {
+  withCountry = true,
+}: {
+  mode?: "light" | "dark";
+  region?: string;
+  navigation?: unknown;
+  withCountry?: boolean;
+} = {}) => {
   await AsyncStorage.setItem("app_theme_preference", mode);
   const element = (region: string) => (
     <SafeAreaProvider
@@ -109,7 +115,9 @@ const renderMap = async ({
                   latitude: 10,
                   longitude: 20,
                   countryName: "Testland",
-                  country: { name: "Testland", capital: "Testville", region, lat: 10, lng: 20 },
+                  country: withCountry
+                    ? { name: "Testland", capital: "Testville", region, lat: 10, lng: 20 }
+                    : undefined,
                 },
               } as never
             }
@@ -139,10 +147,15 @@ describe("MapScreen polish", () => {
     jest.useFakeTimers();
     reduced.mockReturnValue(false);
     sharedValues.length = 0;
+    // Real shared values keep their identity across renders; the default mock hands
+    // out a new object per call, which would re-run every effect that depends on it.
     (useSharedValue as jest.Mock).mockImplementation((value: number) => {
-      const sv = { value };
-      sharedValues.push(sv);
-      return sv;
+      const ref = React.useRef<{ value: number } | null>(null);
+      if (!ref.current) {
+        ref.current = { value };
+        sharedValues.push(ref.current);
+      }
+      return ref.current;
     });
     mockMarkerProps.length = 0;
     mockMapProps = {};
@@ -311,6 +324,168 @@ describe("MapScreen polish", () => {
       expect(jest.getTimerCount()).toBe(0);
       expect(errors).not.toHaveBeenCalled();
       errors.mockRestore();
+    });
+  });
+  describe("rapid select, deselect and reselect", () => {
+    it("reselecting while the card slides out keeps the card mounted", async () => {
+      const { getByTestId, getByLabelText, getAllByTestId } = await renderMap();
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      const baseline = jest.getTimerCount();
+      fireEvent.press(getByTestId("map-marker"));
+      fireEvent.press(getByLabelText("Close country information"));
+      // Pin pressed again before the 'hide' timer fires.
+      fireEvent.press(getByTestId("map-marker"));
+      act(() => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(getAllByTestId("map-info-card")).toHaveLength(1);
+      expect(jest.getTimerCount()).toBe(baseline);
+    });
+
+    it("pressing the pin repeatedly never stacks cards and flies to the same point each time", async () => {
+      const { getByTestId, getAllByTestId } = await renderMap();
+      mockAnimateToRegion.mockClear();
+      for (let i = 0; i < 3; i++) fireEvent.press(getByTestId("map-marker"));
+      expect(getAllByTestId("map-info-card")).toHaveLength(1);
+      expect(mockAnimateToRegion).toHaveBeenCalledTimes(3);
+      for (const [region] of mockAnimateToRegion.mock.calls) {
+        expect(region).toMatchObject({ latitude: 10, longitude: 20 });
+      }
+    });
+
+    it("closing twice quickly hides the card once and leaves no timer behind", async () => {
+      const { getByTestId, getByLabelText, queryByTestId } = await renderMap();
+      // Let the pin's own settle timer finish so only the card's timers count.
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      const baseline = jest.getTimerCount();
+      fireEvent.press(getByTestId("map-marker"));
+      const close = getByLabelText("Close country information");
+      fireEvent.press(close);
+      fireEvent.press(close);
+      expect(jest.getTimerCount()).toBe(baseline + 1);
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(queryByTestId("map-info-card")).toBeNull();
+      expect(jest.getTimerCount()).toBe(baseline);
+    });
+
+    it("select, close and reselect ten times ends with exactly one visible card", async () => {
+      const { getByTestId, queryAllByTestId } = await renderMap();
+      for (let i = 0; i < 10; i++) {
+        fireEvent.press(getByTestId("map-marker"));
+        if (i % 2 === 0) {
+          fireEvent.press(
+            // The close control only exists while the card does.
+            getByTestId("map-info-card").findByProps({
+              accessibilityLabel: "Close country information",
+            }),
+          );
+        }
+      }
+      act(() => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(queryAllByTestId("map-info-card")).toHaveLength(1);
+    });
+
+    it("blurring during the slide-out removes the card at once and drops the timer", async () => {
+      const nav = makeNavigation();
+      const { getByTestId, getByLabelText, queryByTestId } = await renderMap({
+        navigation: nav.navigation,
+      });
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      const baseline = jest.getTimerCount();
+      fireEvent.press(getByTestId("map-marker"));
+      fireEvent.press(getByLabelText("Close country information"));
+      expect(jest.getTimerCount()).toBe(baseline + 1);
+      nav.emit("blur");
+      expect(queryByTestId("map-info-card")).toBeNull();
+      expect(jest.getTimerCount()).toBe(baseline);
+    });
+  });
+
+  describe("controls", () => {
+    it("a route without a country shows no card and does not fly", async () => {
+      const { getByTestId, queryByTestId } = await renderMap({ withCountry: false });
+      mockAnimateToRegion.mockClear();
+      fireEvent.press(getByTestId("map-marker"));
+      expect(queryByTestId("map-info-card")).toBeNull();
+      expect(mockAnimateToRegion).not.toHaveBeenCalled();
+    });
+
+    it("keeps the current zoom when flying to the marker", async () => {
+      const { getByTestId, getByLabelText } = await renderMap();
+      fireEvent.press(getByLabelText("Zoom in"));
+      mockAnimateToRegion.mockClear();
+      fireEvent.press(getByTestId("map-marker"));
+      const [region] = mockAnimateToRegion.mock.calls[0];
+      expect(region.latitudeDelta).toBeCloseTo(14 * 0.62);
+    });
+
+    it("never zooms in past the minimum delta", async () => {
+      const { getByLabelText } = await renderMap();
+      for (let i = 0; i < 20; i++) fireEvent.press(getByLabelText("Zoom in"));
+      const [region] = mockAnimateToRegion.mock.calls[mockAnimateToRegion.mock.calls.length - 1];
+      expect(region.latitudeDelta).toBe(2);
+      expect(region.longitudeDelta).toBe(2);
+    });
+
+    it("never zooms out past the maximum delta", async () => {
+      const { getByLabelText } = await renderMap();
+      for (let i = 0; i < 20; i++) fireEvent.press(getByLabelText("Zoom out"));
+      const [region] = mockAnimateToRegion.mock.calls[mockAnimateToRegion.mock.calls.length - 1];
+      expect(region.latitudeDelta).toBe(80);
+    });
+
+    it("reset returns to the initial region", async () => {
+      const { getByLabelText } = await renderMap();
+      fireEvent.press(getByLabelText("Zoom in"));
+      fireEvent.press(getByLabelText("Reset map"));
+      const [region] = mockAnimateToRegion.mock.calls[mockAnimateToRegion.mock.calls.length - 1];
+      expect(region).toEqual({
+        latitude: 10,
+        longitude: 20,
+        latitudeDelta: 14,
+        longitudeDelta: 14,
+      });
+    });
+
+    it("zoom uses a zero duration under reduced motion and a positive one otherwise", async () => {
+      const normal = await renderMap();
+      fireEvent.press(normal.getByLabelText("Zoom in"));
+      expect(mockAnimateToRegion.mock.calls[0][1]).toBeGreaterThan(0);
+      normal.unmount();
+
+      reduced.mockReturnValue(true);
+      mockAnimateToRegion.mockClear();
+      const calm = await renderMap();
+      fireEvent.press(calm.getByLabelText("Zoom in"));
+      expect(mockAnimateToRegion.mock.calls[0][1]).toBe(0);
+    });
+
+    it("back button goes back and is at least 48dp", async () => {
+      const nav = makeNavigation();
+      const { getByLabelText } = await renderMap({ navigation: nav.navigation });
+      const back = getByLabelText("Go back");
+      const style = StyleSheet.flatten(back.props.style);
+      expect(style.minWidth).toBeGreaterThanOrEqual(48);
+      expect(style.minHeight).toBeGreaterThanOrEqual(48);
+      fireEvent.press(back);
+      expect(nav.navigation.goBack).toHaveBeenCalledTimes(1);
+    });
+
+    it("the info card shows the visible name and meta text", async () => {
+      const { getByTestId, getByText } = await renderMap();
+      fireEvent.press(getByTestId("map-marker"));
+      expect(getByText("Testland", { exact: true })).toBeTruthy();
+      expect(getByText("Testville · Europe")).toBeTruthy();
     });
   });
 });

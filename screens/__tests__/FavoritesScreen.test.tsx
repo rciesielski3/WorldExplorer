@@ -93,4 +93,63 @@ describe("FavoritesScreen", () => {
       expect(await AsyncStorage.getItem(FAVORITES_STORAGE_KEY)).toBe(raw);
     },
   );
+  it("with favorites it lists them and shows neither the empty card nor its call to action", async () => {
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(["FR", "US"]));
+    const { getByTestId, queryByTestId, queryByLabelText } = renderFavoritesScreen();
+    await act(async () => {});
+
+    expect(getByTestId("favorite-card-FR")).toBeTruthy();
+    expect(getByTestId("favorite-card-US")).toBeTruthy();
+    expect(queryByTestId("empty-state-card")).toBeNull();
+    expect(queryByLabelText("Explore countries")).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("keeps the string codes of a mixed stored array and ignores the rest", async () => {
+    const raw = JSON.stringify(["FR", 7, null, { code: "US" }]);
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, raw);
+    const { getByTestId, queryByTestId } = renderFavoritesScreen();
+    await act(async () => {});
+
+    expect(getByTestId("favorite-card-FR")).toBeTruthy();
+    expect(queryByTestId("favorite-card-US")).toBeNull();
+    expect(await AsyncStorage.getItem(FAVORITES_STORAGE_KEY)).toBe(raw);
+  });
+
+  it("shows the empty state without crashing when storage cannot be read", async () => {
+    // The AsyncStorage mock is already a jest.fn, so a Once override needs no restore
+    // (mockRestore would wipe its implementation for the following tests).
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+    const { getByTestId } = renderFavoritesScreen();
+    await act(async () => {});
+    expect(getByTestId("empty-state-card")).toBeTruthy();
+  });
+
+  it("removing the last favorite switches to the empty state whose call to action still works", async () => {
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(["FR"]));
+    const { getByTestId, getByLabelText, queryByTestId } = renderFavoritesScreen();
+    await act(async () => {});
+
+    await act(async () => {
+      fireEvent.press(getByTestId("unfavorite-FR"));
+    });
+    expect(queryByTestId("favorite-card-FR")).toBeNull();
+    expect(getByTestId("empty-state-card")).toBeTruthy();
+    expect(await AsyncStorage.getItem(FAVORITES_STORAGE_KEY)).toBe("[]");
+
+    fireEvent.press(getByLabelText("Explore countries"));
+    expect(navigate).toHaveBeenCalledWith("Explore");
+  });
+
+  // Known production bug: FavoritesScreen asks for the missing key "removeFavorite" (the
+  // locales only have "a11yRemoveFavorite"), so the label is the raw key. This test passes
+  // while the bug exists and starts failing once it is fixed; then change it.failing to it.
+  it.failing("unfavorite control names the country in its label", async () => {
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(["FR"]));
+    const { getByTestId } = renderFavoritesScreen();
+    await act(async () => {});
+    const control = getByTestId("unfavorite-FR");
+    expect(control.props.accessibilityRole).toBe("button");
+    expect(control.props.accessibilityLabel).toContain("France");
+  });
 });

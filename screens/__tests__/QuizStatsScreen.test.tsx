@@ -7,6 +7,7 @@ import { QuizHistoryProvider } from "../../context/QuizHistoryContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useReducedMotion } from "react-native-reanimated";
 import { StyleSheet } from "react-native";
+import { logger } from "../../utils/logger";
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside QuizStatsScreen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
@@ -238,5 +239,117 @@ describe("QuizStatsScreen", () => {
     const { getByTestId } = renderQuizStatsScreen();
     await act(async () => {});
     expect(within(getByTestId("stat-best-score")).getByText("100%")).toBeTruthy();
+  });
+  describe("edge cases", () => {
+    const session = (extra: Record<string, unknown> = {}) => ({
+      id: String(Math.random()),
+      timestamp: Date.now(),
+      difficulty: "easy",
+      score: 5,
+      timeTaken: 1,
+      ...extra,
+    });
+    const seed = (sessions: unknown[]) =>
+      AsyncStorage.setItem(QUIZ_SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
+
+    it("shows zeros and no streak card for an empty history", async () => {
+      await seed([]);
+      const { getByTestId, queryByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      expect(within(getByTestId("stat-total-quizzes")).getByText("0")).toBeTruthy();
+      expect(within(getByTestId("stat-current-streak")).getByText("0")).toBeTruthy();
+      expect(within(getByTestId("stat-best-score")).getByText("0%")).toBeTruthy();
+      expect(queryByTestId("stats-streak-card")).toBeNull();
+    });
+
+    it("shows large totals in full", async () => {
+      await seed(Array.from({ length: 1234 }, (_v, i) => session({ id: `s${i}` })));
+      const { getByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      expect(within(getByTestId("stat-total-quizzes")).getByText("1234")).toBeTruthy();
+      expect(getByTestId("stat-total-quizzes").props.accessibilityLabel).toBe(
+        "Total Quizzes: 1234",
+      );
+    });
+
+    it("rounds the best score to a whole percent of the session length", async () => {
+      await seed([session({ score: 1, total: 3 }), session({ score: 2, total: 3 })]);
+      const { getByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      expect(within(getByTestId("stat-best-score")).getByText("67%")).toBeTruthy();
+    });
+
+    it("ignores corrupt entries but keeps the valid ones in the stats", async () => {
+      await seed([
+        session({ score: 8 }),
+        null,
+        "x",
+        session({ score: "9" }),
+        session({ total: 0 }),
+      ]);
+      const { getByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      expect(within(getByTestId("stat-total-quizzes")).getByText("1")).toBeTruthy();
+      expect(within(getByTestId("stat-best-score")).getByText("80%")).toBeTruthy();
+    });
+
+    it("every stat card label contains its visible text", async () => {
+      await seed([session({ score: 10 })]);
+      const { getByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      for (const [id, visible] of [
+        ["stat-total-quizzes", "Total Quizzes"],
+        ["stat-current-streak", "Current Streak"],
+        ["stat-best-score", "Best Score"],
+      ] as const) {
+        const card = getByTestId(id);
+        expect(card.props.accessible).toBe(true);
+        expect(card.props.accessibilityLabel).toContain(visible);
+        expect(within(card).getByText(visible)).toBeTruthy();
+      }
+    });
+
+    it("clear button is a 48dp button whose label is its visible text", async () => {
+      const { getByTestId, getByText } = renderQuizStatsScreen();
+      await act(async () => {});
+      const button = getByTestId("clear-history-btn");
+      expect(button.props.accessibilityRole).toBe("button");
+      expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(48);
+      expect(button.props.accessibilityLabel).toBe(getByText("Clear Quiz History").props.children);
+    });
+
+    it("clearing resets every number to zero and hides the streak card", async () => {
+      await seed([session({ score: 9 })]);
+      const { getByTestId, queryByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      expect(getByTestId("stats-streak-card")).toBeTruthy();
+      await act(async () => {
+        fireEvent.press(getByTestId("clear-history-btn"));
+      });
+      expect(within(getByTestId("stat-total-quizzes")).getByText("0")).toBeTruthy();
+      expect(within(getByTestId("stat-best-score")).getByText("0%")).toBeTruthy();
+      expect(queryByTestId("stats-streak-card")).toBeNull();
+    });
+
+    it("logs a failed clear once and keeps the screen usable", async () => {
+      const logged = jest.spyOn(logger, "error").mockImplementation(() => undefined);
+      (AsyncStorage.removeItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+      try {
+        await seed([session()]);
+        const { getByTestId } = renderQuizStatsScreen();
+        await act(async () => {});
+        await act(async () => {
+          fireEvent.press(getByTestId("clear-history-btn"));
+        });
+        const screenLogs = logged.mock.calls.filter(([, meta]) => {
+          return (meta as { context?: string } | undefined)?.context === "QuizStatsScreen";
+        });
+        expect(screenLogs).toHaveLength(1);
+        expect(screenLogs[0][1]).toMatchObject({ metadata: { error: "disk" } });
+        expect(getByTestId("clear-history-btn")).toBeTruthy();
+      } finally {
+        logged.mockRestore();
+      }
+    });
   });
 });

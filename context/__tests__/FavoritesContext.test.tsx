@@ -107,9 +107,11 @@ describe("FavoritesContext", () => {
 
   it("does not reconcile with Firebase before the stored favorites have loaded", async () => {
     let release: (value: string | null) => void = () => undefined;
-    const spy = jest
-      .spyOn(AsyncStorage, "getItem")
-      .mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    // AsyncStorage is already a jest.fn: a Once override, not spyOn + mockRestore (which
+    // would wipe the mock's implementation for every later test).
+    (AsyncStorage.getItem as jest.Mock).mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    );
     (getDocs as jest.Mock).mockResolvedValue({ docs: [{ id: "US" }] });
     (deleteDoc as jest.Mock).mockClear();
     (getDocs as jest.Mock).mockClear();
@@ -130,6 +132,70 @@ describe("FavoritesContext", () => {
 
     await waitFor(() => expect(getDocs).toHaveBeenCalledTimes(1));
     expect(deleteDoc).not.toHaveBeenCalled();
-    spy.mockRestore();
+  });
+  describe("stored value validation", () => {
+    const Probe = () => {
+      const { getFavorites, isLoading } = useFavorites();
+      return (
+        <>
+          <Text testID="list">{getFavorites().sort().join(",")}</Text>
+          <Text testID="loading">{String(isLoading)}</Text>
+        </>
+      );
+    };
+    const renderProbe = async () => {
+      const utils = render(
+        <FavoritesProvider>
+          <Probe />
+        </FavoritesProvider>,
+      );
+      await act(async () => {});
+      return utils;
+    };
+
+    it.each([
+      ["invalid JSON", "not json"],
+      ["an object", "{}"],
+      ["a number", "42"],
+      ["a string", '"US"'],
+      ["a boolean", "true"],
+    ])("treats %s as no favorites, finishes loading and leaves storage alone", async (_n, raw) => {
+      await AsyncStorage.setItem("worldexplorer_favorites", raw);
+      const { getByTestId } = await renderProbe();
+      expect(getByTestId("list").props.children).toBe("");
+      expect(getByTestId("loading").props.children).toBe("false");
+      expect(await AsyncStorage.getItem("worldexplorer_favorites")).toBe(raw);
+    });
+
+    it("keeps only the strings of a mixed array", async () => {
+      await AsyncStorage.setItem("worldexplorer_favorites", JSON.stringify(["PL", 1, null, ["x"]]));
+      const { getByTestId } = await renderProbe();
+      expect(getByTestId("list").props.children).toBe("PL");
+    });
+
+    it("finishes loading with no favorites when storage rejects", async () => {
+      (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+      const { getByTestId } = await renderProbe();
+      expect(getByTestId("list").props.children).toBe("");
+      expect(getByTestId("loading").props.children).toBe("false");
+    });
+
+    it("replaces a corrupt stored value with a valid array once the user toggles", async () => {
+      await AsyncStorage.setItem("worldexplorer_favorites", "{}");
+      const Toggle = () => {
+        const { toggleFavorite } = useFavorites();
+        return <TouchableOpacity testID="t" onPress={() => toggleFavorite("US")} />;
+      };
+      const { getByTestId } = render(
+        <FavoritesProvider>
+          <Toggle />
+        </FavoritesProvider>,
+      );
+      await act(async () => {});
+      await act(async () => {
+        fireEvent.press(getByTestId("t"));
+      });
+      expect(await AsyncStorage.getItem("worldexplorer_favorites")).toBe('["US"]');
+    });
   });
 });
