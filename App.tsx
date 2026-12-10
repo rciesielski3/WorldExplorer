@@ -6,7 +6,7 @@ import {
   Inter_500Medium,
   Inter_700Bold,
 } from "@expo-google-fonts/inter";
-import { ActivityIndicator } from "react-native";
+import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import * as Font from "expo-font";
 import "./i18n";
@@ -35,7 +35,11 @@ import QuizResultsScreen from "./screens/quiz/QuizResultsScreen";
 import { ComparisonScreen } from "./screens/ComparisonScreen";
 import { FavoritesScreen } from "./screens/FavoritesScreen";
 import type { RootStackParamList } from "./types/navigation";
-import { fixedColors } from "./theme/tokens";
+import { spacing } from "./theme/tokens";
+import { SplashScreen } from "./components/SplashScreen";
+import { useNavBarInset } from "./hooks/useNavBarInset";
+import { SkeletonList } from "./src/components/ui/SkeletonList";
+import { ScreenBackground } from "./src/components/ScreenBackground";
 
 const LazyQuizStatsScreen = React.lazy(() =>
   import("./screens/QuizStatsScreen").then((m) => ({ default: m.QuizStatsScreen })),
@@ -45,9 +49,21 @@ const LazyQuizStatsScreen = React.lazy(() =>
 // children of a navigator, so the lazy screen must be wrapped in its own
 // component rather than having `<Suspense>` sit between `Stack.Navigator`
 // and `Stack.Screen`.
+function QuizStatsFallback() {
+  const navBarInset = useNavBarInset();
+  return (
+    <View style={{ flex: 1 }}>
+      <ScreenBackground gradient="explore" />
+      <View style={{ padding: spacing.md, paddingBottom: spacing.md + navBarInset }}>
+        <SkeletonList rows={4} rowHeight={88} testID="quiz-stats-fallback" />
+      </View>
+    </View>
+  );
+}
+
 function QuizStatsScreenWrapper(props: React.ComponentProps<typeof LazyQuizStatsScreen>) {
   return (
-    <Suspense fallback={<ActivityIndicator size="large" color={fixedColors.loader} />}>
+    <Suspense fallback={<QuizStatsFallback />}>
       <LazyQuizStatsScreen {...props} />
     </Suspense>
   );
@@ -127,13 +143,7 @@ export default function App() {
   }, [fontError]);
 
   if (!fontsLoaded && !fontError) {
-    return (
-      <ActivityIndicator
-        size="large"
-        color={fixedColors.loader}
-        style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
-      />
-    );
+    return <SplashScreen />;
   }
 
   return (

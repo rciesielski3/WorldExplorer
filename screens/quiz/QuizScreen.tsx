@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   Text,
-  ActivityIndicator,
   Image,
   Pressable,
   StyleSheet,
@@ -13,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import type { StackScreenProps } from "@react-navigation/stack";
 
 import { useTheme } from "../../context/ThemeContext";
-import { commonTokens } from "../../theme/tokens";
+import { commonTokens, spacing } from "../../theme/tokens";
 import { TopBar } from "../../src/components/Navigation/TopBar";
 import { goBackOrHome } from "../../src/components/ui/BackButton";
 import { ProgressBar } from "../../src/components/ui/ProgressBar";
@@ -21,6 +20,7 @@ import { QuestionCard } from "../../src/components/ui/QuestionCard";
 import { AnswerMotion, type AnswerMotionKind } from "../../src/components/ui/AnswerMotion";
 import { ComboBadge } from "../../src/components/ui/ComboBadge";
 import { Button } from "../../src/components/ui/Button";
+import { Skeleton } from "../../src/components/ui/Skeleton";
 import { useNavBarInset } from "../../hooks/useNavBarInset";
 import { ScreenBackground } from "../../src/components/ScreenBackground";
 import { ContentContainer } from "../../src/components/ContentContainer";
@@ -43,6 +43,7 @@ type QuizScreenProps = StackScreenProps<RootStackParamList, "Quiz">;
 /** The routes of the floating navigation bar. */
 
 /** Size of a flag offered as an answer. */
+const QUIZ_OPTION_SKELETONS = ["a", "b", "c", "d"];
 const OPTION_FLAG_WIDTH = 96;
 const OPTION_FLAG_HEIGHT = 64;
 
@@ -251,8 +252,17 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
     return (
       <View style={{ flex: 1 }}>
         <ScreenBackground gradient="map" />
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator size="large" color={theme.colors.buttonStrong} />
+        <View
+          testID="quiz-skeleton"
+          accessible
+          accessibilityLabel={t("loading")}
+          accessibilityLiveRegion="polite"
+          style={{ flex: 1, padding: spacing.md, gap: spacing.sm, justifyContent: "center" }}
+        >
+          <Skeleton height={160} radius={commonTokens.borderRadius.xl} />
+          {QUIZ_OPTION_SKELETONS.map((key) => (
+            <Skeleton key={key} height={commonTokens.touchTarget.minimum + spacing.md} />
+          ))}
         </View>
       </View>
     );

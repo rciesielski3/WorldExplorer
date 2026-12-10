@@ -1,28 +1,36 @@
 import React from "react";
-import { render, act } from "@testing-library/react-native";
+import { render } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import QuizScreen from "../QuizScreen";
-import { THEMES, mapScreenColors, worstRatio } from "../../../tests/contrast";
+import { THEMES } from "../../../tests/contrast";
 import { withTheme } from "../../../tests/renderWithTheme";
 import "../../../i18n";
 
 jest.mock("../../../src/components/AdBanner", () => "AdBanner");
 
-// The spinner is replaced as soon as the first effect runs, so record the
-// colour it was rendered with instead of querying the settled tree.
-const mockSpinnerColors: string[] = [];
+// The loading branch only exists until the first effect runs, so record what
+// the first frame rendered instead of querying the settled tree.
+const mockSkeletonHeights: number[] = [];
+jest.mock("../../../src/components/ui/Skeleton", () => ({
+  Skeleton: ({ height }: { height: number }) => {
+    mockSkeletonHeights.push(height);
+    return null;
+  },
+}));
+const mockSpinners: unknown[] = [];
 jest.mock("react-native/Libraries/Components/ActivityIndicator/ActivityIndicator", () => ({
   __esModule: true,
-  default: ({ color }: { color: string }) => {
-    mockSpinnerColors.push(color);
+  default: (props: unknown) => {
+    mockSpinners.push(props);
     return null;
   },
 }));
 
-describe.each(THEMES)("QuizScreen loading spinner (%s theme)", (_name, theme) => {
-  it("meets 3:1 against the screen", async () => {
-    mockSpinnerColors.length = 0;
+describe.each(THEMES)("QuizScreen loading state (%s theme)", (_name, theme) => {
+  it("renders a skeleton layout (question card + 4 options), not a spinner", () => {
+    mockSkeletonHeights.length = 0;
+    mockSpinners.length = 0;
     render(
       withTheme(
         theme,
@@ -41,9 +49,7 @@ describe.each(THEMES)("QuizScreen loading spinner (%s theme)", (_name, theme) =>
         </SafeAreaProvider>,
       ),
     );
-    await act(async () => {});
-
-    expect(mockSpinnerColors.length).toBeGreaterThan(0);
-    expect(worstRatio(mapScreenColors(theme), mockSpinnerColors[0])).toBeGreaterThanOrEqual(3);
+    expect(mockSkeletonHeights).toHaveLength(5);
+    expect(mockSpinners).toHaveLength(0);
   });
 });

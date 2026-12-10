@@ -217,5 +217,14 @@
   "clearComparisonTitle": "Clear comparison?",
   "clearComparisonMessage": "This removes all selected countries from the comparison.",
   "clearComparisonConfirm": "Clear",
-  "a11yRemoveComparisonCountry": "Remove {{name}} from comparison"
+  "a11yRemoveComparisonCountry": "Remove {{name}} from comparison",
+  "errorCode": "Code: {{code}}",
+  "retrying": "Retrying...",
+  "retryAttempt": "Attempt {{count}} of {{max}}",
+  "errorGeneric": "An error occurred. Please try again.",
+  "comparisonEmptyTitle": "Nothing to compare yet",
+  "comparisonEmptyHint": "Add two or three countries to see them side by side.",
+  "quizStatsEmptyTitle": "No quizzes yet",
+  "quizStatsEmptyHint": "Finish a quiz and your results will show up here.",
+  "pickerEmptyHint": "Try a different name."
 }

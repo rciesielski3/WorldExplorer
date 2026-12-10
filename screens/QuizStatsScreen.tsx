@@ -8,16 +8,21 @@ import { useTheme } from "../context/ThemeContext";
 import { ACHIEVEMENTS } from "../utils/achievements";
 import { getStyles } from "../styles";
 import { commonTokens } from "../theme/tokens";
+import EmptyStateCard from "../src/components/ui/EmptyStateCard";
+import { Skeleton } from "../src/components/ui/Skeleton";
 import { StreakCard } from "../src/components/ui/StreakCard";
 import { AnimatedNumber } from "../src/components/ui/AnimatedNumber";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { logger } from "../utils/logger";
 import { getWeekActivity, nextMilestone } from "../utils/streak";
 
+const STAT_SKELETON_KEYS = ["total", "streak", "best"];
+const STAT_CARD_MIN_HEIGHT = 90;
+
 const formatPercent = (n: number) => `${Math.round(n)}%`;
 
 export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
-  const { getStats, getSessions, clearHistory } = useQuizHistory();
+  const { getStats, getSessions, clearHistory, isLoading } = useQuizHistory();
   const { theme } = useTheme();
   const { t } = useTranslation();
   const styles = getStyles(theme);
@@ -47,7 +52,7 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
         >
           <Text style={[styles.title, localStyles.header]}>{t("quizStatistics")}</Text>
 
-          {streak > 0 && (
+          {!isLoading && streak > 0 && (
             <View style={localStyles.streakCard}>
               <StreakCard
                 streak={streak}
@@ -58,56 +63,76 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
             </View>
           )}
 
-          <View style={localStyles.statsGrid}>
-            <View
-              style={[
-                localStyles.statCard,
-                { borderColor: theme.colors.primary, backgroundColor: theme.colors.card },
-              ]}
-              testID="stat-total-quizzes"
-              accessible
-              accessibilityLabel={`${t("totalQuizzes")}: ${stats.totalQuizzes}`}
-            >
-              <AnimatedNumber
-                value={stats.totalQuizzes}
-                style={[styles.countryStatValue, { color: theme.colors.text }]}
+          {!isLoading && stats.totalQuizzes === 0 && (
+            <View style={localStyles.streakCard}>
+              <EmptyStateCard
+                icon="chart-box-outline"
+                title={t("quizStatsEmptyTitle")}
+                subtitle={t("quizStatsEmptyHint")}
               />
-              <Text style={labelStyle}>{t("totalQuizzes")}</Text>
             </View>
+          )}
 
-            <View
-              style={[
-                localStyles.statCard,
-                { borderColor: theme.colors.secondary, backgroundColor: theme.colors.card },
-              ]}
-              testID="stat-current-streak"
-              accessible
-              accessibilityLabel={`${t("currentStreak")}: ${stats.currentStreak}`}
-            >
-              <AnimatedNumber
-                value={stats.currentStreak}
-                style={[styles.countryStatValue, { color: theme.colors.text }]}
-              />
-              <Text style={labelStyle}>{t("currentStreak")}</Text>
+          {isLoading ? (
+            <View style={localStyles.statsGrid} testID="stats-skeleton">
+              {STAT_SKELETON_KEYS.map((key) => (
+                <View key={key} style={localStyles.statSkeleton}>
+                  <Skeleton height={STAT_CARD_MIN_HEIGHT} />
+                </View>
+              ))}
             </View>
+          ) : (
+            <View style={localStyles.statsGrid}>
+              <View
+                style={[
+                  localStyles.statCard,
+                  { borderColor: theme.colors.primary, backgroundColor: theme.colors.card },
+                ]}
+                testID="stat-total-quizzes"
+                accessible
+                accessibilityLabel={`${t("totalQuizzes")}: ${stats.totalQuizzes}`}
+              >
+                <AnimatedNumber
+                  value={stats.totalQuizzes}
+                  style={[styles.countryStatValue, { color: theme.colors.text }]}
+                />
+                <Text style={labelStyle}>{t("totalQuizzes")}</Text>
+              </View>
 
-            <View
-              style={[
-                localStyles.statCard,
-                { borderColor: theme.colors.success, backgroundColor: theme.colors.card },
-              ]}
-              testID="stat-best-score"
-              accessible
-              accessibilityLabel={`${t("bestScore")}: ${`${stats.bestScore}%`}`}
-            >
-              <AnimatedNumber
-                value={stats.bestScore}
-                format={formatPercent}
-                style={[styles.countryStatValue, { color: theme.colors.text }]}
-              />
-              <Text style={labelStyle}>{t("bestScore")}</Text>
+              <View
+                style={[
+                  localStyles.statCard,
+                  { borderColor: theme.colors.secondary, backgroundColor: theme.colors.card },
+                ]}
+                testID="stat-current-streak"
+                accessible
+                accessibilityLabel={`${t("currentStreak")}: ${stats.currentStreak}`}
+              >
+                <AnimatedNumber
+                  value={stats.currentStreak}
+                  style={[styles.countryStatValue, { color: theme.colors.text }]}
+                />
+                <Text style={labelStyle}>{t("currentStreak")}</Text>
+              </View>
+
+              <View
+                style={[
+                  localStyles.statCard,
+                  { borderColor: theme.colors.success, backgroundColor: theme.colors.card },
+                ]}
+                testID="stat-best-score"
+                accessible
+                accessibilityLabel={`${t("bestScore")}: ${`${stats.bestScore}%`}`}
+              >
+                <AnimatedNumber
+                  value={stats.bestScore}
+                  format={formatPercent}
+                  style={[styles.countryStatValue, { color: theme.colors.text }]}
+                />
+                <Text style={labelStyle}>{t("bestScore")}</Text>
+              </View>
             </View>
-          </View>
+          )}
 
           <Text style={[styles.subtitle, localStyles.sectionTitle]}>{t("achievements")}</Text>
 
@@ -179,6 +204,10 @@ const localStyles = StyleSheet.create({
     justifyContent: "space-between",
     gap: commonTokens.spacing.sm,
     marginBottom: commonTokens.spacing.lg,
+  },
+  statSkeleton: {
+    flexGrow: 1,
+    flexBasis: 96,
   },
   statCard: {
     // Cards wrap onto a new row when a narrow screen or a large font needs the room.

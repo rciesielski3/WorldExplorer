@@ -9,6 +9,7 @@ import { useTheme } from "../context/ThemeContext";
 import { countries, getLocalizedCountryName, type Country } from "../utils/countries";
 import { getStyles } from "../styles";
 import { ComparisonTable } from "../src/components/ui/ComparisonTable";
+import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { ConfirmDialog } from "../src/components/ui/ConfirmDialog";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { triggerMediumHaptic } from "../utils/haptics";
@@ -74,6 +75,16 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
     <View style={localStyles.root}>
       <ScreenBackground gradient="explore" />
       <SafeAreaView style={localStyles.safeArea}>
+        {selectedCountries.length === 0 && (
+          <View style={localStyles.emptyContainer}>
+            <EmptyStateCard
+              icon="scale-balance"
+              title={t("comparisonEmptyTitle")}
+              subtitle={t("comparisonEmptyHint")}
+            />
+          </View>
+        )}
+
         {/* Selected countries chips */}
         <View style={localStyles.selectedContainer}>
           {selectedCountries.map((country) => (
@@ -191,6 +202,14 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
                 </TouchableOpacity>
               )}
               keyExtractor={(item) => item.code}
+              keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={
+                <EmptyStateCard
+                  icon="map-search-outline"
+                  title={t("exploreEmptyState")}
+                  subtitle={t("pickerEmptyHint")}
+                />
+              }
             />
           </SafeAreaView>
         </Modal>
@@ -216,6 +235,9 @@ const localStyles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+  },
+  emptyContainer: {
+    padding: commonTokens.spacing.md,
   },
   chipRemove: {
     minWidth: 48,

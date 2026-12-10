@@ -14,6 +14,7 @@ import {
   type Country,
 } from "../utils/countries";
 import { FLAG_ASSETS } from "../utils/flagAssets";
+import { SkeletonList } from "../src/components/ui/SkeletonList";
 import { SearchBar } from "../src/components/ui/SearchBar";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { ScreenBackground } from "../src/components/ScreenBackground";
@@ -22,10 +23,12 @@ import { getStyles } from "../styles";
 import { commonTokens } from "../theme/tokens";
 import type { RootStackParamList } from "../types/navigation";
 
+const FAVORITES_SKELETON_ROWS = 6;
+
 type FavoritesScreenProps = StackScreenProps<RootStackParamList, "Favorites">;
 
 export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) => {
-  const { getFavorites, toggleFavorite } = useFavorites();
+  const { getFavorites, toggleFavorite, isLoading } = useFavorites();
   const { theme } = useTheme();
   const { t, i18n } = useTranslation();
   const styles = getStyles(theme);
@@ -83,6 +86,24 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
     </View>
   );
 
+  if (isLoading) {
+    return (
+      <View style={localStyles.root}>
+        <ScreenBackground gradient="explore" />
+        <SafeAreaView style={localStyles.safeArea}>
+          {header}
+          <View style={localStyles.listContainer}>
+            <SkeletonList
+              rows={FAVORITES_SKELETON_ROWS}
+              rowHeight={72}
+              testID="favorites-skeleton"
+            />
+          </View>
+        </SafeAreaView>
+      </View>
+    );
+  }
+
   if (favoriteCountries.length === 0) {
     return (
       <View style={localStyles.root}>
@@ -120,10 +141,11 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={localStyles.listContainer}
           ListEmptyComponent={
-            <View style={styles.exploreEmptyState}>
-              <MaterialCommunityIcons name="magnify" size={32} color={theme.colors.text} />
-              <Text style={styles.settingDescription}>{t("exploreEmptyState")}</Text>
-            </View>
+            <EmptyStateCard
+              icon="map-search-outline"
+              title={t("exploreEmptyState")}
+              subtitle={t("exploreEmptyHint")}
+            />
           }
         />
       </SafeAreaView>
