@@ -1,0 +1,172 @@
+import React from "react";
+import { render, act, fireEvent } from "@testing-library/react-native";
+import { Text, TouchableOpacity } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { QuizHistoryProvider, useQuizHistory, toPercentage } from "../QuizHistoryContext";
+
+const KEY = "worldexplorer_quiz_sessions";
+const NOW = Date.now();
+const valid = (extra: Record<string, unknown> = {}) => ({
+  id: "ok",
+  timestamp: NOW,
+  difficulty: "easy",
+  score: 5,
+  timeTaken: 3,
+  ...extra,
+});
+
+let api: ReturnType<typeof useQuizHistory>;
+const Probe = () => {
+  api = useQuizHistory();
+  return (
+    <>
+      <Text testID="count">{api.getSessions().length}</Text>
+      <Text testID="loading">{String(api.isLoading)}</Text>
+      <TouchableOpacity
+        testID="add"
+        onPress={() =>
+          void api.addQuizSession({
+            timestamp: NOW,
+            difficulty: "hard",
+            score: 1,
+            total: 2,
+            timeTaken: 9,
+          })
+        }
+      />
+    </>
+  );
+};
+
+const mount = async () => {
+  const utils = render(
+    <QuizHistoryProvider>
+      <Probe />
+    </QuizHistoryProvider>,
+  );
+  await act(async () => {});
+  return utils;
+};
+
+describe("QuizHistoryProvider stored value validation", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it("starts with zeroed stats and no sessions when nothing is stored", async () => {
+    const { getByTestId } = await mount();
+    expect(getByTestId("count").props.children).toBe(0);
+    expect(getByTestId("loading").props.children).toBe("false");
+    expect(api.getStats()).toEqual({
+      totalQuizzes: 0,
+      currentStreak: 0,
+      bestScore: 0,
+      lastQuizDate: 0,
+    });
+  });
+
+  it.each([
+    ["invalid JSON", "{nope"],
+    ["an object", "{}"],
+    ["a number", "7"],
+    ["null", "null"],
+    ["a string", '"x"'],
+  ])("treats %s as an empty history, finishes loading and keeps the raw value", async (_n, raw) => {
+    await AsyncStorage.setItem(KEY, raw);
+    const { getByTestId } = await mount();
+    expect(getByTestId("count").props.children).toBe(0);
+    expect(getByTestId("loading").props.children).toBe("false");
+    expect(await AsyncStorage.getItem(KEY)).toBe(raw);
+  });
+
+  it("keeps the valid sessions of a mixed array and drops every malformed one", async () => {
+    const raw = JSON.stringify([
+      valid({ id: "a" }),
+      null,
+      7,
+      "x",
+      valid({ id: "ts-string", timestamp: "yesterday" }),
+      valid({ id: "ts-null", timestamp: null }),
+      valid({ id: "score-string", score: "5" }),
+      valid({ id: "score-missing", score: undefined }),
+      valid({ id: "total-0", total: 0 }),
+      valid({ id: "total-neg", total: -3 }),
+      valid({ id: "total-null", total: null }),
+      valid({ id: "total-str", total: "10" }),
+      valid({ id: "b", total: 20 }),
+    ]);
+    await AsyncStorage.setItem(KEY, raw);
+    await mount();
+    expect(
+      api
+        .getSessions()
+        .map((s) => s.id)
+        .sort(),
+    ).toEqual(["a", "b"]);
+    expect(api.getStats().totalQuizzes).toBe(2);
+    expect(await AsyncStorage.getItem(KEY)).toBe(raw);
+  });
+
+  it("finishes loading with an empty history when storage rejects", async () => {
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+    const { getByTestId } = await mount();
+    expect(getByTestId("count").props.children).toBe(0);
+    expect(getByTestId("loading").props.children).toBe("false");
+  });
+
+  it("overwrites a corrupt stored value with only the new session once one is saved", async () => {
+    await AsyncStorage.setItem(KEY, "{}");
+    const { getByTestId } = await mount();
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    const stored = JSON.parse((await AsyncStorage.getItem(KEY)) as string);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ difficulty: "hard", score: 1, total: 2 });
+  });
+
+  it("clearHistory empties the list, rejects on a storage failure and keeps the stored value", async () => {
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid()]));
+    const { getByTestId } = await mount();
+    expect(getByTestId("count").props.children).toBe(1);
+
+    (AsyncStorage.removeItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+    let failure: unknown;
+    await act(async () => {
+      await api.clearHistory().catch((e: unknown) => {
+        failure = e;
+      });
+    });
+    expect((failure as Error).message).toBe("disk");
+    // The list is emptied optimistically even though the stored copy survived.
+    expect(getByTestId("count").props.children).toBe(0);
+    expect(await AsyncStorage.getItem(KEY)).not.toBeNull();
+  });
+});
+
+describe("toPercentage and best score with extreme values", () => {
+  const base = { id: "x", timestamp: NOW, difficulty: "easy" as const, timeTaken: 1 };
+
+  it("handles very large counts without overflow", () => {
+    expect(toPercentage({ ...base, score: 1_000_000, total: 1_000_000 })).toBe(100);
+    expect(toPercentage({ ...base, score: 1, total: 3 })).toBe(33);
+    expect(toPercentage({ ...base, score: 2, total: 3 })).toBe(67);
+  });
+
+  it("treats a missing total as 10 and a zero score as 0%", () => {
+    expect(toPercentage({ ...base, score: 7 })).toBe(70);
+    expect(toPercentage({ ...base, score: 0 })).toBe(0);
+  });
+
+  it("best score is the highest percentage across a large history", async () => {
+    await AsyncStorage.clear();
+    const many = Array.from({ length: 500 }, (_v, i) =>
+      valid({ id: `s${i}`, score: i % 10, timestamp: NOW - i * 1000 }),
+    );
+    many.push(valid({ id: "top", score: 99, total: 100 }));
+    await AsyncStorage.setItem(KEY, JSON.stringify(many));
+    await mount();
+    expect(api.getStats().totalQuizzes).toBe(501);
+    expect(api.getStats().bestScore).toBe(99);
+  });
+});

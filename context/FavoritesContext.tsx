@@ -45,7 +45,13 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
       try {
         const stored = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
         if (stored) {
-          const loaded = new Set<string>(JSON.parse(stored));
+          // A value of the wrong shape counts as no favorites; it is left in
+          // storage untouched until the user changes their favorites.
+          const parsed: unknown = JSON.parse(stored);
+          const codes = Array.isArray(parsed)
+            ? parsed.filter((code): code is string => typeof code === "string")
+            : [];
+          const loaded = new Set<string>(codes);
           favoritesRef.current = loaded;
           setFavorites(loaded);
         }

@@ -15,6 +15,8 @@ import {
 } from "../utils/countries";
 import { FLAG_ASSETS } from "../utils/flagAssets";
 import { SearchBar } from "../src/components/ui/SearchBar";
+import EmptyStateCard from "../src/components/ui/EmptyStateCard";
+import { ScreenBackground } from "../src/components/ScreenBackground";
 import { BackButton, goBackOrHome } from "../src/components/ui/BackButton";
 import { getStyles } from "../styles";
 import { commonTokens } from "../theme/tokens";
@@ -75,55 +77,67 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
     </TouchableOpacity>
   );
 
+  const header = (
+    <View style={localStyles.backRow}>
+      <BackButton onPress={() => goBackOrHome(navigation)} />
+    </View>
+  );
+
   if (favoriteCountries.length === 0) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-        <View style={localStyles.backRow}>
-          <BackButton onPress={() => goBackOrHome(navigation)} />
-        </View>
-        <View style={localStyles.emptyContainer}>
-          <MaterialCommunityIcons
-            name="heart-outline"
-            size={48}
-            color={theme.colors.textSecondary}
-          />
-          <Text style={[styles.title, localStyles.emptyText]}>{t("noFavorites")}</Text>
-          <Text style={[styles.settingDescription, localStyles.emptySubtext]}>
-            {t("addFavoritesPrompt")}
-          </Text>
-        </View>
-      </SafeAreaView>
+      <View style={localStyles.root}>
+        <ScreenBackground gradient="explore" />
+        <SafeAreaView style={localStyles.safeArea}>
+          {header}
+          <View style={localStyles.emptyContainer}>
+            <EmptyStateCard
+              icon="heart-outline"
+              title={t("noFavorites")}
+              subtitle={t("addFavoritesPrompt")}
+              actionLabel={t("favoritesExploreCta")}
+              onAction={() => navigation.navigate("Explore")}
+            />
+          </View>
+        </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <View style={localStyles.backRow}>
-        <BackButton onPress={() => goBackOrHome(navigation)} />
-      </View>
-      <SearchBar
-        onSearch={setSearchQuery}
-        placeholder={t("searchCountries")}
-        style={localStyles.searchBar}
-      />
-      <FlatList
-        data={filteredCountries}
-        renderItem={renderCountryCard}
-        keyExtractor={(item) => item.code}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={localStyles.listContainer}
-        ListEmptyComponent={
-          <View style={styles.exploreEmptyState}>
-            <MaterialCommunityIcons name="magnify" size={32} color={theme.colors.text} />
-            <Text style={styles.settingDescription}>{t("exploreEmptyState")}</Text>
-          </View>
-        }
-      />
-    </SafeAreaView>
+    <View style={localStyles.root}>
+      <ScreenBackground gradient="explore" />
+      <SafeAreaView style={localStyles.safeArea}>
+        {header}
+        <SearchBar
+          onSearch={setSearchQuery}
+          placeholder={t("searchCountries")}
+          style={localStyles.searchBar}
+        />
+        <FlatList
+          data={filteredCountries}
+          renderItem={renderCountryCard}
+          keyExtractor={(item) => item.code}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={localStyles.listContainer}
+          ListEmptyComponent={
+            <View style={styles.exploreEmptyState}>
+              <MaterialCommunityIcons name="magnify" size={32} color={theme.colors.text} />
+              <Text style={styles.settingDescription}>{t("exploreEmptyState")}</Text>
+            </View>
+          }
+        />
+      </SafeAreaView>
+    </View>
   );
 };
 
 const localStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
   favCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -149,17 +163,7 @@ const localStyles = StyleSheet.create({
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: commonTokens.spacing.lg,
-  },
-  emptyText: {
-    marginTop: commonTokens.spacing.md,
-    textAlign: "center",
-  },
-  emptySubtext: {
-    marginTop: commonTokens.spacing.sm,
-    textAlign: "center",
-    opacity: 0.72,
+    paddingHorizontal: commonTokens.spacing.md,
   },
 });
 

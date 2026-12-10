@@ -1,29 +1,43 @@
-import React, { useRef, useState, useCallback, useMemo } from "react";
+import React, { useRef, useState, useCallback, useEffect, useMemo } from "react";
 import {
   View,
   Text,
   Image,
   TouchableOpacity,
   StyleSheet,
-  Animated,
+  Platform,
   useWindowDimensions,
 } from "react-native";
-import MapView, { Marker, Callout } from "react-native-maps";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
+import MapView, { Marker, type Region } from "react-native-maps";
+import { useSafeAreaInsets, type EdgeInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { StackScreenProps } from "@react-navigation/stack";
 
-import { useTheme } from "../context/ThemeContext";
-import { getStyles } from "../styles";
-import { commonTokens, fixedColors } from "../theme/tokens";
+import { useTheme, type ThemeContextType } from "../context/ThemeContext";
+import { commonTokens, fixedColors, motion } from "../theme/tokens";
 import { useNavBarInset } from "../hooks/useNavBarInset";
+import { useMotion } from "../hooks/useMotion";
+import { useScreenActive } from "../hooks/useScreenActive";
+import { getRegionGradient } from "../src/components/ui/region";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { FLAG_ASSETS } from "../utils/flagAssets";
-import { logger } from "../utils/logger";
 import { triggerLightHaptic } from "../utils/haptics";
 import { getLocalizedCountryName } from "../utils/countries";
 import type { RootStackParamList } from "../types/navigation";
+
+const CARD_SLIDE_DISTANCE = 400;
+const FLY_TO_MS = 450;
+const PIN_SETTLE_MS = 500;
+const ZOOM_MS = 280;
 
 const DARK_MAP_STYLE = [
   { elementType: "geometry", stylers: [{ color: fixedColors.mapDark.geometry }] },
@@ -98,7 +112,7 @@ const CountryInfoCard = ({
   isVisible,
   onClose,
   theme,
-  animationValue,
+  progress,
   windowWidth,
   insetLeft,
   insetRight,
@@ -107,8 +121,8 @@ const CountryInfoCard = ({
   countryName: string;
   isVisible: boolean;
   onClose: () => void;
-  theme: any;
-  animationValue: Animated.Value;
+  theme: ThemeContextType["theme"];
+  progress: SharedValue<number>;
   windowWidth: number;
   insetLeft: number;
   insetRight: number;
@@ -116,10 +130,10 @@ const CountryInfoCard = ({
   const { t } = useTranslation();
   // The app-level nav bar floats over the bottom edge; lift the card above it.
   const navBarInset = useNavBarInset();
-  const translateY = animationValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [400, 0],
-  });
+  const slideStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * CARD_SLIDE_DISTANCE }],
+  }));
   // Cap the card width on wide screens and keep it centered.
   const availableWidth = windowWidth - insetLeft - insetRight;
   const cardWidth = Math.min(availableWidth, commonTokens.layout.maxContentWidth);
@@ -139,10 +153,10 @@ const CountryInfoCard = ({
           bottom: navBarInset,
           left: insetLeft + (availableWidth - cardWidth) / 2,
           right: undefined,
-          transform: [{ translateY }],
           backgroundColor: theme.colors.card,
           borderColor: theme.colors.border,
         },
+        slideStyle,
       ]}
     >
       <TouchableOpacity
@@ -150,7 +164,6 @@ const CountryInfoCard = ({
         onPress={onClose}
         accessibilityRole="button"
         accessibilityLabel={t("a11yCloseCountryInfo")}
-        hitSlop={{ top: 12, right: 12, bottom: 12, left: 12 }}
       >
         <MaterialCommunityIcons name="close" size={20} color={theme.colors.text} />
       </TouchableOpacity>
@@ -163,7 +176,7 @@ const CountryInfoCard = ({
         <View style={styles.infoCardText}>
           <Text style={[styles.infoCardName, { color: theme.colors.text }]}>{countryName}</Text>
           {meta.length > 0 ? (
-            <Text style={[styles.infoCardMeta, { color: theme.colors.text }]}>
+            <Text style={[styles.infoCardMeta, { color: theme.colors.textSubtle }]}>
               {meta.join(" · ")}
             </Text>
           ) : null}
@@ -182,10 +195,10 @@ const FAB = ({
   icon: string;
   onPress: () => void;
   label: string;
-  theme: any;
+  theme: ThemeContextType["theme"];
 }) => {
   const handlePress = () => {
-    triggerLightHaptic();
+    void triggerLightHaptic();
     onPress();
   };
 
@@ -201,6 +214,7 @@ const FAB = ({
       ]}
       onPress={handlePress}
       activeOpacity={0.7}
+      accessibilityRole="button"
       accessibilityLabel={label}
     >
       <MaterialCommunityIcons name={icon} size={24} color={theme.colors.onAccent} />
@@ -216,8 +230,8 @@ const TopBar = ({
 }: {
   title: string;
   onBackPress: () => void;
-  theme: any;
-  insets: any;
+  theme: ThemeContextType["theme"];
+  insets: EdgeInsets;
 }) => {
   const { t } = useTranslation();
   return (
@@ -225,9 +239,7 @@ const TopBar = ({
       style={[
         styles.topBar,
         {
-          backgroundColor: theme.isDarkMode
-            ? "rgba(11, 11, 22, 0.95)"
-            : "rgba(248, 250, 252, 0.95)",
+          backgroundColor: theme.colors.surface,
           borderColor: theme.colors.border,
           paddingTop: insets.top || 12,
         },
@@ -238,12 +250,13 @@ const TopBar = ({
         accessibilityRole="button"
         accessibilityLabel={t("a11yGoBack")}
         activeOpacity={0.7}
-        hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
         style={styles.topBarButton}
       >
         <MaterialCommunityIcons name="arrow-left" size={24} color={theme.colors.text} />
       </TouchableOpacity>
-      <Text style={[styles.topBarTitle, { color: theme.colors.text }]}>{title}</Text>
+      <Text accessibilityRole="header" style={[styles.topBarTitle, { color: theme.colors.text }]}>
+        {title}
+      </Text>
       <View style={styles.topBarSpacer} />
     </View>
   );
@@ -273,36 +286,78 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
     [country, latitude, longitude],
   );
 
-  const [region, setRegion] = useState(initialRegion);
   const regionRef = useRef(initialRegion);
   const [selectedMarker, setSelectedMarker] = useState<CountryData | null>(null);
-  const animationValue = useRef(new Animated.Value(0)).current;
+  const { reduced } = useMotion();
+  const active = useScreenActive();
+  // 0 = card hidden, 1 = card shown. One shared value drives the one card.
+  const progress = useSharedValue(0);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closing = useRef(false);
+  const selectedRef = useRef(false);
+  selectedRef.current = selectedMarker !== null;
+  const pinColor = getRegionGradient(theme, country?.region)[1];
+  // Android snapshots a custom marker view once tracking stops, so keep it on
+  // until the pin has laid out and again whenever its colour changes.
+  const [trackPin, setTrackPin] = useState(true);
+  useEffect(() => {
+    setTrackPin(true);
+    // onLayout only fires on mount, so stop tracking again after a short settle.
+    const timer = setTimeout(() => setTrackPin(false), PIN_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [pinColor]);
 
-  const animateToRegion = useCallback((nextRegion: any) => {
-    regionRef.current = nextRegion;
-    setRegion(nextRegion);
-    mapRef.current?.animateToRegion(nextRegion, 280);
+  const clearHideTimer = useCallback(() => {
+    if (hideTimer.current) {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
   }, []);
 
-  const handleZoomIn = useCallback(() => {
-    const currentRegion = regionRef.current;
-    const nextRegion = {
-      ...currentRegion,
-      latitudeDelta: Math.min(Math.max(currentRegion.latitudeDelta * 0.62, 2), 80),
-      longitudeDelta: Math.min(Math.max(currentRegion.longitudeDelta * 0.62, 2), 80),
-    };
-    animateToRegion(nextRegion);
-  }, [animateToRegion]);
+  // Stop everything when the screen blurs, the app backgrounds or the screen unmounts.
+  useEffect(() => {
+    if (active) return;
+    clearHideTimer();
+    cancelAnimation(progress);
+    if (closing.current) {
+      closing.current = false;
+      setSelectedMarker(null);
+      progress.value = 0;
+    } else {
+      progress.value = selectedRef.current ? 1 : 0;
+    }
+  }, [active, clearHideTimer, progress]);
 
-  const handleZoomOut = useCallback(() => {
-    const currentRegion = regionRef.current;
-    const nextRegion = {
-      ...currentRegion,
-      latitudeDelta: Math.min(Math.max(currentRegion.latitudeDelta * 1.38, 2), 80),
-      longitudeDelta: Math.min(Math.max(currentRegion.longitudeDelta * 1.38, 2), 80),
-    };
-    animateToRegion(nextRegion);
-  }, [animateToRegion]);
+  useEffect(
+    () => () => {
+      clearHideTimer();
+      cancelAnimation(progress);
+    },
+    [clearHideTimer, progress],
+  );
+
+  const animateToRegion = useCallback(
+    (nextRegion: Region, duration: number = ZOOM_MS) => {
+      regionRef.current = nextRegion;
+      mapRef.current?.animateToRegion(nextRegion, reduced ? 0 : duration);
+    },
+    [reduced],
+  );
+
+  const zoomBy = useCallback(
+    (factor: number) => {
+      const currentRegion = regionRef.current;
+      animateToRegion({
+        ...currentRegion,
+        latitudeDelta: Math.min(Math.max(currentRegion.latitudeDelta * factor, 2), 80),
+        longitudeDelta: Math.min(Math.max(currentRegion.longitudeDelta * factor, 2), 80),
+      });
+    },
+    [animateToRegion],
+  );
+
+  const handleZoomIn = useCallback(() => zoomBy(0.62), [zoomBy]);
+  const handleZoomOut = useCallback(() => zoomBy(1.38), [zoomBy]);
 
   const handleResetMap = useCallback(() => {
     animateToRegion(initialRegion);
@@ -310,31 +365,36 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
 
   const showInfoCard = useCallback(
     (markerCountry: CountryData) => {
+      clearHideTimer();
+      closing.current = false;
       setSelectedMarker(markerCountry);
-      Animated.timing(animationValue, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: true,
-      }).start();
+      progress.value = reduced ? 1 : withSpring(1, motion.spring.soft);
     },
-    [animationValue],
+    [clearHideTimer, progress, reduced],
   );
 
   const hideInfoCard = useCallback(() => {
-    Animated.timing(animationValue, {
-      toValue: 0,
-      duration: 300,
-      useNativeDriver: true,
-    }).start(() => {
+    clearHideTimer();
+    if (reduced) {
+      progress.value = 0;
       setSelectedMarker(null);
-    });
-  }, [animationValue]);
+      return;
+    }
+    closing.current = true;
+    progress.value = withTiming(0, { duration: motion.duration.micro });
+    // Unmount once the slide-out has finished.
+    hideTimer.current = setTimeout(() => {
+      hideTimer.current = null;
+      closing.current = false;
+      setSelectedMarker(null);
+    }, motion.duration.micro);
+  }, [clearHideTimer, progress, reduced]);
 
   const handleMarkerPress = useCallback(() => {
-    if (country) {
-      showInfoCard(country);
-    }
-  }, [country, showInfoCard]);
+    if (!country) return;
+    showInfoCard(country);
+    animateToRegion({ ...regionRef.current, latitude, longitude }, FLY_TO_MS);
+  }, [country, latitude, longitude, showInfoCard, animateToRegion]);
 
   const handleBackPress = useCallback(() => {
     navigation?.goBack();
@@ -346,16 +406,24 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
       <MapView
         ref={mapRef}
         style={styles.mapView}
-        customMapStyle={theme.isDarkMode ? DARK_MAP_STYLE : []}
+        customMapStyle={theme.isDarkMode && Platform.OS === "android" ? DARK_MAP_STYLE : undefined}
         initialRegion={initialRegion}
         onRegionChangeComplete={(newRegion) => {
           regionRef.current = newRegion;
-          setRegion(newRegion);
         }}
       >
-        <Marker coordinate={{ latitude, longitude }} onPress={handleMarkerPress}>
-          <View style={styles.mapPin}>
-            <MaterialCommunityIcons name="map-marker" size={34} color={theme.colors.button} />
+        <Marker
+          coordinate={{ latitude, longitude }}
+          onPress={handleMarkerPress}
+          tracksViewChanges={trackPin}
+        >
+          <View testID="map-pin" style={styles.mapPin} onLayout={() => setTrackPin(false)}>
+            <MaterialCommunityIcons
+              testID="map-pin-icon"
+              name="map-marker"
+              size={34}
+              color={pinColor}
+            />
           </View>
         </Marker>
       </MapView>
@@ -383,7 +451,7 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
         isVisible={selectedMarker !== null}
         onClose={hideInfoCard}
         theme={theme}
-        animationValue={animationValue}
+        progress={progress}
         windowWidth={windowWidth}
         insetLeft={insets.left}
         insetRight={insets.right}
@@ -412,7 +480,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   topBarButton: {
-    padding: 4,
+    minWidth: commonTokens.touchTarget.minimum,
+    minHeight: commonTokens.touchTarget.minimum,
+    alignItems: "center",
+    justifyContent: "center",
   },
   topBarTitle: {
     flex: 1,
@@ -421,7 +492,7 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   topBarSpacer: {
-    width: 32,
+    width: commonTokens.touchTarget.minimum,
   },
   fabContainer: {
     position: "absolute",
@@ -461,11 +532,16 @@ const styles = StyleSheet.create({
   },
   infoCardClose: {
     position: "absolute",
-    top: 12,
-    right: 12,
-    padding: 4,
+    top: 4,
+    right: 4,
+    minWidth: commonTokens.touchTarget.minimum,
+    minHeight: commonTokens.touchTarget.minimum,
+    alignItems: "center",
+    justifyContent: "center",
   },
   infoCardContent: {
+    // Keeps the name clear of the 48dp close control.
+    paddingRight: 28,
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
@@ -486,7 +562,6 @@ const styles = StyleSheet.create({
   infoCardMeta: {
     fontSize: 13,
     fontFamily: commonTokens.typography.bodyMd.fontFamily,
-    opacity: 0.7,
   },
 });
 

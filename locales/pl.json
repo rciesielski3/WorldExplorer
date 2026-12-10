@@ -211,5 +211,11 @@
   "compareCountry": "Porównaj",
   "regionPolar": "Polarny",
   "regionAntarctic": "Antarktyka",
-  "regionAntarcticOcean": "Ocean Antarktyczny"
+  "regionAntarcticOcean": "Ocean Antarktyczny",
+  "favoritesExploreCta": "Odkrywaj kraje",
+  "clearComparison": "Wyczyść wszystko",
+  "clearComparisonTitle": "Wyczyścić porównanie?",
+  "clearComparisonMessage": "To usunie wszystkie wybrane kraje z porównania.",
+  "clearComparisonConfirm": "Wyczyść",
+  "a11yRemoveComparisonCountry": "Usuń {{name}} z porównania"
 }
