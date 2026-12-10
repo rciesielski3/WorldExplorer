@@ -8,10 +8,17 @@ import { commonTokens } from "../../theme/tokens";
 import "../../i18n";
 
 jest.mock("react-native-maps", () => {
+  const React = require("react");
   const { View, Pressable } = require("react-native");
+  const MapView = React.forwardRef(
+    (props: { children?: React.ReactNode }, ref: React.Ref<unknown>) => {
+      React.useImperativeHandle(ref, () => ({ animateToRegion: jest.fn() }));
+      return <View>{props.children}</View>;
+    },
+  );
   return {
     __esModule: true,
-    default: View,
+    default: MapView,
     Marker: ({ onPress, children }: { onPress?: () => void; children?: React.ReactNode }) => (
       <Pressable testID="map-marker" onPress={onPress}>
         {children}
