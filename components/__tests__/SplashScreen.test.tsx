@@ -105,4 +105,30 @@ describe("SplashScreen", () => {
     expect(queryByTestId("splash-pulse")).not.toBeNull();
     spy.mockRestore();
   });
+
+  it("pulses when the stored in-app preference is explicitly false", async () => {
+    reduced.mockReturnValue(false);
+    await AsyncStorage.setItem("pref_reduce_motion", "false");
+    const { queryByTestId } = render(<SplashScreen />);
+    await flush();
+    expect(queryByTestId("splash-pulse")).not.toBeNull();
+    expect(loopSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays static when the OS asks for reduced motion even if the stored value is false", async () => {
+    reduced.mockReturnValue(true);
+    await AsyncStorage.setItem("pref_reduce_motion", "false");
+    const { queryByTestId } = render(<SplashScreen />);
+    await flush();
+    expect(queryByTestId("splash-pulse")).toBeNull();
+    expect(loopSpy).not.toHaveBeenCalled();
+  });
+
+  it("does not start a loop when unmounted before the stored value resolves", async () => {
+    reduced.mockReturnValue(false);
+    const { unmount } = render(<SplashScreen />);
+    unmount();
+    await flush();
+    expect(loopSpy).not.toHaveBeenCalled();
+  });
 });
