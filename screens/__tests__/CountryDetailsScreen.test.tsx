@@ -786,6 +786,46 @@ describe("CountryDetailsScreen interaction gaps", () => {
     expect(queryByTestId("empty-state-card")).toBeTruthy();
   });
 
+  // The shared haptics mock returns undefined from selectionAsync, which ErrorCard's retry awaits.
+  beforeEach(() => {
+    jest.requireMock("expo-haptics").selectionAsync.mockResolvedValue(undefined);
+  });
+
+  it("shows an error card with retry when facts fail to load, and recovers on retry", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    (fetchHistoricalFacts as jest.Mock)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(["Recovered fact"]);
+    const { getByRole, queryByText, getByTestId, queryByTestId } = renderScreen(germanyFixture);
+    await act(async () => {});
+    fireEvent.press(getByRole("tab", { name: "Facts" }));
+
+    expect(getByTestId("error-card")).toBeTruthy();
+    expect(queryByText("Available soon")).toBeNull();
+
+    await act(async () => {
+      fireEvent.press(getByRole("button", { name: "Retry" }));
+    });
+
+    expect(queryByTestId("error-card")).toBeNull();
+    expect(queryByText("Recovered fact")).toBeTruthy();
+  });
+
+  it("keeps the error card when the retry fails again", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    (fetchHistoricalFacts as jest.Mock)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"));
+    const { getByRole, getByTestId } = renderScreen(germanyFixture);
+    await act(async () => {});
+    fireEvent.press(getByRole("tab", { name: "Facts" }));
+    await act(async () => {
+      fireEvent.press(getByRole("button", { name: "Retry" }));
+    });
+    expect(fetchHistoricalFacts).toHaveBeenCalledTimes(2);
+    expect(getByTestId("error-card")).toBeTruthy();
+  });
+
   it("shows only the new country's facts when the old country's facts arrive late", async () => {
     const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
     let resolveGermany: (facts: string[]) => void = () => undefined;
