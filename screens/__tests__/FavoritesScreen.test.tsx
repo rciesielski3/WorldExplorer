@@ -17,13 +17,10 @@ const renderFavoritesScreen = () =>
     <NavigationContainer>
       <ThemeProvider>
         <FavoritesProvider>
-          <FavoritesScreen
-            navigation={{ navigate: jest.fn() } as any}
-            route={{} as any}
-          />
+          <FavoritesScreen navigation={{ navigate: jest.fn() } as any} route={{} as any} />
         </FavoritesProvider>
       </ThemeProvider>
-    </NavigationContainer>
+    </NavigationContainer>,
   );
 
 describe("FavoritesScreen", () => {
@@ -44,10 +41,7 @@ describe("FavoritesScreen", () => {
   });
 
   it("should filter favorited countries by search query", async () => {
-    await AsyncStorage.setItem(
-      FAVORITES_STORAGE_KEY,
-      JSON.stringify(["US", "FR"])
-    );
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(["US", "FR"]));
 
     const { getByTestId, queryByTestId } = renderFavoritesScreen();
 

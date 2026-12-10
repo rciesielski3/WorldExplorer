@@ -1,14 +1,10 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { useTheme } from '../../../context/ThemeContext';
-import { Country, getLocalizedCountryName } from '../../../utils/countries';
-import {
-  formatPopulation,
-  formatNumber,
-  formatLanguages,
-} from '../../../utils/formatters';
-import { commonTokens } from '../../../theme/tokens';
+import React from "react";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { useTranslation } from "react-i18next";
+import { useTheme } from "../../../context/ThemeContext";
+import { Country, getLocalizedCountryName } from "../../../utils/countries";
+import { formatPopulation, formatNumber, formatLanguages } from "../../../utils/formatters";
+import { commonTokens } from "../../../theme/tokens";
 
 interface ComparisonTableProps {
   countries: Country[];
@@ -26,26 +22,24 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({ countries }) =
 
   const stats: StatRow[] = [
     {
-      labelKey: 'capital',
-      values: countries.map((c) => c.capital || t('noData')),
+      labelKey: "capital",
+      values: countries.map((c) => c.capital || t("noData")),
     },
     {
-      labelKey: 'population',
-      values: countries.map((c) => formatPopulation(c.population) ?? t('noData')),
+      labelKey: "population",
+      values: countries.map((c) => formatPopulation(c.population) ?? t("noData")),
     },
     {
-      labelKey: 'area',
-      values: countries.map((c) =>
-        c.area ? formatNumber(c.area) ?? t('noData') : t('noData')
-      ),
+      labelKey: "area",
+      values: countries.map((c) => (c.area ? (formatNumber(c.area) ?? t("noData")) : t("noData"))),
     },
     {
-      labelKey: 'region',
-      values: countries.map((c) => c.region || t('noData')),
+      labelKey: "region",
+      values: countries.map((c) => c.region || t("noData")),
     },
     {
-      labelKey: 'languages',
-      values: countries.map((c) => formatLanguages(c.languages) ?? t('noData')),
+      labelKey: "languages",
+      values: countries.map((c) => formatLanguages(c.languages) ?? t("noData")),
     },
   ];
 
@@ -63,7 +57,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({ countries }) =
         <View style={[localStyles.row, { borderBottomColor: colors.cardBorder }]}>
           <View style={[localStyles.cell, { width: `${colWidth}%` }]}>
             <Text style={[localStyles.headerText, { color: colors.text }]}>
-              {t('comparisonStat')}
+              {t("comparisonStat")}
             </Text>
           </View>
           {countries.map((country) => (
@@ -83,7 +77,7 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({ countries }) =
               localStyles.row,
               {
                 borderBottomColor: colors.cardBorder,
-                backgroundColor: idx % 2 === 0 ? colors.surfaceSubtle : 'transparent',
+                backgroundColor: idx % 2 === 0 ? colors.surfaceSubtle : "transparent",
               },
             ]}
           >
@@ -108,19 +102,19 @@ const localStyles = StyleSheet.create({
   table: {
     borderWidth: 1,
     borderRadius: commonTokens.borderRadius.md,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   row: {
-    flexDirection: 'row',
+    flexDirection: "row",
     borderBottomWidth: 1,
   },
   cell: {
     padding: commonTokens.spacing.md,
-    justifyContent: 'center',
+    justifyContent: "center",
     minWidth: 96,
   },
   headerText: {
-    fontWeight: 'bold',
+    fontWeight: "bold",
     fontSize: 12,
   },
   cellText: {

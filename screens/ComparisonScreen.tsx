@@ -1,13 +1,5 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  FlatList,
-  StyleSheet,
-  Modal,
-  TextInput,
-} from "react-native";
+import { View, Text, TouchableOpacity, FlatList, StyleSheet, Modal, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StackScreenProps } from "@react-navigation/stack";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
@@ -26,7 +18,7 @@ const MAX_COMPARISON_COUNTRIES = 3;
 
 export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => {
   const [selectedCountries, setSelectedCountries] = useState<Country[]>(
-    route.params?.initialCountries || []
+    route.params?.initialCountries || [],
   );
   const [showPicker, setShowPicker] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -43,7 +35,7 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
     return countries.filter(
       (c) =>
         !selectedCodes.has(c.code) &&
-        getLocalizedCountryName(c, i18n.language).toLowerCase().includes(query)
+        getLocalizedCountryName(c, i18n.language).toLowerCase().includes(query),
     );
   }, [selectedCountries, searchQuery, i18n.language]);
 
@@ -63,10 +55,7 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
       {/* Selected countries chips */}
       <View style={localStyles.selectedContainer}>
         {selectedCountries.map((country) => (
-          <View
-            key={country.code}
-            style={[localStyles.chip, { backgroundColor: colors.primary }]}
-          >
+          <View key={country.code} style={[localStyles.chip, { backgroundColor: colors.primary }]}>
             <Text style={[localStyles.chipText, { color: colors.buttonText }]}>
               {getLocalizedCountryName(country, i18n.language)}
             </Text>
@@ -129,10 +118,7 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
           </View>
 
           <TextInput
-            style={[
-              localStyles.pickerSearch,
-              { borderColor: colors.border, color: colors.text },
-            ]}
+            style={[localStyles.pickerSearch, { borderColor: colors.border, color: colors.text }]}
             placeholder={t("searchCountries")}
             accessibilityLabel={t("a11ySearchCountries")}
             placeholderTextColor={colors.textTertiary}

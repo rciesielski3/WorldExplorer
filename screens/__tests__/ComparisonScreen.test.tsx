@@ -18,7 +18,7 @@ describe("ComparisonScreen", () => {
             navigation={{ setOptions: jest.fn() } as any}
           />
         </ThemeProvider>
-      </NavigationContainer>
+      </NavigationContainer>,
     );
 
     // ThemeProvider reads the persisted preference from AsyncStorage on
@@ -44,7 +44,7 @@ describe("ComparisonScreen", () => {
             navigation={{ setOptions: jest.fn() } as any}
           />
         </ThemeProvider>
-      </NavigationContainer>
+      </NavigationContainer>,
     );
 
     await act(async () => {});
