@@ -45,7 +45,8 @@ export function QuizResultsScreen() {
   const { reduced, entering } = useMotion();
   const active = useScreenActive();
 
-  const scorePercentage = Math.round((score / questions.length) * 100);
+  // No questions means no score; dividing by zero would put NaN in the ring.
+  const scorePercentage = questions.length ? Math.round((score / questions.length) * 100) : 0;
   const correctCount = score;
   const incorrectCount = questions.filter(
     (q) => q.selectedAnswer && q.selectedAnswer !== q.answer,

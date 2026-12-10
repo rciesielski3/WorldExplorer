@@ -283,3 +283,12 @@ describe("QuizResultsScreen buttons", () => {
     },
   );
 });
+
+describe("QuizResultsScreen without questions", () => {
+  it("shows 0 % instead of NaN when the question list is empty", async () => {
+    (useReducedMotion as jest.Mock).mockReturnValue(true);
+    const screen = await renderResults({ score: 0, questions: [] });
+    expect(JSON.stringify(screen.toJSON())).not.toContain("NaN");
+    expect(within(screen.getByTestId("score-badge")).getByText("0%")).toBeTruthy();
+  });
+});
