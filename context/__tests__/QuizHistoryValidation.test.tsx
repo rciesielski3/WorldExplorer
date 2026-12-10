@@ -230,6 +230,51 @@ describe("QuizHistoryProvider stored value validation", () => {
   });
 });
 
+describe("QuizHistoryProvider clear and retry edge cases", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it("clearHistory called while the load is pending waits for it, so the stored history does not come back", async () => {
+    let release: (value: string | null) => void = () => undefined;
+    (AsyncStorage.getItem as jest.Mock).mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    );
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid({ id: "stored" })]));
+    const { getByTestId } = render(
+      <QuizHistoryProvider>
+        <Probe />
+      </QuizHistoryProvider>,
+    );
+    let cleared = false;
+    await act(async () => {
+      void api.clearHistory().then(() => {
+        cleared = true;
+      });
+    });
+    expect(cleared).toBe(false);
+    await act(async () => {
+      release(JSON.stringify([valid({ id: "stored" })]));
+    });
+    expect(cleared).toBe(true);
+    expect(getByTestId("count").props.children).toBe(0);
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("saves only the new session when the retried read finds a corrupt value", async () => {
+    await AsyncStorage.setItem(KEY, "{nope");
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+    const { getByTestId } = await mount();
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    const stored = JSON.parse((await AsyncStorage.getItem(KEY)) as string);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ difficulty: "hard", score: 1, total: 2 });
+    expect(getByTestId("count").props.children).toBe(1);
+  });
+});
+
 describe("toPercentage and best score with extreme values", () => {
   const base = { id: "x", timestamp: NOW, difficulty: "easy" as const, timeTaken: 1 };
 

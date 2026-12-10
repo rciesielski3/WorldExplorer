@@ -382,6 +382,22 @@ describe("QuizStatsScreen", () => {
       expect(AsyncStorage.removeItem).toHaveBeenCalledTimes(1);
     });
 
+    it("lets the user clear again after a failed clear", async () => {
+      const logged = jest.spyOn(logger, "error").mockImplementation(() => undefined);
+      (AsyncStorage.removeItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+      try {
+        await seed([session()]);
+        const { getByTestId } = renderQuizStatsScreen();
+        await act(async () => {});
+        await clearHistoryConfirmed(getByTestId);
+        expect(within(getByTestId("stat-total-quizzes")).getByText("1")).toBeTruthy();
+        await clearHistoryConfirmed(getByTestId);
+        expect(within(getByTestId("stat-total-quizzes")).getByText("0")).toBeTruthy();
+      } finally {
+        logged.mockRestore();
+      }
+    });
+
     it("logs a failed clear once and keeps the screen usable", async () => {
       const logged = jest.spyOn(logger, "error").mockImplementation(() => undefined);
       (AsyncStorage.removeItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));

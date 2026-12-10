@@ -267,6 +267,36 @@ describe("FavoritesContext", () => {
       ).toEqual(["PL", "US"]);
     });
   });
+  describe("toggle before the load finishes", () => {
+    it("removes a stored favorite toggled before the load finished, and saves the removal", async () => {
+      let release: (value: string | null) => void = () => undefined;
+      (AsyncStorage.getItem as jest.Mock).mockImplementationOnce(
+        () => new Promise((resolve) => (release = resolve)),
+      );
+      const Probe = () => {
+        const { toggleFavorite, getFavorites } = useFavorites();
+        return (
+          <>
+            <Text testID="list">{[...getFavorites()].sort().join(",")}</Text>
+            <TouchableOpacity testID="t" onPress={() => toggleFavorite("US")} />
+          </>
+        );
+      };
+      const { getByTestId } = render(
+        <FavoritesProvider>
+          <Probe />
+        </FavoritesProvider>,
+      );
+      await act(async () => {
+        fireEvent.press(getByTestId("t"));
+      });
+      await act(async () => {
+        release(JSON.stringify(["US", "PL"]));
+      });
+      await waitFor(() => expect(getByTestId("list").props.children).toBe("PL"));
+      expect(await AsyncStorage.getItem("worldexplorer_favorites")).toBe('["PL"]');
+    });
+  });
   describe("transient read failure, StrictMode and reconcile race", () => {
     const Toggle = ({ code }: { code: string }) => {
       const { toggleFavorite, getFavorites } = useFavorites();

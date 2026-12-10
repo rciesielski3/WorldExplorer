@@ -340,6 +340,19 @@ describe("QuizScreen new best while the history loads", () => {
     expect(navigate.mock.calls.pop()?.[1].isNewBest).toBe(true);
   });
 
+  it("drops the held run when the quiz is restarted before the history loaded", async () => {
+    stub(true, 0, 0);
+    const screen = await renderQuiz();
+    for (let i = 0; i < practiceQuestions.length; i++) await answerAndNext(screen, RIGHT);
+    await act(async () => {
+      fireEvent.press(screen.getByText("Try again"));
+    });
+    const add = stub(false, 0, 0);
+    screen.rerender(quizTree({ practiceQuestions }));
+    await act(async () => {});
+    expect(add).not.toHaveBeenCalled();
+  });
+
   it("does not save the run before the history is loaded", async () => {
     const add = stub(true, 0, 0);
     const screen = await renderQuiz();
