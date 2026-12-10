@@ -9,7 +9,11 @@ import { ACHIEVEMENTS } from "../utils/achievements";
 import { getStyles } from "../styles";
 import { commonTokens } from "../theme/tokens";
 import { StreakCard } from "../src/components/ui/StreakCard";
+import { AnimatedNumber } from "../src/components/ui/AnimatedNumber";
+import { ScreenBackground } from "../src/components/ScreenBackground";
 import { getWeekActivity, nextMilestone } from "../utils/streak";
+
+const formatPercent = (n: number) => `${Math.round(n)}%`;
 
 export const QuizStatsScreen = ({ navigation }: any) => {
   const { getStats, getSessions, clearHistory } = useQuizHistory();
@@ -21,110 +25,134 @@ export const QuizStatsScreen = ({ navigation }: any) => {
   const streak = stats.currentStreak;
 
   const handleClearHistory = () => {
-    clearHistory();
+    void clearHistory();
   };
 
+  const labelStyle = [styles.countryStatLabel, { color: theme.colors.textSubtle, opacity: 1 }];
+
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <ScrollView
-        contentContainerStyle={localStyles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={[styles.title, localStyles.header]}>{t("quizStatistics")}</Text>
-
-        {streak > 0 && (
-          <View style={localStyles.streakCard}>
-            <StreakCard
-              streak={streak}
-              week={getWeekActivity(getSessions(), new Date())}
-              milestone={nextMilestone(streak)}
-              testID="stats-streak-card"
-            />
-          </View>
-        )}
-
-        <View style={localStyles.statsGrid}>
-          <View
-            style={[
-              localStyles.statCard,
-              { borderColor: theme.colors.primary, backgroundColor: theme.colors.card },
-            ]}
-            testID="stat-total-quizzes"
-          >
-            <Text style={[styles.countryStatValue, { color: theme.colors.text }]}>
-              {stats.totalQuizzes}
-            </Text>
-            <Text style={styles.countryStatLabel}>{t("totalQuizzes")}</Text>
-          </View>
-
-          <View
-            style={[
-              localStyles.statCard,
-              { borderColor: theme.colors.secondary, backgroundColor: theme.colors.card },
-            ]}
-            testID="stat-current-streak"
-          >
-            <Text style={[styles.countryStatValue, { color: theme.colors.text }]}>
-              {stats.currentStreak}
-            </Text>
-            <Text style={styles.countryStatLabel}>{t("currentStreak")}</Text>
-          </View>
-
-          <View
-            style={[
-              localStyles.statCard,
-              { borderColor: theme.colors.success, backgroundColor: theme.colors.card },
-            ]}
-            testID="stat-best-score"
-          >
-            <Text style={[styles.countryStatValue, { color: theme.colors.text }]}>
-              {stats.bestScore}%
-            </Text>
-            <Text style={styles.countryStatLabel}>{t("bestScore")}</Text>
-          </View>
-        </View>
-
-        <Text style={[styles.subtitle, localStyles.sectionTitle]}>{t("achievements")}</Text>
-
-        <View style={localStyles.achievementsGrid}>
-          {ACHIEVEMENTS.map((achievement) => (
-            <View
-              key={achievement.id}
-              style={[
-                localStyles.achievementBadge,
-                { backgroundColor: theme.colors.card, borderColor: theme.colors.border },
-              ]}
-              testID={`achievement-${achievement.id}`}
-            >
-              <Text style={localStyles.achievementIcon}>{achievement.icon}</Text>
-              <Text
-                style={[styles.countryMetaText, localStyles.achievementLabel]}
-                numberOfLines={2}
-              >
-                {t(achievement.labelKey)}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        <TouchableOpacity
-          testID="clear-history-btn"
-          style={[localStyles.clearButton, { backgroundColor: theme.colors.error }]}
-          onPress={handleClearHistory}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel={t("clearHistory")}
+    <View style={localStyles.root}>
+      <ScreenBackground gradient="explore" />
+      <SafeAreaView style={localStyles.safeArea}>
+        <ScrollView
+          contentContainerStyle={localStyles.scrollContent}
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={[localStyles.clearButtonText, { color: theme.colors.onAccent }]}>
-            {t("clearHistory")}
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+          <Text style={[styles.title, localStyles.header]}>{t("quizStatistics")}</Text>
+
+          {streak > 0 && (
+            <View style={localStyles.streakCard}>
+              <StreakCard
+                streak={streak}
+                week={getWeekActivity(getSessions(), new Date())}
+                milestone={nextMilestone(streak)}
+                testID="stats-streak-card"
+              />
+            </View>
+          )}
+
+          <View style={localStyles.statsGrid}>
+            <View
+              style={[
+                localStyles.statCard,
+                { borderColor: theme.colors.primary, backgroundColor: theme.colors.card },
+              ]}
+              testID="stat-total-quizzes"
+              accessible
+              accessibilityLabel={`${t("totalQuizzes")}: ${stats.totalQuizzes}`}
+            >
+              <AnimatedNumber
+                value={stats.totalQuizzes}
+                style={[styles.countryStatValue, { color: theme.colors.text }]}
+              />
+              <Text style={labelStyle}>{t("totalQuizzes")}</Text>
+            </View>
+
+            <View
+              style={[
+                localStyles.statCard,
+                { borderColor: theme.colors.secondary, backgroundColor: theme.colors.card },
+              ]}
+              testID="stat-current-streak"
+              accessible
+              accessibilityLabel={`${t("currentStreak")}: ${stats.currentStreak}`}
+            >
+              <AnimatedNumber
+                value={stats.currentStreak}
+                style={[styles.countryStatValue, { color: theme.colors.text }]}
+              />
+              <Text style={labelStyle}>{t("currentStreak")}</Text>
+            </View>
+
+            <View
+              style={[
+                localStyles.statCard,
+                { borderColor: theme.colors.success, backgroundColor: theme.colors.card },
+              ]}
+              testID="stat-best-score"
+              accessible
+              accessibilityLabel={`${t("bestScore")}: ${`${stats.bestScore}%`}`}
+            >
+              <AnimatedNumber
+                value={stats.bestScore}
+                format={formatPercent}
+                style={[styles.countryStatValue, { color: theme.colors.text }]}
+              />
+              <Text style={labelStyle}>{t("bestScore")}</Text>
+            </View>
+          </View>
+
+          <Text style={[styles.subtitle, localStyles.sectionTitle]}>{t("achievements")}</Text>
+
+          <View style={localStyles.achievementsGrid}>
+            {ACHIEVEMENTS.map((achievement) => (
+              <View
+                key={achievement.id}
+                style={[
+                  localStyles.achievementBadge,
+                  { backgroundColor: theme.colors.card, borderColor: theme.colors.border },
+                ]}
+                testID={`achievement-${achievement.id}`}
+              >
+                <Text style={localStyles.achievementIcon}>{achievement.icon}</Text>
+                <Text
+                  style={[
+                    styles.countryMetaText,
+                    localStyles.achievementLabel,
+                    { color: theme.colors.textSubtle, opacity: 1 },
+                  ]}
+                >
+                  {t(achievement.labelKey)}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <TouchableOpacity
+            testID="clear-history-btn"
+            style={[localStyles.clearButton, { backgroundColor: theme.colors.errorFill }]}
+            onPress={handleClearHistory}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={t("clearHistory")}
+          >
+            <Text style={[localStyles.clearButtonText, { color: theme.colors.onFill }]}>
+              {t("clearHistory")}
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 };
 
 const localStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
   scrollContent: {
     padding: commonTokens.spacing.md,
     paddingBottom: commonTokens.spacing.xxl,
@@ -146,7 +174,9 @@ const localStyles = StyleSheet.create({
     marginBottom: commonTokens.spacing.lg,
   },
   statCard: {
-    width: "31%",
+    // Cards wrap onto a new row when a narrow screen or a large font needs the room.
+    flexGrow: 1,
+    flexBasis: 96,
     minHeight: 90,
     padding: commonTokens.spacing.sm,
     borderRadius: commonTokens.borderRadius.md,
@@ -162,7 +192,8 @@ const localStyles = StyleSheet.create({
     marginBottom: commonTokens.spacing.xl,
   },
   achievementBadge: {
-    width: "45%",
+    flexGrow: 1,
+    flexBasis: 140,
     minHeight: 96,
     padding: commonTokens.spacing.md,
     borderRadius: commonTokens.borderRadius.md,

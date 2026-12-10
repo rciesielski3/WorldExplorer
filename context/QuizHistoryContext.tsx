@@ -117,6 +117,16 @@ export function calculateStreak(sessions: QuizSession[]): number {
   return streak;
 }
 
+const isSession = (value: unknown): value is QuizSession =>
+  typeof value === "object" &&
+  value !== null &&
+  Number.isFinite((value as QuizSession).timestamp) &&
+  Number.isFinite((value as QuizSession).score);
+
+/** Keeps the well-formed sessions of a stored value; anything else yields none. */
+const parseStoredSessions = (value: unknown): QuizSession[] =>
+  Array.isArray(value) ? value.filter(isSession) : [];
+
 export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [sessions, setSessions] = useState<QuizSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -127,7 +137,9 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
       try {
         const stored = await AsyncStorage.getItem(QUIZ_SESSIONS_STORAGE_KEY);
         if (stored) {
-          setSessions(JSON.parse(stored));
+          // A value of the wrong shape counts as no history; it stays in
+          // storage untouched until a new session is saved.
+          setSessions(parseStoredSessions(JSON.parse(stored)));
         }
         setIsLoading(false);
       } catch (error) {

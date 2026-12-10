@@ -5,6 +5,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { QuizStatsScreen } from "../QuizStatsScreen";
 import { QuizHistoryProvider } from "../../context/QuizHistoryContext";
 import { ThemeProvider } from "../../context/ThemeContext";
+import { useReducedMotion } from "react-native-reanimated";
+import { StyleSheet } from "react-native";
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside QuizStatsScreen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
@@ -23,9 +25,16 @@ const renderQuizStatsScreen = () =>
     </NavigationContainer>,
   );
 
+const reduced = useReducedMotion as jest.Mock;
+
 describe("QuizStatsScreen", () => {
   beforeEach(async () => {
+    // Existing assertions read final values; the counting animation has its own tests below.
+    reduced.mockReturnValue(true);
     await AsyncStorage.clear();
+  });
+  afterEach(() => {
+    reduced.mockReturnValue(false);
   });
 
   it("renders without crashing and shows the stats header", async () => {
@@ -105,5 +114,82 @@ describe("QuizStatsScreen", () => {
 
     const stored = await AsyncStorage.getItem(QUIZ_SESSIONS_STORAGE_KEY);
     expect(stored).toBeNull();
+  });
+
+  describe("stat numbers", () => {
+    const seed = () =>
+      AsyncStorage.setItem(
+        QUIZ_SESSIONS_STORAGE_KEY,
+        JSON.stringify([
+          { id: "1", timestamp: Date.now(), difficulty: "easy", score: 6, timeTaken: 30 },
+          { id: "2", timestamp: Date.now(), difficulty: "medium", score: 9, timeTaken: 45 },
+        ]),
+      );
+
+    it("exposes the final value to assistive tech from the first frame and counts up visually", async () => {
+      reduced.mockReturnValue(false);
+      jest.useFakeTimers();
+      try {
+        await seed();
+        const { getByTestId } = renderQuizStatsScreen();
+        await act(async () => {});
+
+        const total = within(getByTestId("stat-total-quizzes"));
+        expect(total.getByLabelText("2")).toBeTruthy();
+        expect(total.getByText("0")).toBeTruthy();
+        expect(within(getByTestId("stat-best-score")).getByLabelText("90%")).toBeTruthy();
+
+        act(() => {
+          jest.advanceTimersByTime(2000);
+        });
+        expect(total.getByText("2")).toBeTruthy();
+        expect(within(getByTestId("stat-current-streak")).getByText("1")).toBeTruthy();
+        expect(within(getByTestId("stat-best-score")).getByText("90%")).toBeTruthy();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("shows the final values at once under reduced motion", async () => {
+      await seed();
+      const { getByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      expect(within(getByTestId("stat-total-quizzes")).getByText("2")).toBeTruthy();
+      expect(within(getByTestId("stat-best-score")).getByText("90%")).toBeTruthy();
+    });
+  });
+
+  it("draws the screen background", async () => {
+    const { getByTestId } = renderQuizStatsScreen();
+    await act(async () => {});
+    expect(getByTestId("screen-background", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it.each([["not json"], ['{"a":1}'], ["7"], ['[null, 3, {"score":"x"}]']])(
+    "shows zeroed stats for a corrupt stored value %s and keeps it",
+    async (raw) => {
+      await AsyncStorage.setItem(QUIZ_SESSIONS_STORAGE_KEY, raw);
+      const { getByTestId, queryByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+
+      expect(within(getByTestId("stat-total-quizzes")).getByText("0")).toBeTruthy();
+      expect(within(getByTestId("stat-best-score")).getByText("0%")).toBeTruthy();
+      expect(queryByTestId("stats-streak-card")).toBeNull();
+      expect(await AsyncStorage.getItem(QUIZ_SESSIONS_STORAGE_KEY)).toBe(raw);
+    },
+  );
+
+  it("lets the stat cards and badges wrap instead of using fixed widths", async () => {
+    const { getByTestId, getAllByText } = renderQuizStatsScreen();
+    await act(async () => {});
+    for (const id of ["stat-total-quizzes", "stat-best-score", "achievement-first_quiz"]) {
+      const style = StyleSheet.flatten(getByTestId(id).props.style);
+      expect(typeof style.width).not.toBe("string");
+      expect(style.flexBasis).toBeDefined();
+    }
+    // No achievement label is truncated.
+    for (const label of getAllByText(/./)) {
+      expect(label.props.numberOfLines).toBeUndefined();
+    }
   });
 });
