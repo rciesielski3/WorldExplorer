@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  ActivityIndicator,
 } from "react-native";
 import Animated, {
   Easing,
@@ -32,6 +31,8 @@ import { getStyles } from "../styles";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { ContentContainer } from "../src/components/ContentContainer";
 import AdBanner from "../src/components/AdBanner";
+import EmptyStateCard from "../src/components/ui/EmptyStateCard";
+import { SkeletonList } from "../src/components/ui/SkeletonList";
 import { Card } from "../src/components/ui/Card";
 import { FactTile } from "../src/components/ui/FactTile";
 import { PopulationBar } from "../src/components/ui/PopulationBar";
@@ -471,7 +472,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
           {activeTab === "facts" && (
             <View style={styles.tabContent}>
               {factsLoading ? (
-                <ActivityIndicator color={theme.colors.button} />
+                <SkeletonList rows={3} rowHeight={48} testID="facts-skeleton" />
               ) : facts.length > 0 ? (
                 <FlatList
                   data={facts}
@@ -484,7 +485,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
                   scrollEnabled={false}
                 />
               ) : (
-                <Text style={styles.noFactsText}>{t("factsAvailableSoon")}</Text>
+                <EmptyStateCard icon="history" title={t("factsAvailableSoon")} />
               )}
             </View>
           )}

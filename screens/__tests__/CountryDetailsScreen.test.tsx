@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, StyleSheet, type ViewStyle } from "react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 import { render, fireEvent, act, cleanup } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
@@ -764,7 +764,7 @@ describe("CountryDetailsScreen interaction gaps", () => {
     expect(getByText("FRA, POL")).toBeTruthy();
   });
 
-  it("shows a spinner while facts load, then the empty message when there are none", async () => {
+  it("shows skeletons while facts load, then the empty message when there are none", async () => {
     const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
     let resolve: (facts: string[]) => void = () => undefined;
     (fetchHistoricalFacts as jest.Mock).mockReturnValueOnce(
@@ -772,17 +772,18 @@ describe("CountryDetailsScreen interaction gaps", () => {
         resolve = r;
       }),
     );
-    const { getByRole, queryByText, UNSAFE_getByType } = renderScreen(germanyFixture);
+    const { getByRole, queryByText, getByTestId, queryByTestId } = renderScreen(germanyFixture);
     await act(async () => {});
     fireEvent.press(getByRole("tab", { name: "Facts" }));
 
-    expect(UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
+    expect(getByTestId("facts-skeleton")).toBeTruthy();
     expect(queryByText("Available soon")).toBeNull();
 
     await act(async () => resolve([]));
 
     expect(queryByText("Available soon")).toBeTruthy();
-    expect(() => UNSAFE_getByType(ActivityIndicator)).toThrow();
+    expect(queryByTestId("facts-skeleton")).toBeNull();
+    expect(queryByTestId("empty-state-card")).toBeTruthy();
   });
 
   it("shows only the new country's facts when the old country's facts arrive late", async () => {
