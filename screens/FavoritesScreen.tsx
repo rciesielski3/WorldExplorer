@@ -17,6 +17,7 @@ import { FLAG_ASSETS } from "../utils/flagAssets";
 import { SkeletonList } from "../src/components/ui/SkeletonList";
 import { SearchBar } from "../src/components/ui/SearchBar";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
+import { ContentContainer } from "../src/components/ContentContainer";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { BackButton, goBackOrHome } from "../src/components/ui/BackButton";
 import { getStyles } from "../styles";
@@ -91,14 +92,16 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
       <View style={localStyles.root}>
         <ScreenBackground gradient="explore" />
         <SafeAreaView style={localStyles.safeArea}>
-          {header}
-          <View style={localStyles.listContainer}>
-            <SkeletonList
-              rows={FAVORITES_SKELETON_ROWS}
-              rowHeight={72}
-              testID="favorites-skeleton"
-            />
-          </View>
+          <ContentContainer>
+            {header}
+            <View style={localStyles.listContainer}>
+              <SkeletonList
+                rows={FAVORITES_SKELETON_ROWS}
+                rowHeight={72}
+                testID="favorites-skeleton"
+              />
+            </View>
+          </ContentContainer>
         </SafeAreaView>
       </View>
     );
@@ -109,16 +112,18 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
       <View style={localStyles.root}>
         <ScreenBackground gradient="explore" />
         <SafeAreaView style={localStyles.safeArea}>
-          {header}
-          <View style={localStyles.emptyContainer}>
-            <EmptyStateCard
-              icon="heart-outline"
-              title={t("noFavorites")}
-              subtitle={t("addFavoritesPrompt")}
-              actionLabel={t("favoritesExploreCta")}
-              onAction={() => navigation.navigate("Explore")}
-            />
-          </View>
+          <ContentContainer>
+            {header}
+            <View style={localStyles.emptyContainer}>
+              <EmptyStateCard
+                icon="heart-outline"
+                title={t("noFavorites")}
+                subtitle={t("addFavoritesPrompt")}
+                actionLabel={t("favoritesExploreCta")}
+                onAction={() => navigation.navigate("Explore")}
+              />
+            </View>
+          </ContentContainer>
         </SafeAreaView>
       </View>
     );
@@ -128,26 +133,28 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
     <View style={localStyles.root}>
       <ScreenBackground gradient="explore" />
       <SafeAreaView style={localStyles.safeArea}>
-        {header}
-        <SearchBar
-          onSearch={setSearchQuery}
-          placeholder={t("searchCountries")}
-          style={localStyles.searchBar}
-        />
-        <FlatList
-          data={filteredCountries}
-          renderItem={renderCountryCard}
-          keyExtractor={(item) => item.code}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={localStyles.listContainer}
-          ListEmptyComponent={
-            <EmptyStateCard
-              icon="map-search-outline"
-              title={t("exploreEmptyState")}
-              subtitle={t("exploreEmptyHint")}
-            />
-          }
-        />
+        <ContentContainer>
+          {header}
+          <SearchBar
+            onSearch={setSearchQuery}
+            placeholder={t("searchCountries")}
+            style={localStyles.searchBar}
+          />
+          <FlatList
+            data={filteredCountries}
+            renderItem={renderCountryCard}
+            keyExtractor={(item) => item.code}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={localStyles.listContainer}
+            ListEmptyComponent={
+              <EmptyStateCard
+                icon="map-search-outline"
+                title={t("exploreEmptyState")}
+                subtitle={t("exploreEmptyHint")}
+              />
+            }
+          />
+        </ContentContainer>
       </SafeAreaView>
     </View>
   );
