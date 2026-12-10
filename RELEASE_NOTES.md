@@ -1,6 +1,26 @@
 # WorldExplorer Release Notes
 
-## 🚀 Latest Release: v2.1.3
+## 🚀 Latest Release: v2.2.0
+
+**Release Date:** December 2026
+**Version:** 2.2.0 (versionCode 158)
+**Platform:** Android (Google Play Store)
+
+**What's New:**
+
+- A fresh new look: an animated backdrop and a floating navigation bar
+- Home: a "Country of the day" card with a countdown to the next one, and a streak card showing your progress to the next milestone
+- Explore: new country cards in a two-column grid, with colors by region
+- Country page: redesigned header, fact tiles and a population bar
+- Quiz: instant feedback on every answer, a combo counter and a celebratory results screen
+- Settings: organized into sections, with a theme selector (system, light or dark) and nicer confirmation dialogs
+- Polished Map, Favorites, Comparison and Quiz Statistics screens
+- Loading skeletons and friendlier empty states across the app
+- Better support for tablets and the Reduce Motion setting
+
+---
+
+## v2.1.3
 
 **Release Date:** December 2026
 **Version:** 2.1.3 (versionCode 157)
