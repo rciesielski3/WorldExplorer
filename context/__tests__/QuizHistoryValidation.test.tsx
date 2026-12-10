@@ -276,6 +276,10 @@ describe("QuizHistoryProvider clear and retry edge cases", () => {
 });
 
 describe("toPercentage and best score with extreme values", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
   const base = { id: "x", timestamp: NOW, difficulty: "easy" as const, timeTaken: 1 };
 
   it("handles very large counts without overflow", () => {

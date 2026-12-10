@@ -4,6 +4,7 @@ import { FavoritesProvider, useFavorites } from "../FavoritesContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Text, TouchableOpacity } from "react-native";
 import { deleteDoc, getDocs } from "firebase/firestore";
+import { logger } from "../../utils/logger";
 
 const TestComponent = () => {
   const { isFavorited, toggleFavorite, getFavorites } = useFavorites();
@@ -197,6 +198,22 @@ describe("FavoritesContext", () => {
     });
   });
   describe("remote safety and load race", () => {
+    beforeEach(() => {
+      (getDocs as jest.Mock).mockReset();
+      (deleteDoc as jest.Mock).mockReset();
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    /** Resolves once reconcile has run to its end (after all its writes). */
+    const reconciled = async () => {
+      await waitFor(() =>
+        expect(logger.info).toHaveBeenCalledWith(
+          "Favorites reconciled with Firebase",
+          expect.anything(),
+        ),
+      );
+    };
+
     const Toggle = ({ code }: { code: string }) => {
       const { toggleFavorite, getFavorites } = useFavorites();
       return (
@@ -212,9 +229,8 @@ describe("FavoritesContext", () => {
       ["an object", "{}"],
     ])("does not delete remote favorites when the stored value is %s", async (_n, raw) => {
       await AsyncStorage.setItem("worldexplorer_favorites", raw);
-      (getDocs as jest.Mock).mockResolvedValue({ docs: [{ id: "US" }, { id: "FR" }] });
-      (deleteDoc as jest.Mock).mockClear();
-      (getDocs as jest.Mock).mockClear();
+      (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [{ id: "US" }, { id: "FR" }] });
+      jest.spyOn(logger, "info").mockImplementation(() => undefined);
 
       render(
         <FavoritesProvider>
@@ -223,15 +239,15 @@ describe("FavoritesContext", () => {
       );
       await act(async () => {});
 
-      await waitFor(() => expect(getDocs).toHaveBeenCalled());
+      await reconciled();
+      expect(getDocs).toHaveBeenCalledTimes(1);
       expect(deleteDoc).not.toHaveBeenCalled();
     });
 
     it("does not delete remote favorites when reading storage fails", async () => {
       (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
-      (getDocs as jest.Mock).mockResolvedValue({ docs: [{ id: "US" }] });
-      (deleteDoc as jest.Mock).mockClear();
-      (getDocs as jest.Mock).mockClear();
+      (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [{ id: "US" }] });
+      jest.spyOn(logger, "info").mockImplementation(() => undefined);
 
       render(
         <FavoritesProvider>
@@ -240,7 +256,8 @@ describe("FavoritesContext", () => {
       );
       await act(async () => {});
 
-      await waitFor(() => expect(getDocs).toHaveBeenCalled());
+      await reconciled();
+      expect(getDocs).toHaveBeenCalledTimes(1);
       expect(deleteDoc).not.toHaveBeenCalled();
     });
 
