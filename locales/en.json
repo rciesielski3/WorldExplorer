@@ -216,5 +216,6 @@
   "clearComparison": "Clear all",
   "clearComparisonTitle": "Clear comparison?",
   "clearComparisonMessage": "This removes all selected countries from the comparison.",
-  "clearComparisonConfirm": "Clear"
+  "clearComparisonConfirm": "Clear",
+  "a11yRemoveComparisonCountry": "Remove {{name}} from comparison"
 }

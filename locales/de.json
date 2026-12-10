@@ -216,5 +216,6 @@
   "clearComparison": "Alle entfernen",
   "clearComparisonTitle": "Vergleich leeren?",
   "clearComparisonMessage": "Dadurch werden alle ausgewählten Länder aus dem Vergleich entfernt.",
-  "clearComparisonConfirm": "Leeren"
+  "clearComparisonConfirm": "Leeren",
+  "a11yRemoveComparisonCountry": "{{name}} aus dem Vergleich entfernen"
 }

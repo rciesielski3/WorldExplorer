@@ -88,7 +88,10 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
                 onPress={() => handleRemoveCountry(country.code)}
                 style={localStyles.chipRemove}
                 testID={`remove-country-${country.code}`}
-                accessibilityLabel={`${t("back")} ${getLocalizedCountryName(country, i18n.language)}`}
+                accessibilityRole="button"
+                accessibilityLabel={t("a11yRemoveComparisonCountry", {
+                  name: getLocalizedCountryName(country, i18n.language),
+                })}
               >
                 <MaterialCommunityIcons name="close" size={16} color={colors.onFill} />
               </TouchableOpacity>
