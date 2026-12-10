@@ -142,6 +142,9 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
   // Pending while the initial load runs. A write waits for it, so it builds on
   // the loaded history instead of being overwritten by it (or saved over it).
   const loadPromiseRef = useRef<Promise<void> | null>(null);
+  // Set when reading the stored sessions threw (not when they are merely corrupt).
+  // The stored value may be valid, so nothing is written until a retry reads it.
+  const readFailedRef = useRef(false);
 
   // Load sessions from AsyncStorage on mount
   useEffect(() => {
@@ -156,6 +159,7 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
           setSessions(loaded);
         }
       } catch (error) {
+        readFailedRef.current = true;
         logger.error("Failed to load quiz sessions", {
           context: "QuizHistoryContext",
           timestamp: new Date().toISOString(),
@@ -166,9 +170,13 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
       }
       setIsLoading(false);
     };
-    loadPromiseRef.current = loadSessions().then(() => {
-      loadPromiseRef.current = null;
+    const pending: Promise<void> = loadSessions().then(() => {
+      // Under StrictMode the effect runs twice; only the latest load may clear the ref.
+      if (loadPromiseRef.current === pending) {
+        loadPromiseRef.current = null;
+      }
     });
+    loadPromiseRef.current = pending;
   }, []);
 
   /**
@@ -237,12 +245,36 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
       if (loadPromiseRef.current) {
         await loadPromiseRef.current;
       }
+      // After a failed read, try once more: the stored history may be valid and
+      // must not be replaced by one built from empty state.
+      let writable = true;
+      if (readFailedRef.current) {
+        try {
+          const stored = await AsyncStorage.getItem(QUIZ_SESSIONS_STORAGE_KEY);
+          const known = new Set(sessionsRef.current.map((s) => s.id));
+          let fromStorage: QuizSession[] = [];
+          try {
+            fromStorage = stored ? parseStoredSessions(JSON.parse(stored)) : [];
+          } catch {
+            // Readable but corrupt: nothing to keep, same as on a normal load.
+          }
+          sessionsRef.current = [
+            ...fromStorage.filter((s) => !known.has(s.id)),
+            ...sessionsRef.current,
+          ];
+          readFailedRef.current = false;
+        } catch {
+          writable = false;
+        }
+      }
       const updated = [...sessionsRef.current, newSession];
       sessionsRef.current = updated;
       setSessions(updated);
 
       try {
-        await AsyncStorage.setItem(QUIZ_SESSIONS_STORAGE_KEY, JSON.stringify(updated));
+        if (writable) {
+          await AsyncStorage.setItem(QUIZ_SESSIONS_STORAGE_KEY, JSON.stringify(updated));
+        }
       } catch (error) {
         logger.error("Failed to save quiz session", {
           context: "QuizHistoryContext",

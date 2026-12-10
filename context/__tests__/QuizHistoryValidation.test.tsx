@@ -152,6 +152,61 @@ describe("QuizHistoryProvider stored value validation", () => {
     expect(await AsyncStorage.getItem(KEY)).toBeNull();
   });
 
+  it("does not overwrite the stored history when the read failed and the retry fails too", async () => {
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid({ id: "stored" })]));
+    (AsyncStorage.getItem as jest.Mock)
+      .mockRejectedValueOnce(new Error("disk"))
+      .mockRejectedValueOnce(new Error("disk"));
+    (AsyncStorage.setItem as jest.Mock).mockClear();
+    const { getByTestId } = await mount();
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+    expect(JSON.parse((await AsyncStorage.getItem(KEY)) as string)).toHaveLength(1);
+    expect(getByTestId("count").props.children).toBe(1);
+  });
+
+  it("merges the retried read into the saved history when the retry succeeds", async () => {
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid({ id: "stored" })]));
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+    const { getByTestId } = await mount();
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    const stored = JSON.parse((await AsyncStorage.getItem(KEY)) as string);
+    expect(stored.map((s: { id: string }) => s.id)).toContain("stored");
+    expect(stored).toHaveLength(2);
+    expect(getByTestId("count").props.children).toBe(2);
+  });
+
+  it("waits for the latest load under StrictMode before adding", async () => {
+    const releases: Array<(value: string | null) => void> = [];
+    const pending = () => new Promise<string | null>((resolve) => releases.push(resolve));
+    (AsyncStorage.getItem as jest.Mock)
+      .mockImplementationOnce(pending)
+      .mockImplementationOnce(pending);
+    const { getByTestId } = render(
+      <React.StrictMode>
+        <QuizHistoryProvider>
+          <Probe />
+        </QuizHistoryProvider>
+      </React.StrictMode>,
+    );
+    await act(async () => {});
+    expect(releases.length).toBe(2);
+    await act(async () => {
+      releases[0](JSON.stringify([valid({ id: "stored" })]));
+    });
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    await act(async () => {
+      releases[1](JSON.stringify([valid({ id: "stored" })]));
+    });
+    expect(getByTestId("count").props.children).toBe(2);
+  });
+
   it("keeps a session added before the load finished, on top of the stored ones", async () => {
     let release: (value: string | null) => void = () => undefined;
     (AsyncStorage.getItem as jest.Mock).mockImplementationOnce(

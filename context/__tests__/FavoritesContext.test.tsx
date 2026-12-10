@@ -267,4 +267,102 @@ describe("FavoritesContext", () => {
       ).toEqual(["PL", "US"]);
     });
   });
+  describe("transient read failure, StrictMode and reconcile race", () => {
+    const Toggle = ({ code }: { code: string }) => {
+      const { toggleFavorite, getFavorites } = useFavorites();
+      return (
+        <>
+          <Text testID="list">{[...getFavorites()].sort().join(",")}</Text>
+          <TouchableOpacity testID="t" onPress={() => toggleFavorite(code)} />
+        </>
+      );
+    };
+    const KEY = "worldexplorer_favorites";
+    const press = async (getByTestId: (id: string) => never) => {
+      await act(async () => {
+        fireEvent.press(getByTestId("t"));
+      });
+    };
+
+    it("does not overwrite the stored value when the read failed and the retry fails too", async () => {
+      await AsyncStorage.setItem(KEY, JSON.stringify(["US"]));
+      (AsyncStorage.getItem as jest.Mock)
+        .mockRejectedValueOnce(new Error("disk"))
+        .mockRejectedValueOnce(new Error("disk"));
+      (AsyncStorage.setItem as jest.Mock).mockClear();
+      const { getByTestId } = render(
+        <FavoritesProvider>
+          <Toggle code="PL" />
+        </FavoritesProvider>,
+      );
+      await act(async () => {});
+      await press(getByTestId as never);
+
+      expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+      expect(await AsyncStorage.getItem(KEY)).toBe(JSON.stringify(["US"]));
+      expect(getByTestId("list").props.children).toBe("PL");
+    });
+
+    it("merges the retried read into the toggle when the retry succeeds", async () => {
+      await AsyncStorage.setItem(KEY, JSON.stringify(["US"]));
+      (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+      const { getByTestId } = render(
+        <FavoritesProvider>
+          <Toggle code="PL" />
+        </FavoritesProvider>,
+      );
+      await act(async () => {});
+      await press(getByTestId as never);
+
+      expect(JSON.parse((await AsyncStorage.getItem(KEY)) as string).sort()).toEqual(["PL", "US"]);
+      expect(getByTestId("list").props.children).toBe("PL,US");
+    });
+
+    it("waits for the latest load under StrictMode before toggling", async () => {
+      const releases: Array<(value: string | null) => void> = [];
+      const pending = () => new Promise<string | null>((resolve) => releases.push(resolve));
+      (AsyncStorage.getItem as jest.Mock)
+        .mockImplementationOnce(pending)
+        .mockImplementationOnce(pending);
+      {
+        const { getByTestId } = render(
+          <React.StrictMode>
+            <FavoritesProvider>
+              <Toggle code="PL" />
+            </FavoritesProvider>
+          </React.StrictMode>,
+        );
+        await act(async () => {});
+        expect(releases.length).toBe(2);
+        await act(async () => {
+          releases[0](JSON.stringify(["US"]));
+        });
+        await press(getByTestId as never);
+        await act(async () => {
+          releases[1](JSON.stringify(["US"]));
+        });
+
+        await waitFor(() => expect(getByTestId("list").props.children).toBe("PL,US"));
+      }
+    });
+
+    it("does not delete a remote favorite that was added while Firestore was answering", async () => {
+      await AsyncStorage.setItem(KEY, JSON.stringify(["US"]));
+      let answer: (value: unknown) => void = () => undefined;
+      (getDocs as jest.Mock).mockImplementationOnce(() => new Promise((r) => (answer = r)));
+      (deleteDoc as jest.Mock).mockClear();
+      const { getByTestId } = render(
+        <FavoritesProvider>
+          <Toggle code="PL" />
+        </FavoritesProvider>,
+      );
+      await act(async () => {});
+      await press(getByTestId as never);
+      await act(async () => {
+        answer({ docs: [{ id: "US" }, { id: "PL" }] });
+      });
+
+      expect(deleteDoc).not.toHaveBeenCalled();
+    });
+  });
 });
