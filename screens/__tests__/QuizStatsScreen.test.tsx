@@ -7,7 +7,6 @@ import { QuizHistoryProvider } from "../../context/QuizHistoryContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useReducedMotion } from "react-native-reanimated";
 import { StyleSheet } from "react-native";
-import type { ReactTestInstance } from "react-test-renderer";
 import { logger } from "../../utils/logger";
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside QuizStatsScreen resolves real
@@ -30,7 +29,7 @@ const renderQuizStatsScreen = () =>
 const reduced = useReducedMotion as jest.Mock;
 
 /** Opens the confirm dialog and confirms it. */
-const clearHistoryConfirmed = async (getByTestId: (id: string) => ReactTestInstance) => {
+const clearHistoryConfirmed = async (getByTestId: ReturnType<typeof render>["getByTestId"]) => {
   await act(async () => {
     fireEvent.press(getByTestId("clear-history-btn"));
   });
