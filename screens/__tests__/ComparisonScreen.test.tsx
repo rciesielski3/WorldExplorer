@@ -81,6 +81,13 @@ describe("ComparisonScreen", () => {
     expect(getByText("Capital")).toBeTruthy();
   });
 
+  it("labels the chip remove control as a button naming the country", async () => {
+    const { getByTestId } = await renderComparison();
+    const remove = getByTestId("remove-country-FR");
+    expect(remove.props.accessibilityRole).toBe("button");
+    expect(remove.props.accessibilityLabel).toBe("Remove France from comparison");
+  });
+
   it("draws the screen background", async () => {
     const { getByTestId } = await renderComparison();
     expect(getByTestId("screen-background", { includeHiddenElements: true })).toBeTruthy();

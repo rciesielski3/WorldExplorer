@@ -192,4 +192,51 @@ describe("QuizStatsScreen", () => {
       expect(label.props.numberOfLines).toBeUndefined();
     }
   });
+
+  it("does not leak an unhandled rejection when clearing history fails", async () => {
+    const spy = jest.spyOn(AsyncStorage, "removeItem").mockRejectedValue(new Error("disk"));
+    const unhandled = jest.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      const { getByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      await act(async () => {
+        fireEvent.press(getByTestId("clear-history-btn"));
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+      spy.mockRestore();
+    }
+  });
+
+  it.each([
+    ["total 0", 0],
+    ["total as a string", "x"],
+    ["total NaN-like null", null],
+  ])("drops sessions with an invalid %s", async (_name, total) => {
+    await AsyncStorage.setItem(
+      QUIZ_SESSIONS_STORAGE_KEY,
+      JSON.stringify([
+        { id: "1", timestamp: Date.now(), difficulty: "easy", score: 5, total, timeTaken: 1 },
+      ]),
+    );
+    const { getByTestId } = renderQuizStatsScreen();
+    await act(async () => {});
+    expect(within(getByTestId("stat-total-quizzes")).getByText("0")).toBeTruthy();
+    expect(within(getByTestId("stat-best-score")).getByText("0%")).toBeTruthy();
+  });
+
+  it("keeps a session with a valid total", async () => {
+    await AsyncStorage.setItem(
+      QUIZ_SESSIONS_STORAGE_KEY,
+      JSON.stringify([
+        { id: "1", timestamp: Date.now(), difficulty: "easy", score: 5, total: 5, timeTaken: 1 },
+      ]),
+    );
+    const { getByTestId } = renderQuizStatsScreen();
+    await act(async () => {});
+    expect(within(getByTestId("stat-best-score")).getByText("100%")).toBeTruthy();
+  });
 });
