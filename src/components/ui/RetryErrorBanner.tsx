@@ -1,15 +1,11 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Animated,
-  StyleSheet,
-} from 'react-native';
-import { useTranslation } from 'react-i18next';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { useTheme } from '../../../context/ThemeContext';
-import { fixedColors } from '../../../theme/tokens';
+import React from "react";
+import { View, Text, TouchableOpacity, Animated, StyleSheet } from "react-native";
+import { useTranslation } from "react-i18next";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+
+import { useTheme } from "../../../context/ThemeContext";
+import { useMotion } from "../../../hooks/useMotion";
+import { commonTokens, motion, radius, spacing, typography } from "../../../theme/tokens";
 
 interface RetryErrorBannerProps {
   visible: boolean;
@@ -34,118 +30,92 @@ export const RetryErrorBanner: React.FC<RetryErrorBannerProps> = ({
 }) => {
   const { theme } = useTheme();
   const { t } = useTranslation();
-  const [animationValue] = React.useState(new Animated.Value(0));
+  const { reduced } = useMotion();
+  const colors = theme.colors;
+  const [opacity] = React.useState(() => new Animated.Value(0));
 
+  // Fade only: the banner takes the height its text needs, so it survives large fonts.
   React.useEffect(() => {
-    if (visible) {
-      Animated.timing(animationValue, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: false,
-      }).start();
-    } else {
-      Animated.timing(animationValue, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: false,
-      }).start();
+    if (!visible) {
+      opacity.setValue(0);
+      return undefined;
     }
-  }, [visible, animationValue]);
+    const animation = Animated.timing(opacity, {
+      toValue: 1,
+      duration: reduced ? 0 : motion.duration.micro,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [visible, reduced, opacity]);
 
   if (!visible) {
     return null;
   }
 
-  const errorMessage = typeof error === 'string' ? error : error?.message || 'An error occurred. Please try again.';
-  const heightInterpolation = animationValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 120],
-  });
-
-  const opacityInterpolation = animationValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 1],
-  });
+  const errorMessage = typeof error === "string" ? error : error?.message || t("errorGeneric");
 
   return (
     <Animated.View
-      style={[
-        styles.container,
-        {
-          height: heightInterpolation,
-          opacity: opacityInterpolation,
-          backgroundColor: theme.colors.error || fixedColors.errorBoundary.icon,
-        },
-      ]}
+      testID="retry-error-banner"
+      accessibilityRole="alert"
+      style={[styles.container, { opacity, backgroundColor: colors.errorFill }]}
     >
-      <View style={styles.content}>
-        <View style={styles.iconAndText}>
-          <MaterialCommunityIcons
-            name="alert-circle"
-            size={20}
-            color="white"
-            style={styles.icon}
-          />
-          <View style={styles.textContainer}>
-            <Text style={[styles.errorText, { color: 'white' }]}>
-              {errorMessage}
+      <View style={styles.message}>
+        <MaterialCommunityIcons
+          name="alert-circle"
+          size={20}
+          color={colors.onFill}
+          style={styles.icon}
+        />
+        <View style={styles.textContainer}>
+          <Text style={[styles.errorText, { color: colors.onFill }]}>{errorMessage}</Text>
+          {retryCount > 0 && maxRetries > 0 && (
+            <Text style={[styles.retryInfo, { color: colors.onFill }]}>
+              {t("retryAttempt", { count: retryCount, max: maxRetries })}
             </Text>
-            {retryCount > 0 && maxRetries > 0 && (
-              <Text style={[styles.retryInfo, { color: 'rgba(255, 255, 255, 0.8)' }]}>
-                Attempt {retryCount} of {maxRetries}
-              </Text>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.actions}>
-          {!isRetrying && (
-            <TouchableOpacity
-              onPress={onRetry}
-              accessibilityRole="button"
-              accessibilityLabel={t('a11yRetry')}
-              style={[styles.button, styles.retryButton]}
-              disabled={isRetrying}
-            >
-              <MaterialCommunityIcons
-                name="refresh"
-                size={16}
-                color="white"
-                style={styles.buttonIcon}
-              />
-              <Text style={[styles.buttonText, { color: 'white' }]}>
-                Retry
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {showDismiss && onDismiss && !isRetrying && (
-            <TouchableOpacity
-              onPress={onDismiss}
-              accessibilityRole="button"
-              accessibilityLabel={t('a11yDismiss')}
-              style={[styles.button, styles.dismissButton]}
-            >
-              <MaterialCommunityIcons
-                name="close"
-                size={16}
-                color={theme.colors.text || fixedColors.errorBoundary.title}
-                style={styles.buttonIcon}
-              />
-              <Text style={[styles.buttonText, { color: theme.colors.text || fixedColors.errorBoundary.title }]}>
-                Dismiss
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {isRetrying && (
-            <View style={styles.retryingIndicator}>
-              <Text style={[styles.retryingText, { color: 'white' }]}>
-                Retrying...
-              </Text>
-            </View>
           )}
         </View>
+      </View>
+
+      <View style={styles.actions}>
+        {!isRetrying && (
+          <TouchableOpacity
+            onPress={onRetry}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11yRetry")}
+            style={[styles.button, { borderColor: colors.onFill }]}
+          >
+            <MaterialCommunityIcons
+              name="refresh"
+              size={16}
+              color={colors.onFill}
+              style={styles.buttonIcon}
+            />
+            <Text style={[styles.buttonText, { color: colors.onFill }]}>{t("a11yRetry")}</Text>
+          </TouchableOpacity>
+        )}
+
+        {showDismiss && onDismiss && !isRetrying && (
+          <TouchableOpacity
+            onPress={onDismiss}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11yDismiss")}
+            style={styles.button}
+          >
+            <MaterialCommunityIcons
+              name="close"
+              size={16}
+              color={colors.onFill}
+              style={styles.buttonIcon}
+            />
+            <Text style={[styles.buttonText, { color: colors.onFill }]}>{t("a11yDismiss")}</Text>
+          </TouchableOpacity>
+        )}
+
+        {isRetrying && (
+          <Text style={[styles.retryingText, { color: colors.onFill }]}>{t("retrying")}</Text>
+        )}
       </View>
     </Animated.View>
   );
@@ -153,77 +123,57 @@ export const RetryErrorBanner: React.FC<RetryErrorBannerProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    overflow: 'hidden',
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 8,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderBottomLeftRadius: radius.md,
+    borderBottomRightRadius: radius.md,
   },
-  content: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  iconAndText: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 8,
+  message: {
+    flexDirection: "row",
+    alignItems: "flex-start",
   },
   icon: {
-    marginRight: 8,
+    marginRight: spacing.sm,
     marginTop: 2,
   },
   textContainer: {
     flex: 1,
   },
   errorText: {
-    fontSize: 13,
-    fontWeight: '500',
-    lineHeight: 18,
+    ...typography.bodyMd,
+    fontWeight: "500",
   },
   retryInfo: {
-    fontSize: 11,
+    ...typography.bodySm,
     marginTop: 2,
-    lineHeight: 14,
   },
   actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: spacing.sm,
+    marginTop: spacing.xs,
   },
   button: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  retryButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-  },
-  dismissButton: {
-    backgroundColor: 'transparent',
+    minHeight: commonTokens.touchTarget.minimum,
+    minWidth: commonTokens.touchTarget.minimum,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: "transparent",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
   },
   buttonIcon: {
-    marginRight: 4,
+    marginRight: spacing.xs,
   },
   buttonText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  retryingIndicator: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-    borderRadius: 4,
+    ...typography.titleMd,
   },
   retryingText: {
-    fontSize: 12,
-    fontWeight: '500',
+    ...typography.bodyMd,
+    fontWeight: "500",
   },
 });

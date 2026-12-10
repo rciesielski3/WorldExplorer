@@ -217,5 +217,13 @@
   "clearComparisonTitle": "Effacer la comparaison ?",
   "clearComparisonMessage": "Cela retire tous les pays sélectionnés de la comparaison.",
   "clearComparisonConfirm": "Effacer",
-  "a11yRemoveComparisonCountry": "Retirer {{name}} de la comparaison"
+  "a11yRemoveComparisonCountry": "Retirer {{name}} de la comparaison",
+  "errorCode": "Code : {{code}}",
+  "retrying": "Nouvelle tentative...",
+  "retryAttempt": "Tentative {{count}} sur {{max}}",
+  "errorGeneric": "Une erreur s'est produite. Veuillez réessayer.",
+  "comparisonEmptyTitle": "Rien à comparer pour l'instant",
+  "comparisonEmptyHint": "Ajoutez deux ou trois pays pour les voir côte à côte.",
+  "quizStatsEmptyTitle": "Aucun quiz pour l'instant",
+  "quizStatsEmptyHint": "Terminez un quiz et vos résultats apparaîtront ici."
 }

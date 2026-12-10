@@ -1,11 +1,13 @@
-import React from "react";
+import React, { useRef } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import * as Haptics from "expo-haptics";
+import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../../../context/ThemeContext";
 import type { ApiError } from "../../../types/errors";
 import {
+  commonTokens,
   spacing,
   radius,
   typography,
@@ -53,25 +55,27 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
   testID = "error-card",
 }) => {
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const colors = theme.colors;
   const isRetryable = error.retryable && showRetryButton;
+  // A second tap while the first retry is still running must not start another one.
+  const retrying = useRef(false);
 
   const handleRetryPress = async () => {
-    // Haptic feedback on retry
-    await Haptics.selectionAsync();
-
-    if (onRetry) {
+    if (retrying.current || !onRetry) return;
+    retrying.current = true;
+    // Feedback only: a failing haptic engine must not swallow the retry.
+    Haptics.selectionAsync().catch(() => undefined);
+    try {
       await onRetry();
+    } finally {
+      retrying.current = false;
     }
   };
 
-  const handleDismissPress = async () => {
-    // Haptic feedback on dismiss
-    await Haptics.selectionAsync();
-
-    if (onDismiss) {
-      onDismiss();
-    }
+  const handleDismissPress = () => {
+    Haptics.selectionAsync().catch(() => undefined);
+    onDismiss?.();
   };
 
   const styles = theme.isDarkMode ? _darkStyles : _lightStyles;
@@ -83,7 +87,7 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
       testID={testID}
       accessible
       accessibilityRole="alert"
-      accessibilityLabel={`Error: ${error.message}`}
+      accessibilityLabel={`${t("error")}: ${error.message}`}
     >
       <View style={styles.content}>
         <View style={styles.iconContainer}>
@@ -91,10 +95,10 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
         </View>
 
         <View style={styles.textContainer}>
-          <Text style={styles.errorMessage} numberOfLines={3} accessibilityLabel="Error message">
-            {error.message}
-          </Text>
-          {error.statusCode && <Text style={styles.statusCode}>Code: {error.statusCode}</Text>}
+          <Text style={styles.errorMessage}>{error.message}</Text>
+          {error.statusCode ? (
+            <Text style={styles.statusCode}>{t("errorCode", { code: error.statusCode })}</Text>
+          ) : null}
         </View>
       </View>
 
@@ -107,7 +111,7 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
               activeOpacity={0.75}
               accessible
               accessibilityRole="button"
-              accessibilityLabel="Retry"
+              accessibilityLabel={t("a11yRetry")}
             >
               <MaterialCommunityIcons
                 name="reload"
@@ -115,7 +119,7 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
                 color={colors.error}
                 style={styles.buttonIcon}
               />
-              <Text style={styles.retryButtonText}>Retry</Text>
+              <Text style={styles.retryButtonText}>{t("a11yRetry")}</Text>
             </TouchableOpacity>
           )}
 
@@ -126,7 +130,7 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
               activeOpacity={0.75}
               accessible
               accessibilityRole="button"
-              accessibilityLabel="Dismiss"
+              accessibilityLabel={t("a11yDismiss")}
             >
               <MaterialCommunityIcons
                 name="close"
@@ -134,7 +138,7 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
                 color={colors.textSecondary}
                 style={styles.buttonIcon}
               />
-              <Text style={styles.dismissButtonText}>Dismiss</Text>
+              <Text style={styles.dismissButtonText}>{t("a11yDismiss")}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -202,6 +206,7 @@ function createStyles(colors: ThemeColors) {
     },
     actionRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       gap: spacing.sm,
       paddingTop: spacing.sm,
       borderTopWidth: 1,
@@ -209,10 +214,11 @@ function createStyles(colors: ThemeColors) {
     },
     button: {
       flex: 1,
+      minWidth: 120,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      paddingVertical: spacing.sm,
+      minHeight: commonTokens.touchTarget.minimum,
       paddingHorizontal: spacing.md,
       borderRadius: radius.sm,
     },

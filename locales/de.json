@@ -217,5 +217,13 @@
   "clearComparisonTitle": "Vergleich leeren?",
   "clearComparisonMessage": "Dadurch werden alle ausgewählten Länder aus dem Vergleich entfernt.",
   "clearComparisonConfirm": "Leeren",
-  "a11yRemoveComparisonCountry": "{{name}} aus dem Vergleich entfernen"
+  "a11yRemoveComparisonCountry": "{{name}} aus dem Vergleich entfernen",
+  "errorCode": "Code: {{code}}",
+  "retrying": "Neuer Versuch...",
+  "retryAttempt": "Versuch {{count}} von {{max}}",
+  "errorGeneric": "Ein Fehler ist aufgetreten. Bitte versuche es erneut.",
+  "comparisonEmptyTitle": "Noch nichts zu vergleichen",
+  "comparisonEmptyHint": "Füge zwei oder drei Länder hinzu, um sie nebeneinander zu sehen.",
+  "quizStatsEmptyTitle": "Noch keine Quizze",
+  "quizStatsEmptyHint": "Schließe ein Quiz ab, dann erscheinen deine Ergebnisse hier."
 }
