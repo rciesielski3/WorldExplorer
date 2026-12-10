@@ -12,12 +12,14 @@ import "../../i18n";
 
 const FAVORITES_STORAGE_KEY = "worldexplorer_favorites";
 
+const navigate = jest.fn();
+
 const renderFavoritesScreen = () =>
   render(
     <NavigationContainer>
       <ThemeProvider>
         <FavoritesProvider>
-          <FavoritesScreen navigation={{ navigate: jest.fn() } as any} route={{} as any} />
+          <FavoritesScreen navigation={{ navigate } as any} route={{} as any} />
         </FavoritesProvider>
       </ThemeProvider>
     </NavigationContainer>,
@@ -25,6 +27,7 @@ const renderFavoritesScreen = () =>
 
 describe("FavoritesScreen", () => {
   beforeEach(async () => {
+    navigate.mockClear();
     await AsyncStorage.clear();
   });
 
@@ -55,4 +58,39 @@ describe("FavoritesScreen", () => {
     expect(queryByTestId("favorite-card-US")).toBeNull();
     expect(getByTestId("favorite-card-FR")).toBeTruthy();
   });
+
+  it("draws the screen background in both the empty and the filled state", async () => {
+    const empty = renderFavoritesScreen();
+    await act(async () => {});
+    expect(empty.getByTestId("screen-background", { includeHiddenElements: true })).toBeTruthy();
+    empty.unmount();
+
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(["FR"]));
+    const filled = renderFavoritesScreen();
+    await act(async () => {});
+    expect(filled.getByTestId("screen-background", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("empty state is an EmptyStateCard whose call to action opens Explore", async () => {
+    const { getByTestId, getByLabelText } = renderFavoritesScreen();
+    await act(async () => {});
+
+    expect(getByTestId("empty-state-card")).toBeTruthy();
+    fireEvent.press(getByLabelText("Explore countries"));
+    await act(async () => {});
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith("Explore");
+  });
+
+  it.each([["not json at all"], ['{"unexpected":"shape"}'], ["42"], ['[null, 7, {"a":1}]']])(
+    "falls back to the empty state for a corrupt stored value %s and keeps it",
+    async (raw) => {
+      await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, raw);
+      const { getByTestId } = renderFavoritesScreen();
+      await act(async () => {});
+
+      expect(getByTestId("empty-state-card")).toBeTruthy();
+      expect(await AsyncStorage.getItem(FAVORITES_STORAGE_KEY)).toBe(raw);
+    },
+  );
 });

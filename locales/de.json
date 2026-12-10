@@ -211,5 +211,10 @@
   "compareCountry": "Vergleichen",
   "regionPolar": "Polargebiet",
   "regionAntarctic": "Antarktis",
-  "regionAntarcticOcean": "Südpolarmeer"
+  "regionAntarcticOcean": "Südpolarmeer",
+  "favoritesExploreCta": "Länder entdecken",
+  "clearComparison": "Alle entfernen",
+  "clearComparisonTitle": "Vergleich leeren?",
+  "clearComparisonMessage": "Dadurch werden alle ausgewählten Länder aus dem Vergleich entfernt.",
+  "clearComparisonConfirm": "Leeren"
 }
