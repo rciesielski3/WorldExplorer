@@ -65,9 +65,14 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
   const handleRetryPress = async () => {
     if (retrying.current || !onRetry) return;
     retrying.current = true;
-    // Feedback only: a failing haptic engine must not swallow the retry.
-    Haptics.selectionAsync().catch(() => undefined);
     try {
+      // Feedback only: a failing haptic engine (throwing or returning a
+      // non-promise) must not block the retry nor leave the guard set.
+      try {
+        void Promise.resolve(Haptics.selectionAsync()).catch(() => undefined);
+      } catch {
+        // ignored
+      }
       await onRetry();
     } catch (err) {
       // A failed retry leaves the card as it was, ready for another attempt.

@@ -76,6 +76,25 @@ describe.each(MODES)("ErrorCard gaps (%s)", (mode) => {
     expect(onRetry).toHaveBeenCalledTimes(2);
   });
 
+  it("still retries, twice, when the haptic throws synchronously", async () => {
+    const haptics = jest.requireMock("expo-haptics");
+    haptics.selectionAsync.mockImplementationOnce(() => {
+      throw new Error("no haptics");
+    });
+    const onRetry = jest.fn<Promise<void>, []>().mockResolvedValue(undefined);
+    const { findByRole } = await renderWithTheme(
+      <ErrorCard error={apiError()} onRetry={onRetry} />,
+      mode,
+    );
+    await act(async () => {
+      fireEvent.press(await findByRole("button", { name: "Retry" }));
+    });
+    await act(async () => {
+      fireEvent.press(await findByRole("button", { name: "Retry" }));
+    });
+    expect(onRetry).toHaveBeenCalledTimes(2);
+  });
+
   it("calls onDismiss once per tap and still dismisses when the haptic fails", async () => {
     const haptics = jest.requireMock("expo-haptics");
     haptics.selectionAsync.mockRejectedValueOnce(new Error("no haptics"));
