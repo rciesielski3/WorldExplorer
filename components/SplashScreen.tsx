@@ -1,17 +1,20 @@
 // components/SplashScreen.tsx
 import React, { useEffect, useState } from "react";
-import { Animated, Easing, View, Text } from "react-native";
+import { Animated, Easing, View, Text, useColorScheme } from "react-native";
 import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 
 import { readReduceMotionPreference } from "../context/PreferencesContext";
 import { useMotion } from "../hooks/useMotion";
+import { readThemePreference, type StoredThemePreference } from "../utils/themePreference";
 import { fixedColors, motion, spacing } from "../theme/tokens";
 
 const PULSE_MIN_OPACITY = 0.45;
 
-const Mark = () => (
-  <MaterialCommunityIcons name="earth" size={56} color={fixedColors.splash.spinner} />
+type SplashPalette = { background: string; title: string; spinner: string };
+
+const Mark = ({ color }: { color: string }) => (
+  <MaterialCommunityIcons name="earth" size={56} color={color} />
 );
 
 /**
@@ -19,7 +22,7 @@ const Mark = () => (
  * Animated API (the splash renders before any screen exists, so there is no
  * focus to pause on) and stops the loop on unmount.
  */
-const PulsingMark = () => {
+const PulsingMark = ({ color }: { color: string }) => {
   const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
@@ -37,7 +40,7 @@ const PulsingMark = () => {
 
   return (
     <Animated.View testID="splash-pulse" style={{ opacity }}>
-      <Mark />
+      <Mark color={color} />
     </Animated.View>
   );
 };
@@ -48,8 +51,10 @@ const PulsingMark = () => {
  * prevent theme flash on startup. It owns no timers: it lasts exactly as long
  * as the caller keeps it mounted.
  *
- * Note: Uses static light theme colors (not useTheme) to avoid circular dependency.
- * The splash screen appears only during initial load before theme context is available.
+ * Note: Uses static colors (not useTheme) to avoid a circular dependency; the
+ * splash appears only before the theme context is available. It reads the stored
+ * theme choice itself and follows it (or the OS scheme) so dark users do not get
+ * a white flash. Before the choice is known it follows the OS scheme.
  */
 export function SplashScreen() {
   const { reduced: osOrContextReduced } = useMotion();
@@ -65,6 +70,19 @@ export function SplashScreen() {
       mounted = false;
     };
   }, []);
+  const systemScheme = useColorScheme();
+  const [storedTheme, setStoredTheme] = useState<StoredThemePreference | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    void readThemePreference().then((value) => {
+      if (mounted) setStoredTheme(value);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  const dark = storedTheme === "dark" || (storedTheme !== "light" && systemScheme === "dark");
+  const colors: SplashPalette = dark ? fixedColors.splashDark : fixedColors.splash;
   const reduced = osOrContextReduced || storedReduced !== false;
   const { t } = useTranslation();
 
@@ -78,21 +96,21 @@ export function SplashScreen() {
         justifyContent: "center",
         alignItems: "center",
         padding: spacing.lg,
-        backgroundColor: fixedColors.splash.background,
+        backgroundColor: colors.background,
       }}
     >
       <Text
         style={{
           fontSize: 28,
           fontWeight: "bold",
-          color: fixedColors.splash.title,
+          color: colors.title,
           marginBottom: spacing.lg,
           textAlign: "center",
         }}
       >
         WorldExplorer
       </Text>
-      {reduced ? <Mark /> : <PulsingMark />}
+      {reduced ? <Mark color={colors.spinner} /> : <PulsingMark color={colors.spinner} />}
     </View>
   );
 }

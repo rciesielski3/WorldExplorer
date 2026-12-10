@@ -42,15 +42,15 @@ const nav = { navigate: jest.fn(), setOptions: jest.fn() } as never;
 const screens: [string, React.ReactElement][] = [
   [
     "FavoritesScreen",
-    <FavoritesScreen key="f" navigation={{ navigate: jest.fn() } as any} route={{} as any} />,
+    <FavoritesScreen key="f" navigation={{ navigate: jest.fn() } as never} route={{} as never} />,
   ],
-  ["QuizStatsScreen", <QuizStatsScreen key="q" navigation={{ navigate: jest.fn() } as any} />],
+  ["QuizStatsScreen", <QuizStatsScreen key="q" navigation={{ navigate: jest.fn() } as never} />],
   [
     "ComparisonScreen",
     <ComparisonScreen
       key="c"
-      route={{ params: {} } as any}
-      navigation={{ setOptions: jest.fn() } as any}
+      route={{ params: {} } as never}
+      navigation={{ setOptions: jest.fn() } as never}
     />,
   ],
 ];
@@ -116,6 +116,7 @@ describe("other states on wide screens", () => {
     );
     await act(async () => {});
     expect(queryByTestId("favorites-skeleton")).toBeNull();
+    expect(getByTestId("favorite-card-CH")).toBeTruthy();
     expect(capped(getByTestId)).toBe(max);
   });
 
@@ -130,6 +131,7 @@ describe("other states on wide screens", () => {
     const { getByTestId, queryByTestId } = render(wrap(<QuizStatsScreen navigation={nav} />));
     await act(async () => {});
     expect(queryByTestId("stats-skeleton")).toBeNull();
+    expect(getByTestId("stat-total-quizzes")).toBeTruthy();
     expect(capped(getByTestId)).toBe(max);
   });
 });

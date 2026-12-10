@@ -786,6 +786,93 @@ describe("CountryDetailsScreen interaction gaps", () => {
     expect(queryByTestId("empty-state-card")).toBeTruthy();
   });
 
+  // The shared haptics mock returns undefined from selectionAsync, which ErrorCard's retry awaits.
+  beforeEach(() => {
+    jest.requireMock("expo-haptics").selectionAsync.mockResolvedValue(undefined);
+  });
+
+  it("shows an error card with retry when facts fail to load, and recovers on retry", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    (fetchHistoricalFacts as jest.Mock)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(["Recovered fact"]);
+    const { getByRole, queryByText, getByTestId, queryByTestId } = renderScreen(germanyFixture);
+    await act(async () => {});
+    fireEvent.press(getByRole("tab", { name: "Facts" }));
+
+    expect(getByTestId("error-card")).toBeTruthy();
+    expect(queryByText("Available soon")).toBeNull();
+
+    await act(async () => {
+      fireEvent.press(getByRole("button", { name: "Retry" }));
+    });
+
+    expect(queryByTestId("error-card")).toBeNull();
+    expect(queryByText("Recovered fact")).toBeTruthy();
+  });
+
+  it("keeps the error card when the retry fails again", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    (fetchHistoricalFacts as jest.Mock)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"));
+    const { getByRole, getByTestId } = renderScreen(germanyFixture);
+    await act(async () => {});
+    fireEvent.press(getByRole("tab", { name: "Facts" }));
+    await act(async () => {
+      fireEvent.press(getByRole("button", { name: "Retry" }));
+    });
+    expect(fetchHistoricalFacts).toHaveBeenCalledTimes(2);
+    expect(getByTestId("error-card")).toBeTruthy();
+  });
+
+  it("does not carry the error card over to a country that simply has no facts", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    (fetchHistoricalFacts as jest.Mock)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce([]);
+    const view = render(buildTree(germanyFixture));
+    await act(async () => {});
+    fireEvent.press(view.getByText("Facts"));
+    expect(view.getByTestId("error-card")).toBeTruthy();
+
+    view.rerender(buildTree(countries.find((c) => c.code === "FR")!));
+    await act(async () => {});
+
+    // A country without facts is "Available soon", not the previous country's failure.
+    expect(view.queryByTestId("error-card")).toBeNull();
+    expect(view.getByText("Available soon")).toBeTruthy();
+  });
+
+  it("ignores a retry that fails after the country changed", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    let rejectGermany: (error: Error) => void = () => undefined;
+    (fetchHistoricalFacts as jest.Mock)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockReturnValueOnce(
+        new Promise<string[]>((_, reject) => {
+          rejectGermany = reject;
+        }),
+      )
+      .mockResolvedValueOnce([]);
+    const view = render(buildTree(germanyFixture));
+    await act(async () => {});
+    fireEvent.press(view.getByText("Facts"));
+    await act(async () => {
+      fireEvent.press(view.getByRole("button", { name: "Retry" }));
+    });
+
+    view.rerender(buildTree(countries.find((c) => c.code === "FR")!));
+    await act(async () => {});
+    expect(view.getByText("Available soon")).toBeTruthy();
+
+    await act(async () => rejectGermany(new Error("still offline")));
+
+    expect(view.getByText("Available soon")).toBeTruthy();
+    expect(view.queryByTestId("error-card")).toBeNull();
+    expect(fetchHistoricalFacts).toHaveBeenCalledTimes(3);
+  });
+
   it("shows only the new country's facts when the old country's facts arrive late", async () => {
     const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
     let resolveGermany: (facts: string[]) => void = () => undefined;

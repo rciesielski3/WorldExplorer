@@ -20,15 +20,15 @@ jest.mock("../../utils/haptics", () => ({
 const TWO = [
   { code: "US", translations: { en: { name: "United States" } } },
   { code: "FR", translations: { en: { name: "France" } } },
-] as any;
+] as unknown[];
 
 const renderComparison = async (initialCountries: unknown[] = TWO) => {
   const utils = render(
     <NavigationContainer>
       <ThemeProvider>
         <ComparisonScreen
-          route={{ params: { initialCountries } } as any}
-          navigation={{ setOptions: jest.fn() } as any}
+          route={{ params: { initialCountries } } as never}
+          navigation={{ setOptions: jest.fn() } as never}
         />
       </ThemeProvider>
     </NavigationContainer>,
@@ -43,8 +43,8 @@ describe("ComparisonScreen", () => {
       <NavigationContainer>
         <ThemeProvider>
           <ComparisonScreen
-            route={{ params: {} } as any}
-            navigation={{ setOptions: jest.fn() } as any}
+            route={{ params: {} } as never}
+            navigation={{ setOptions: jest.fn() } as never}
           />
         </ThemeProvider>
       </NavigationContainer>,
@@ -63,14 +63,14 @@ describe("ComparisonScreen", () => {
     const mockCountries = [
       { code: "US", translations: { en: { name: "United States" } } },
       { code: "FR", translations: { en: { name: "France" } } },
-    ] as any;
+    ] as never;
 
     const { getByText } = render(
       <NavigationContainer>
         <ThemeProvider>
           <ComparisonScreen
-            route={{ params: { initialCountries: mockCountries } } as any}
-            navigation={{ setOptions: jest.fn() } as any}
+            route={{ params: { initialCountries: mockCountries } } as never}
+            navigation={{ setOptions: jest.fn() } as never}
           />
         </ThemeProvider>
       </NavigationContainer>,
@@ -158,7 +158,7 @@ describe("ComparisonScreen", () => {
   });
 
   describe("selection edge cases", () => {
-    const THREE = [...TWO, { code: "DE", translations: { en: { name: "Germany" } } }] as any;
+    const THREE = [...TWO, { code: "DE", translations: { en: { name: "Germany" } } }] as unknown[];
 
     beforeEach(() => jest.clearAllMocks());
 
@@ -252,8 +252,8 @@ describe.each(THEMES)("ComparisonScreen contrast (%s theme)", (_name, tokens) =>
       withTheme(
         tokens,
         <ComparisonScreen
-          route={{ params: { initialCountries: TWO.slice(0, 1) } } as any}
-          navigation={{ setOptions: jest.fn() } as any}
+          route={{ params: { initialCountries: TWO.slice(0, 1) } } as never}
+          navigation={{ setOptions: jest.fn() } as never}
         />,
       ),
     );

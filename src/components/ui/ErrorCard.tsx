@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../../../context/ThemeContext";
+import { logger } from "../../../utils/logger";
 import type { ApiError } from "../../../types/errors";
 import {
   commonTokens,
@@ -64,10 +65,22 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
   const handleRetryPress = async () => {
     if (retrying.current || !onRetry) return;
     retrying.current = true;
-    // Feedback only: a failing haptic engine must not swallow the retry.
-    Haptics.selectionAsync().catch(() => undefined);
     try {
+      // Feedback only: a failing haptic engine (throwing or returning a
+      // non-promise) must not block the retry nor leave the guard set.
+      try {
+        void Promise.resolve(Haptics.selectionAsync()).catch(() => undefined);
+      } catch {
+        // ignored
+      }
       await onRetry();
+    } catch (err) {
+      // A failed retry leaves the card as it was, ready for another attempt.
+      logger.warn("ErrorCard retry failed", {
+        context: "ErrorCard",
+        timestamp: new Date().toISOString(),
+        metadata: { error: err instanceof Error ? err.message : String(err) },
+      });
     } finally {
       retrying.current = false;
     }

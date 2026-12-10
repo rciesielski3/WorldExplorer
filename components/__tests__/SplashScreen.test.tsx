@@ -1,9 +1,10 @@
 import React from "react";
 import { act, render } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Animated } from "react-native";
+import { ActivityIndicator, Animated, StyleSheet, useColorScheme } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { SplashScreen } from "../SplashScreen";
+import { fixedColors } from "../../theme/tokens";
 
 const reduced = useReducedMotion as jest.Mock;
 const stop = jest.fn();
@@ -99,11 +100,11 @@ describe("SplashScreen", () => {
 
   it("falls back to the default when storage throws", async () => {
     reduced.mockReturnValue(false);
-    const spy = jest.spyOn(AsyncStorage, "getItem").mockRejectedValueOnce(new Error("boom"));
+    // No mockRestore: on the shared jest.fn it would drop the store-backed implementation.
+    jest.spyOn(AsyncStorage, "getItem").mockRejectedValueOnce(new Error("boom"));
     const { queryByTestId } = render(<SplashScreen />);
     await flush();
     expect(queryByTestId("splash-pulse")).not.toBeNull();
-    spy.mockRestore();
   });
 
   it("pulses when the stored in-app preference is explicitly false", async () => {
@@ -130,5 +131,86 @@ describe("SplashScreen", () => {
     unmount();
     await flush();
     expect(loopSpy).not.toHaveBeenCalled();
+  });
+
+  describe("theme", () => {
+    const scheme = useColorScheme as jest.Mock;
+    beforeEach(() => {
+      reduced.mockReturnValue(true);
+    });
+    afterEach(() => scheme.mockReturnValue("light"));
+
+    const settle = () =>
+      act(async () => {
+        for (let i = 0; i < 30; i++) await Promise.resolve();
+      });
+
+    const background = (view: ReturnType<typeof render>) =>
+      StyleSheet.flatten(view.getByLabelText(/WorldExplorer/).props.style).backgroundColor;
+
+    it("is dark when the stored choice is dark", async () => {
+      scheme.mockReturnValue("light");
+      await AsyncStorage.setItem("app_theme_preference", "dark");
+      const view = render(<SplashScreen />);
+      await settle();
+      expect(background(view)).toBe(fixedColors.splashDark.background);
+    });
+
+    it("is light when the stored choice is light even if the OS is dark", async () => {
+      scheme.mockReturnValue("dark");
+      await AsyncStorage.setItem("app_theme_preference", "light");
+      const view = render(<SplashScreen />);
+      await settle();
+      expect(background(view)).toBe(fixedColors.splash.background);
+    });
+
+    it("follows the OS scheme when there is no stored choice", async () => {
+      scheme.mockReturnValue("dark");
+      const view = render(<SplashScreen />);
+      await settle();
+      expect(background(view)).toBe(fixedColors.splashDark.background);
+    });
+
+    it("follows the OS scheme when storage throws", async () => {
+      scheme.mockReturnValue("dark");
+      jest
+        .spyOn(AsyncStorage, "getItem")
+        .mockRejectedValueOnce(new Error("boom"))
+        .mockRejectedValueOnce(new Error("boom"));
+      const view = render(<SplashScreen />);
+      await settle();
+      expect(background(view)).toBe(fixedColors.splashDark.background);
+    });
+
+    it("follows the OS scheme when the stored choice is system", async () => {
+      await AsyncStorage.setItem("app_theme_preference", "system");
+      scheme.mockReturnValue("dark");
+      const dark = render(<SplashScreen />);
+      await settle();
+      expect(background(dark)).toBe(fixedColors.splashDark.background);
+      dark.unmount();
+
+      scheme.mockReturnValue("light");
+      const light = render(<SplashScreen />);
+      await settle();
+      expect(background(light)).toBe(fixedColors.splash.background);
+    });
+
+    it("is light for an unknown stored value even if the OS is light", async () => {
+      await AsyncStorage.setItem("app_theme_preference", "garbage");
+      scheme.mockReturnValue("light");
+      const view = render(<SplashScreen />);
+      await settle();
+      expect(background(view)).toBe(fixedColors.splash.background);
+    });
+
+    it("follows the OS scheme until the stored choice has been read", async () => {
+      await AsyncStorage.setItem("app_theme_preference", "light");
+      scheme.mockReturnValue("dark");
+      const view = render(<SplashScreen />);
+      expect(background(view)).toBe(fixedColors.splashDark.background);
+      await settle();
+      expect(background(view)).toBe(fixedColors.splash.background);
+    });
   });
 });

@@ -32,6 +32,7 @@ import { ScreenBackground } from "../src/components/ScreenBackground";
 import { ContentContainer } from "../src/components/ContentContainer";
 import AdBanner from "../src/components/AdBanner";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
+import ErrorCard from "../src/components/ui/ErrorCard";
 import { SkeletonList } from "../src/components/ui/SkeletonList";
 import { Card } from "../src/components/ui/Card";
 import { FactTile } from "../src/components/ui/FactTile";
@@ -39,6 +40,7 @@ import { PopulationBar } from "../src/components/ui/PopulationBar";
 import { REGION_KEYS, getRegionGradient } from "../src/components/ui/region";
 import { FLAG_ASSETS } from "../utils/flagAssets";
 import { fetchHistoricalFacts } from "../utils/historicalFacts";
+import { createApiError } from "../types/errors";
 import { getDidYouKnow } from "../utils/didYouKnow";
 import { formatNumber, formatCurrencies, formatLanguages } from "../utils/formatters";
 import {
@@ -245,6 +247,8 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   const { isFavorited, toggleFavorite } = useFavorites();
   const [facts, setFacts] = React.useState<string[]>([]);
   const [factsLoading, setFactsLoading] = React.useState(false);
+  const [factsFailed, setFactsFailed] = React.useState(false);
+  const [factsAttempt, setFactsAttempt] = React.useState(0);
 
   const { country, fromDailyChallenge } = route.params;
   const coordinates = getCoordinates(country);
@@ -252,17 +256,26 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   React.useEffect(() => {
     let isMounted = true;
     setFacts([]);
+    setFactsFailed(false);
     setFactsLoading(true);
-    fetchHistoricalFacts(country.code).then((f) => {
-      if (isMounted) {
-        setFacts(f);
-        setFactsLoading(false);
-      }
-    });
+    fetchHistoricalFacts(country.code)
+      .then((f) => {
+        if (isMounted) setFacts(f);
+      })
+      .catch(() => {
+        if (isMounted) setFactsFailed(true);
+      })
+      .finally(() => {
+        if (isMounted) setFactsLoading(false);
+      });
     return () => {
       isMounted = false;
     };
-  }, [country.code]);
+  }, [country.code, factsAttempt]);
+
+  const retryFacts = React.useCallback(() => setFactsAttempt((n) => n + 1), []);
+  // The message is localized here: the default ApiError texts are English only.
+  const factsError = React.useMemo(() => createApiError("NETWORK", t("errorGeneric")), [t]);
 
   const countryName = getLocalizedCountryName(country, i18n.language);
   const capital = country.capital ?? t("noData");
@@ -484,6 +497,8 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
                   keyExtractor={(_, idx) => String(idx)}
                   scrollEnabled={false}
                 />
+              ) : factsFailed ? (
+                <ErrorCard error={factsError} onRetry={retryFacts} />
               ) : (
                 <EmptyStateCard icon="history" title={t("factsAvailableSoon")} />
               )}

@@ -19,25 +19,53 @@ import { motion } from "../theme/tokens";
 export function useThemeFade<T>(value: T, key: string) {
   const { reduced } = useMotion();
   const latest = useRef({ key, value });
-  const [from, setFrom] = useState<T | null>(null);
+  const [from, setFromState] = useState<T | null>(null);
+  // Mirrors `from` so a change can tell whether a fade is still running.
+  const fading = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const opacity = useSharedValue(0);
+
+  const clearTimer = () => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  };
 
   useEffect(() => {
     const previous = latest.current;
     if (previous.key === key) return;
     latest.current = { key, value };
-    cancelAnimation(opacity);
+    clearTimer();
     if (reduced) {
+      cancelAnimation(opacity);
       opacity.value = 0;
-      setFrom(null);
+      fading.current = false;
+      setFromState(null);
       return;
     }
-    setFrom(previous.value);
-    opacity.value = 1;
+    // Mid-fade the screen shows `old * o + previous * (1 - o)`. The overlay now
+    // draws `previous`, so starting it at `1 - o` keeps the picture identical
+    // instead of snapping back to a full-strength (stale) colour.
+    cancelAnimation(opacity);
+    const start = fading.current ? 1 - opacity.value : 1;
+    fading.current = true;
+    setFromState(previous.value);
+    opacity.value = start;
     opacity.value = withTiming(0, { duration: motion.duration.enter });
+    // The overlay must not outlive the fade (the UI-thread animation cannot unmount it).
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      fading.current = false;
+      setFromState(null);
+    }, motion.duration.enter);
   }, [key, value, reduced, opacity]);
 
-  useEffect(() => () => cancelAnimation(opacity), [opacity]);
+  useEffect(
+    () => () => {
+      clearTimer();
+      cancelAnimation(opacity);
+    },
+    [opacity],
+  );
 
   const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return { from, fadeStyle };

@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, Pressable, ViewStyle } from "react-native";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "../../../context/ThemeContext";
 import { commonTokens } from "../../../theme/tokens";
@@ -26,6 +27,7 @@ export function TopBar({
 }: TopBarProps) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
 
   const handleSettingsPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -74,9 +76,14 @@ export function TopBar({
       {onSettingsPress && (
         <Pressable
           onPress={handleSettingsPress}
-          hitSlop={8}
+          style={{
+            minWidth: commonTokens.touchTarget.minimum,
+            minHeight: commonTokens.touchTarget.minimum,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
           accessibilityRole="button"
-          accessibilityLabel="Settings"
+          accessibilityLabel={t("settings")}
         >
           <MaterialCommunityIcons name="cog" size={24} color={theme.colors.primary} />
         </Pressable>

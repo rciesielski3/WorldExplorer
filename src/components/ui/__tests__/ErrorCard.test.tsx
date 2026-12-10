@@ -5,6 +5,10 @@ import ErrorCard from "../ErrorCard";
 import { MODES, renderWithTheme } from "./renderWithTheme";
 import type { ApiError } from "../../../../types/errors";
 
+jest.mock("../../../../utils/logger", () => ({
+  logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn(), debug: jest.fn() },
+}));
+
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(() => Promise.resolve()),
 }));
@@ -41,6 +45,85 @@ describe.each(MODES)("ErrorCard gaps (%s)", (mode) => {
       fireEvent.press(await findByRole("button", { name: "Retry" }));
     });
     expect(await findByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("catches a rejected onRetry, logs it and stays usable for another retry", async () => {
+    const { logger } = jest.requireMock("../../../../utils/logger");
+    logger.warn.mockClear();
+    const unhandled = jest.fn();
+    process.on("unhandledRejection", unhandled);
+    const onRetry = jest
+      .fn<Promise<void>, []>()
+      .mockRejectedValueOnce(new Error("still offline"))
+      .mockResolvedValueOnce(undefined);
+    const { findByRole } = await renderWithTheme(
+      <ErrorCard error={apiError()} onRetry={onRetry} />,
+      mode,
+    );
+    await act(async () => {
+      fireEvent.press(await findByRole("button", { name: "Retry" }));
+    });
+    await act(async () => {
+      await new Promise((resolve) => setImmediate(resolve));
+    });
+    process.off("unhandledRejection", unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      fireEvent.press(await findByRole("button", { name: "Retry" }));
+    });
+    expect(onRetry).toHaveBeenCalledTimes(2);
+  });
+
+  it("still retries, twice, when the haptic throws synchronously", async () => {
+    const haptics = jest.requireMock("expo-haptics");
+    haptics.selectionAsync.mockImplementationOnce(() => {
+      throw new Error("no haptics");
+    });
+    const onRetry = jest.fn<Promise<void>, []>().mockResolvedValue(undefined);
+    const { findByRole } = await renderWithTheme(
+      <ErrorCard error={apiError()} onRetry={onRetry} />,
+      mode,
+    );
+    await act(async () => {
+      fireEvent.press(await findByRole("button", { name: "Retry" }));
+    });
+    await act(async () => {
+      fireEvent.press(await findByRole("button", { name: "Retry" }));
+    });
+    expect(onRetry).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores a second tap while the first retry is still running, then allows another", async () => {
+    let finish: () => void = () => undefined;
+    const onRetry = jest
+      .fn<Promise<void>, []>()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValue(undefined);
+    const { findByRole } = await renderWithTheme(
+      <ErrorCard error={apiError()} onRetry={onRetry} />,
+      mode,
+    );
+    const button = await findByRole("button", { name: "Retry" });
+    await act(async () => {
+      fireEvent.press(button);
+      fireEvent.press(button);
+    });
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      finish();
+    });
+    await act(async () => {
+      fireEvent.press(button);
+    });
+    expect(onRetry).toHaveBeenCalledTimes(2);
   });
 
   it("calls onDismiss once per tap and still dismisses when the haptic fails", async () => {
