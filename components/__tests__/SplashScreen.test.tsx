@@ -1,5 +1,6 @@
 import React from "react";
-import { render } from "@testing-library/react-native";
+import { act, render } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, Animated } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { SplashScreen } from "../SplashScreen";
@@ -9,8 +10,14 @@ const stop = jest.fn();
 const start = jest.fn();
 let loopSpy: jest.SpyInstance;
 
+const flush = () =>
+  act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  });
+
 describe("SplashScreen", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
     jest.useFakeTimers();
     stop.mockClear();
     start.mockClear();
@@ -24,9 +31,10 @@ describe("SplashScreen", () => {
     jest.useRealTimers();
   });
 
-  it("starts one looping animation when motion is allowed and cancels it on unmount", () => {
+  it("starts one looping animation when motion is allowed and cancels it on unmount", async () => {
     reduced.mockReturnValue(false);
     const { unmount, getByText } = render(<SplashScreen />);
+    await flush();
     expect(getByText("WorldExplorer")).toBeTruthy();
     expect(loopSpy).toHaveBeenCalledTimes(1);
     expect(start).toHaveBeenCalledTimes(1);
@@ -44,9 +52,12 @@ describe("SplashScreen", () => {
     expect(UNSAFE_queryByType(ActivityIndicator)).toBeNull();
   });
 
-  it("owns no timers, so nothing can outlive the unmount or extend the load", () => {
+  it("owns no timers, so nothing can outlive the unmount or extend the load", async () => {
     reduced.mockReturnValue(false);
     const { unmount } = render(<SplashScreen />);
+    await flush();
+    // Anything the storage mock itself schedules is settled; the splash adds none.
+    jest.runOnlyPendingTimers();
     expect(jest.getTimerCount()).toBe(0);
     unmount();
     expect(jest.getTimerCount()).toBe(0);
@@ -55,5 +66,43 @@ describe("SplashScreen", () => {
   it("exposes a loading label and the brand name to screen readers", () => {
     const { getByLabelText } = render(<SplashScreen />);
     expect(getByLabelText(/WorldExplorer/)).toBeTruthy();
+  });
+
+  it("is static when only the in-app Reduce Motion preference is on (no provider)", async () => {
+    reduced.mockReturnValue(false);
+    await AsyncStorage.setItem("pref_reduce_motion", "true");
+    const { queryByTestId } = render(<SplashScreen />);
+    await flush();
+    expect(loopSpy).not.toHaveBeenCalled();
+    expect(queryByTestId("splash-pulse")).toBeNull();
+  });
+
+  it("stays static until the stored preference is known", async () => {
+    reduced.mockReturnValue(false);
+    const { queryByTestId } = render(<SplashScreen />);
+    expect(loopSpy).not.toHaveBeenCalled();
+    expect(queryByTestId("splash-pulse")).toBeNull();
+    await flush();
+    expect(queryByTestId("splash-pulse")).not.toBeNull();
+  });
+
+  it.each(["not-json", '"yes"', "1"])(
+    "treats a corrupt stored value (%s) as the default",
+    async (raw) => {
+      reduced.mockReturnValue(false);
+      await AsyncStorage.setItem("pref_reduce_motion", raw);
+      const { queryByTestId } = render(<SplashScreen />);
+      await flush();
+      expect(queryByTestId("splash-pulse")).not.toBeNull();
+    },
+  );
+
+  it("falls back to the default when storage throws", async () => {
+    reduced.mockReturnValue(false);
+    const spy = jest.spyOn(AsyncStorage, "getItem").mockRejectedValueOnce(new Error("boom"));
+    const { queryByTestId } = render(<SplashScreen />);
+    await flush();
+    expect(queryByTestId("splash-pulse")).not.toBeNull();
+    spy.mockRestore();
   });
 });

@@ -51,6 +51,15 @@ async function readBoolean(key: string, fallback: boolean): Promise<boolean> {
   }
 }
 
+/**
+ * Reads the persisted in-app Reduce Motion preference without a provider (for
+ * the app-level splash, which renders before PreferencesProvider mounts).
+ * Missing, corrupt or unreadable values yield the default (false).
+ */
+export function readReduceMotionPreference(): Promise<boolean> {
+  return readBoolean(REDUCE_MOTION_KEY, false);
+}
+
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {
   const [reduceMotion, setReduceMotionState] = useState(false);
   const [hapticsEnabled, setHapticsEnabledState] = useState(true);

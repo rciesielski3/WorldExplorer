@@ -4,6 +4,7 @@ import { Animated, Easing, View, Text } from "react-native";
 import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 
+import { readReduceMotionPreference } from "../context/PreferencesContext";
 import { useMotion } from "../hooks/useMotion";
 import { fixedColors, motion, spacing } from "../theme/tokens";
 
@@ -51,7 +52,20 @@ const PulsingMark = () => {
  * The splash screen appears only during initial load before theme context is available.
  */
 export function SplashScreen() {
-  const { reduced } = useMotion();
+  const { reduced: osOrContextReduced } = useMotion();
+  // The splash can render before PreferencesProvider exists, so read the stored
+  // in-app preference itself and stay static until it is known.
+  const [storedReduced, setStoredReduced] = useState<boolean | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    void readReduceMotionPreference().then((value) => {
+      if (mounted) setStoredReduced(value);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  const reduced = osOrContextReduced || storedReduced !== false;
   const { t } = useTranslation();
 
   return (
