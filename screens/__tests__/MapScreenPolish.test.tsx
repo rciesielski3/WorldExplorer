@@ -86,11 +86,11 @@ const makeNavigation = () => {
 
 const renderMap = async ({
   mode = "light",
-  region = "Europe",
+  region: initialRegion = "Europe",
   navigation = makeNavigation().navigation,
 }: { mode?: "light" | "dark"; region?: string; navigation?: unknown } = {}) => {
   await AsyncStorage.setItem("app_theme_preference", mode);
-  const utils = render(
+  const element = (region: string) => (
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 400, height: 800 },
@@ -116,12 +116,16 @@ const renderMap = async ({
           />
         </NavigationContext.Provider>
       </ThemeProvider>
-    </SafeAreaProvider>,
+    </SafeAreaProvider>
   );
+  const utils = render(element(initialRegion));
   await act(async () => {
     for (let i = 0; i < 10; i++) await Promise.resolve();
   });
-  return utils;
+  return {
+    ...utils,
+    rerenderRegion: (next: string) => utils.rerender(element(next)),
+  };
 };
 
 const originalOS = Platform.OS;
@@ -196,6 +200,23 @@ describe("MapScreen polish", () => {
         nativeEvent: { layout: { x: 0, y: 0, width: 34, height: 34 } },
       });
       expect(mockMarkerProps[mockMarkerProps.length - 1].tracksViewChanges).toBe(false);
+    });
+
+    it("turns tracking off again after the colour changes, even without a new layout", async () => {
+      const { getByTestId, rerenderRegion } = await renderMap({ region: "Europe" });
+      const tracking = () => mockMarkerProps[mockMarkerProps.length - 1].tracksViewChanges;
+      fireEvent(getByTestId("map-pin"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 34, height: 34 } },
+      });
+      expect(tracking()).toBe(false);
+
+      rerenderRegion("Asia");
+      await act(async () => {});
+      expect(tracking()).toBe(true);
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(tracking()).toBe(false);
     });
 
     it("flies to the marker on select", async () => {

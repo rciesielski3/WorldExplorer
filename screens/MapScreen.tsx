@@ -36,6 +36,7 @@ import type { RootStackParamList } from "../types/navigation";
 
 const CARD_SLIDE_DISTANCE = 400;
 const FLY_TO_MS = 450;
+const PIN_SETTLE_MS = 500;
 const ZOOM_MS = 280;
 
 const DARK_MAP_STYLE = [
@@ -299,7 +300,12 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
   // Android snapshots a custom marker view once tracking stops, so keep it on
   // until the pin has laid out and again whenever its colour changes.
   const [trackPin, setTrackPin] = useState(true);
-  useEffect(() => setTrackPin(true), [pinColor]);
+  useEffect(() => {
+    setTrackPin(true);
+    // onLayout only fires on mount, so stop tracking again after a short settle.
+    const timer = setTimeout(() => setTrackPin(false), PIN_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [pinColor]);
 
   const clearHideTimer = useCallback(() => {
     if (hideTimer.current) {
