@@ -31,6 +31,7 @@ describe("theme tokens replacing hardcoded hex colours", () => {
       title: "#1F1F1F",
       spinner: "#1E88E5",
     });
+    expect(fixedColors.splashDark.background).toBe("#0D1117");
     expect(fixedColors.errorBoundary.background.toUpperCase()).toBe("#0B0B16");
     expect(fixedColors.mapDark.geometry.toUpperCase()).toBe("#1D2C4D");
   });

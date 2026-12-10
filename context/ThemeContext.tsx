@@ -12,10 +12,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { lightTheme, darkTheme, type Theme } from "../theme/tokens";
 import { logger } from "../utils/logger";
 import { SplashScreen } from "../components/SplashScreen";
+import { THEME_STORAGE_KEY, parseStoredPreference } from "../utils/themePreference";
 
 // ─── Storage key ───────────────────────────────────────────────────────────
-
-const THEME_STORAGE_KEY = "app_theme_preference";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -39,10 +38,6 @@ export type ThemeContextType = {
 // ─── Context ───────────────────────────────────────────────────────────────
 
 export const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
-
-/** Stored values: "light" and "dark" are the legacy format; anything else means "system". */
-const parseStoredPreference = (raw: string | null): ThemePreference =>
-  raw === "light" || raw === "dark" ? raw : "system";
 
 // ─── Provider ──────────────────────────────────────────────────────────────
 

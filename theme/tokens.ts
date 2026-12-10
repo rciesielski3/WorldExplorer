@@ -216,6 +216,12 @@ export const fixedColors = {
     title: '#1F1F1F',
     spinner: '#1E88E5',
   },
+  /** Splash in dark mode (same roles as `splash`) */
+  splashDark: {
+    background: '#0D1117',
+    title: '#FFFFFF',
+    spinner: '#64B5F6',
+  },
   errorBoundary: {
     background: '#0B0B16',
     icon: '#EF4444',
