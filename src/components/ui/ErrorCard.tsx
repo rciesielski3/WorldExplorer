@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../../../context/ThemeContext";
+import { logger } from "../../../utils/logger";
 import type { ApiError } from "../../../types/errors";
 import {
   commonTokens,
@@ -68,6 +69,13 @@ const ErrorCard: React.FC<ErrorCardProps> = ({
     Haptics.selectionAsync().catch(() => undefined);
     try {
       await onRetry();
+    } catch (err) {
+      // A failed retry leaves the card as it was, ready for another attempt.
+      logger.warn("ErrorCard retry failed", {
+        context: "ErrorCard",
+        timestamp: new Date().toISOString(),
+        metadata: { error: err instanceof Error ? err.message : String(err) },
+      });
     } finally {
       retrying.current = false;
     }
