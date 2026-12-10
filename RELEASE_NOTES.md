@@ -17,6 +17,8 @@
 - Polished Map, Favorites, Comparison and Quiz Statistics screens
 - Loading skeletons and friendlier empty states across the app
 - Better support for tablets and the Reduce Motion setting
+- Quiz Statistics asks before clearing your history; favorites and quiz history are safer when storage is temporarily unavailable
+- Country page shows a Retry option when historical facts fail to load
 
 ---
 
