@@ -826,6 +826,53 @@ describe("CountryDetailsScreen interaction gaps", () => {
     expect(getByTestId("error-card")).toBeTruthy();
   });
 
+  it("does not carry the error card over to a country that simply has no facts", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    (fetchHistoricalFacts as jest.Mock)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce([]);
+    const view = render(buildTree(germanyFixture));
+    await act(async () => {});
+    fireEvent.press(view.getByText("Facts"));
+    expect(view.getByTestId("error-card")).toBeTruthy();
+
+    view.rerender(buildTree(countries.find((c) => c.code === "FR")!));
+    await act(async () => {});
+
+    // A country without facts is "Available soon", not the previous country's failure.
+    expect(view.queryByTestId("error-card")).toBeNull();
+    expect(view.getByText("Available soon")).toBeTruthy();
+  });
+
+  it("ignores a retry that fails after the country changed", async () => {
+    const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
+    let rejectGermany: (error: Error) => void = () => undefined;
+    (fetchHistoricalFacts as jest.Mock)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockReturnValueOnce(
+        new Promise<string[]>((_, reject) => {
+          rejectGermany = reject;
+        }),
+      )
+      .mockResolvedValueOnce([]);
+    const view = render(buildTree(germanyFixture));
+    await act(async () => {});
+    fireEvent.press(view.getByText("Facts"));
+    await act(async () => {
+      fireEvent.press(view.getByRole("button", { name: "Retry" }));
+    });
+
+    view.rerender(buildTree(countries.find((c) => c.code === "FR")!));
+    await act(async () => {});
+    expect(view.getByText("Available soon")).toBeTruthy();
+
+    await act(async () => rejectGermany(new Error("still offline")));
+
+    expect(view.getByText("Available soon")).toBeTruthy();
+    expect(view.queryByTestId("error-card")).toBeNull();
+    expect(fetchHistoricalFacts).toHaveBeenCalledTimes(3);
+  });
+
   it("shows only the new country's facts when the old country's facts arrive late", async () => {
     const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
     let resolveGermany: (facts: string[]) => void = () => undefined;

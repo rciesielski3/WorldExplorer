@@ -181,5 +181,36 @@ describe("SplashScreen", () => {
       await settle();
       expect(background(view)).toBe(fixedColors.splashDark.background);
     });
+
+    it("follows the OS scheme when the stored choice is system", async () => {
+      await AsyncStorage.setItem("app_theme_preference", "system");
+      scheme.mockReturnValue("dark");
+      const dark = render(<SplashScreen />);
+      await settle();
+      expect(background(dark)).toBe(fixedColors.splashDark.background);
+      dark.unmount();
+
+      scheme.mockReturnValue("light");
+      const light = render(<SplashScreen />);
+      await settle();
+      expect(background(light)).toBe(fixedColors.splash.background);
+    });
+
+    it("is light for an unknown stored value even if the OS is light", async () => {
+      await AsyncStorage.setItem("app_theme_preference", "garbage");
+      scheme.mockReturnValue("light");
+      const view = render(<SplashScreen />);
+      await settle();
+      expect(background(view)).toBe(fixedColors.splash.background);
+    });
+
+    it("follows the OS scheme until the stored choice has been read", async () => {
+      await AsyncStorage.setItem("app_theme_preference", "light");
+      scheme.mockReturnValue("dark");
+      const view = render(<SplashScreen />);
+      expect(background(view)).toBe(fixedColors.splashDark.background);
+      await settle();
+      expect(background(view)).toBe(fixedColors.splash.background);
+    });
   });
 });

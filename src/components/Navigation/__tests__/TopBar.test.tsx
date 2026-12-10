@@ -146,6 +146,19 @@ describe("TopBar Component", () => {
       await i18n.changeLanguage("en");
     });
 
+    it.each(["en", "de", "es", "fr", "pl"] as const)(
+      "uses the %s locale's settings string as the label",
+      async (lng) => {
+        await i18n.changeLanguage(lng);
+        const expected = (
+          jest.requireActual(`../../../../locales/${lng}.json`) as Record<string, string>
+        ).settings;
+        expect(expected.length).toBeGreaterThan(0);
+        const { findByLabelText } = renderTopBar(<TopBar onSettingsPress={jest.fn()} />);
+        expect(await findByLabelText(expected)).toBeTruthy();
+      },
+    );
+
     it("localizes the settings label", async () => {
       await i18n.changeLanguage("de");
       const { findByLabelText } = renderTopBar(<TopBar onSettingsPress={jest.fn()} />);

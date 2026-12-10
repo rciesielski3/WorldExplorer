@@ -95,6 +95,37 @@ describe.each(MODES)("ErrorCard gaps (%s)", (mode) => {
     expect(onRetry).toHaveBeenCalledTimes(2);
   });
 
+  it("ignores a second tap while the first retry is still running, then allows another", async () => {
+    let finish: () => void = () => undefined;
+    const onRetry = jest
+      .fn<Promise<void>, []>()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          }),
+      )
+      .mockResolvedValue(undefined);
+    const { findByRole } = await renderWithTheme(
+      <ErrorCard error={apiError()} onRetry={onRetry} />,
+      mode,
+    );
+    const button = await findByRole("button", { name: "Retry" });
+    await act(async () => {
+      fireEvent.press(button);
+      fireEvent.press(button);
+    });
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      finish();
+    });
+    await act(async () => {
+      fireEvent.press(button);
+    });
+    expect(onRetry).toHaveBeenCalledTimes(2);
+  });
+
   it("calls onDismiss once per tap and still dismisses when the haptic fails", async () => {
     const haptics = jest.requireMock("expo-haptics");
     haptics.selectionAsync.mockRejectedValueOnce(new Error("no haptics"));

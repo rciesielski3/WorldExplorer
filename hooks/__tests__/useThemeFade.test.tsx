@@ -86,6 +86,43 @@ describe("useThemeFade", () => {
     expect(result.current.from).toBeNull();
   });
 
+  it("keeps no overlay when re-rendered with an unchanged value", () => {
+    const { result, rerender } = setup("a");
+    rerender({ value: "a" });
+    expect(result.current.from).toBeNull();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it("three quick changes show the latest previous colour and end with no overlay", () => {
+    const { result, rerender } = setup("a");
+    rerender({ value: "b" });
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+    rerender({ value: "c" });
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+    rerender({ value: "d" });
+    expect(result.current.from).toBe("c");
+    expect(jest.getTimerCount()).toBe(1);
+    act(() => {
+      jest.advanceTimersByTime(motion.duration.enter);
+    });
+    expect(result.current.from).toBeNull();
+  });
+
+  it("drops a running fade and its timer when motion becomes reduced before the next change", () => {
+    const { result, rerender } = setup("a");
+    rerender({ value: "b" });
+    expect(result.current.from).toBe("a");
+    (useReducedMotion as jest.Mock).mockReturnValue(true);
+    rerender({ value: "c" });
+    expect(result.current.from).toBeNull();
+    expect(jest.getTimerCount()).toBe(0);
+    expect(current).toBe(0);
+  });
+
   it("does not update state after unmount", () => {
     const { rerender, unmount } = setup("a");
     rerender({ value: "b" });
