@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { View, Text, TouchableOpacity, FlatList, StyleSheet, Modal, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StackScreenProps } from "@react-navigation/stack";
@@ -9,6 +9,9 @@ import { useTheme } from "../context/ThemeContext";
 import { countries, getLocalizedCountryName, type Country } from "../utils/countries";
 import { getStyles } from "../styles";
 import { ComparisonTable } from "../src/components/ui/ComparisonTable";
+import { ConfirmDialog } from "../src/components/ui/ConfirmDialog";
+import { ScreenBackground } from "../src/components/ScreenBackground";
+import { triggerMediumHaptic } from "../utils/haptics";
 import { commonTokens } from "../theme/tokens";
 import type { RootStackParamList } from "../types/navigation";
 
@@ -22,6 +25,10 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
   );
   const [showPicker, setShowPicker] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [confirmClear, setConfirmClear] = useState(false);
+  // ConfirmDialog has no double-tap guard and state updates are async, so a ref
+  // set synchronously keeps a second tap on Clear from confirming twice.
+  const clearing = useRef(false);
   const { theme } = useTheme();
   const { t, i18n } = useTranslation();
   const { colors } = theme;
@@ -46,113 +53,186 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
     }
   };
 
+  const handleClearPress = () => {
+    clearing.current = false;
+    setConfirmClear(true);
+  };
+
+  const handleConfirmClear = () => {
+    if (clearing.current) return;
+    clearing.current = true;
+    setConfirmClear(false);
+    void triggerMediumHaptic();
+    setSelectedCountries([]);
+  };
+
   const handleRemoveCountry = (code: string) => {
     setSelectedCountries(selectedCountries.filter((c) => c.code !== code));
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Selected countries chips */}
-      <View style={localStyles.selectedContainer}>
-        {selectedCountries.map((country) => (
-          <View key={country.code} style={[localStyles.chip, { backgroundColor: colors.primary }]}>
-            <Text style={[localStyles.chipText, { color: colors.buttonText }]}>
-              {getLocalizedCountryName(country, i18n.language)}
-            </Text>
-            <TouchableOpacity
-              onPress={() => handleRemoveCountry(country.code)}
-              testID={`remove-country-${country.code}`}
-              accessibilityLabel={`${t("back")} ${getLocalizedCountryName(country, i18n.language)}`}
+    <View style={localStyles.root}>
+      <ScreenBackground gradient="explore" />
+      <SafeAreaView style={localStyles.safeArea}>
+        {/* Selected countries chips */}
+        <View style={localStyles.selectedContainer}>
+          {selectedCountries.map((country) => (
+            <View
+              key={country.code}
+              style={[localStyles.chip, { backgroundColor: colors.primaryFill }]}
             >
-              <MaterialCommunityIcons name="close" size={16} color={colors.buttonText} />
-            </TouchableOpacity>
-          </View>
-        ))}
-      </View>
-
-      {/* Add more button */}
-      {canAddMore && (
-        <TouchableOpacity
-          style={[localStyles.addButton, { backgroundColor: colors.primary }]}
-          onPress={() => setShowPicker(true)}
-          testID="add-country-btn"
-          accessibilityRole="button"
-          accessibilityLabel={t("addCountry")}
-        >
-          <MaterialCommunityIcons name="plus" size={20} color={colors.buttonText} />
-          <Text style={[localStyles.addButtonText, { color: colors.buttonText }]}>
-            {t("addCountry")}
-          </Text>
-        </TouchableOpacity>
-      )}
-
-      {/* Comparison table */}
-      {selectedCountries.length >= 2 && (
-        <View style={localStyles.tableContainer}>
-          <ComparisonTable countries={selectedCountries} />
-        </View>
-      )}
-
-      {/* Country picker modal */}
-      <Modal
-        visible={showPicker}
-        transparent
-        statusBarTranslucent
-        animationType="slide"
-        onRequestClose={() => setShowPicker(false)}
-      >
-        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-          <View style={[localStyles.pickerHeader, { borderBottomColor: colors.border }]}>
-            <TouchableOpacity
-              onPress={() => setShowPicker(false)}
-              testID="picker-close-btn"
-              accessibilityRole="button"
-              accessibilityLabel={t("back")}
-            >
-              <MaterialCommunityIcons name="close" size={24} color={colors.text} />
-            </TouchableOpacity>
-            <Text style={[localStyles.pickerTitle, { color: colors.text }]}>
-              {t("selectCountry")}
-            </Text>
-            <View style={{ width: 24 }} />
-          </View>
-
-          <TextInput
-            style={[localStyles.pickerSearch, { borderColor: colors.border, color: colors.text }]}
-            placeholder={t("searchCountries")}
-            accessibilityLabel={t("a11ySearchCountries")}
-            placeholderTextColor={colors.textTertiary}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            testID="picker-search"
-          />
-
-          <FlatList
-            data={availableCountries}
-            renderItem={({ item }) => (
+              <Text style={[localStyles.chipText, { color: colors.onFill }]}>
+                {getLocalizedCountryName(country, i18n.language)}
+              </Text>
               <TouchableOpacity
-                style={[localStyles.pickerItem, { borderBottomColor: colors.border }]}
-                onPress={() => handleSelectCountry(item)}
-                accessibilityRole="button"
-                accessibilityLabel={t("a11ySelectCountry", {
-                  name: getLocalizedCountryName(item, i18n.language),
-                })}
-                testID={`picker-item-${item.code}`}
+                onPress={() => handleRemoveCountry(country.code)}
+                style={localStyles.chipRemove}
+                testID={`remove-country-${country.code}`}
+                accessibilityLabel={`${t("back")} ${getLocalizedCountryName(country, i18n.language)}`}
               >
-                <Text style={{ color: colors.text }}>
-                  {getLocalizedCountryName(item, i18n.language)}
-                </Text>
+                <MaterialCommunityIcons name="close" size={16} color={colors.onFill} />
               </TouchableOpacity>
-            )}
-            keyExtractor={(item) => item.code}
-          />
-        </SafeAreaView>
-      </Modal>
-    </SafeAreaView>
+            </View>
+          ))}
+        </View>
+
+        {/* Add more / clear all */}
+        <View style={localStyles.actions}>
+          {canAddMore && (
+            <TouchableOpacity
+              style={[localStyles.addButton, { backgroundColor: colors.primaryFill }]}
+              onPress={() => setShowPicker(true)}
+              testID="add-country-btn"
+              accessibilityRole="button"
+              accessibilityLabel={t("addCountry")}
+            >
+              <MaterialCommunityIcons name="plus" size={20} color={colors.onFill} />
+              <Text style={[localStyles.addButtonText, { color: colors.onFill }]}>
+                {t("addCountry")}
+              </Text>
+            </TouchableOpacity>
+          )}
+          {selectedCountries.length > 0 && (
+            <TouchableOpacity
+              style={[localStyles.addButton, { backgroundColor: colors.errorFill }]}
+              onPress={handleClearPress}
+              testID="clear-comparison-btn"
+              accessibilityRole="button"
+              accessibilityLabel={t("clearComparison")}
+            >
+              <MaterialCommunityIcons name="delete-outline" size={20} color={colors.onFill} />
+              <Text style={[localStyles.addButtonText, { color: colors.onFill }]}>
+                {t("clearComparison")}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Comparison table */}
+        {selectedCountries.length >= 2 && (
+          <View style={localStyles.tableContainer}>
+            <ComparisonTable countries={selectedCountries} />
+          </View>
+        )}
+
+        {/* Country picker modal */}
+        <Modal
+          visible={showPicker}
+          transparent
+          statusBarTranslucent
+          animationType="slide"
+          onRequestClose={() => setShowPicker(false)}
+        >
+          <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <View style={[localStyles.pickerHeader, { borderBottomColor: colors.border }]}>
+              <TouchableOpacity
+                onPress={() => setShowPicker(false)}
+                testID="picker-close-btn"
+                accessibilityRole="button"
+                accessibilityLabel={t("back")}
+                style={localStyles.pickerClose}
+              >
+                <MaterialCommunityIcons name="close" size={24} color={colors.text} />
+              </TouchableOpacity>
+              <Text style={[localStyles.pickerTitle, { color: colors.text }]}>
+                {t("selectCountry")}
+              </Text>
+              <View style={localStyles.pickerClose} />
+            </View>
+
+            <TextInput
+              style={[localStyles.pickerSearch, { borderColor: colors.border, color: colors.text }]}
+              placeholder={t("searchCountries")}
+              accessibilityLabel={t("a11ySearchCountries")}
+              placeholderTextColor={colors.textTertiary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              testID="picker-search"
+            />
+
+            <FlatList
+              data={availableCountries}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={[localStyles.pickerItem, { borderBottomColor: colors.border }]}
+                  onPress={() => handleSelectCountry(item)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("a11ySelectCountry", {
+                    name: getLocalizedCountryName(item, i18n.language),
+                  })}
+                  testID={`picker-item-${item.code}`}
+                >
+                  <Text style={{ color: colors.text }}>
+                    {getLocalizedCountryName(item, i18n.language)}
+                  </Text>
+                </TouchableOpacity>
+              )}
+              keyExtractor={(item) => item.code}
+            />
+          </SafeAreaView>
+        </Modal>
+
+        <ConfirmDialog
+          visible={confirmClear}
+          title={t("clearComparisonTitle")}
+          message={t("clearComparisonMessage")}
+          confirmLabel={t("clearComparisonConfirm")}
+          cancelLabel={t("cancel")}
+          destructive
+          onConfirm={handleConfirmClear}
+          onCancel={() => setConfirmClear(false)}
+        />
+      </SafeAreaView>
+    </View>
   );
 };
 
 const localStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  chipRemove: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: commonTokens.spacing.sm,
+    marginHorizontal: commonTokens.spacing.md,
+    marginBottom: commonTokens.spacing.md,
+  },
+  pickerClose: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   selectedContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -161,19 +241,18 @@ const localStyles = StyleSheet.create({
   },
   chip: {
     borderRadius: commonTokens.borderRadius.full,
-    paddingHorizontal: commonTokens.spacing.md,
-    paddingVertical: commonTokens.spacing.sm,
+    // The 48dp remove target supplies the right and vertical padding.
+    paddingLeft: commonTokens.spacing.md,
     flexDirection: "row",
     alignItems: "center",
-    gap: commonTokens.spacing.sm,
   },
   chipText: {
     fontSize: 12,
     fontWeight: "600",
   },
   addButton: {
-    marginHorizontal: commonTokens.spacing.md,
-    marginBottom: commonTokens.spacing.md,
+    flexGrow: 1,
+    paddingHorizontal: commonTokens.spacing.md,
     borderRadius: commonTokens.borderRadius.md,
     paddingVertical: commonTokens.spacing.md,
     flexDirection: "row",

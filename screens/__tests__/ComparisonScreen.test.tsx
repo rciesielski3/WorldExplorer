@@ -2,11 +2,40 @@ import React from "react";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { ComparisonScreen } from "../ComparisonScreen";
+import { StyleSheet } from "react-native";
 import { ThemeProvider } from "../../context/ThemeContext";
+import { THEMES, parse, ratio } from "../../tests/contrast";
+import { withTheme } from "../../tests/renderWithTheme";
+import { triggerMediumHaptic } from "../../utils/haptics";
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside ComparisonScreen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
 import "../../i18n";
+
+jest.mock("../../utils/haptics", () => ({
+  triggerLightHaptic: jest.fn(),
+  triggerMediumHaptic: jest.fn(),
+}));
+
+const TWO = [
+  { code: "US", translations: { en: { name: "United States" } } },
+  { code: "FR", translations: { en: { name: "France" } } },
+] as any;
+
+const renderComparison = async (initialCountries: unknown[] = TWO) => {
+  const utils = render(
+    <NavigationContainer>
+      <ThemeProvider>
+        <ComparisonScreen
+          route={{ params: { initialCountries } } as any}
+          navigation={{ setOptions: jest.fn() } as any}
+        />
+      </ThemeProvider>
+    </NavigationContainer>,
+  );
+  await act(async () => {});
+  return utils;
+};
 
 describe("ComparisonScreen", () => {
   it("should allow selecting countries", async () => {
@@ -50,5 +79,111 @@ describe("ComparisonScreen", () => {
     await act(async () => {});
 
     expect(getByText("Capital")).toBeTruthy();
+  });
+
+  it("draws the screen background", async () => {
+    const { getByTestId } = await renderComparison();
+    expect(getByTestId("screen-background", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  describe("clear all", () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    it("is hidden until a country is selected", async () => {
+      const { queryByTestId } = await renderComparison([]);
+      expect(queryByTestId("clear-comparison-btn")).toBeNull();
+    });
+
+    it("cancelling keeps every country and has no side effects", async () => {
+      const { getByTestId, getByText, queryByText } = await renderComparison();
+
+      fireEvent.press(getByTestId("clear-comparison-btn"));
+      expect(getByText("Clear comparison?")).toBeTruthy();
+
+      fireEvent.press(getByText("Cancel"));
+      expect(queryByText("Clear comparison?")).toBeNull();
+      expect(getByText("Capital")).toBeTruthy();
+      expect(getByTestId("remove-country-US")).toBeTruthy();
+      expect(getByTestId("remove-country-FR")).toBeTruthy();
+      expect(triggerMediumHaptic).not.toHaveBeenCalled();
+    });
+
+    it("confirming clears the selection and the table", async () => {
+      const { getByTestId, getByText, queryByTestId, queryByText } = await renderComparison();
+
+      fireEvent.press(getByTestId("clear-comparison-btn"));
+      fireEvent.press(getByText("Clear"));
+
+      expect(queryByTestId("remove-country-US")).toBeNull();
+      expect(queryByTestId("remove-country-FR")).toBeNull();
+      expect(queryByText("Capital")).toBeNull();
+      expect(queryByText("Clear comparison?")).toBeNull();
+    });
+
+    it("a double tap on Clear confirms only once", async () => {
+      const { getByTestId, getByText } = await renderComparison();
+
+      fireEvent.press(getByTestId("clear-comparison-btn"));
+      const confirm = getByText("Clear");
+      // Both taps land before React re-renders, like a real fast double tap.
+      act(() => {
+        fireEvent.press(confirm);
+        fireEvent.press(confirm);
+      });
+
+      expect(triggerMediumHaptic).toHaveBeenCalledTimes(1);
+    });
+
+    it("can be confirmed again after a new selection", async () => {
+      const { getByTestId, getByText } = await renderComparison();
+      fireEvent.press(getByTestId("clear-comparison-btn"));
+      fireEvent.press(getByText("Clear"));
+
+      fireEvent.press(getByTestId("add-country-btn"));
+      fireEvent.changeText(getByTestId("picker-search"), "France");
+      fireEvent.press(getByTestId("picker-item-FR"));
+      fireEvent.press(getByTestId("picker-close-btn"));
+      fireEvent.press(getByTestId("clear-comparison-btn"));
+      fireEvent.press(getByText("Clear"));
+
+      expect(triggerMediumHaptic).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("keeps every control at least 48dp", async () => {
+    const { getByTestId } = await renderComparison();
+    const size = (id: string) => {
+      const style = StyleSheet.flatten(getByTestId(id).props.style) ?? {};
+      return [style.minWidth, style.minHeight];
+    };
+    expect(size("remove-country-US")).toEqual([48, 48]);
+    expect(size("clear-comparison-btn")[1]).toBeGreaterThanOrEqual(48);
+    expect(size("add-country-btn")[1]).toBeGreaterThanOrEqual(48);
+  });
+});
+
+describe.each(THEMES)("ComparisonScreen contrast (%s theme)", (_name, tokens) => {
+  it("chip, add and clear labels meet 4.5:1 on their fills", () => {
+    const { getByText } = render(
+      withTheme(
+        tokens,
+        <ComparisonScreen
+          route={{ params: { initialCountries: TWO.slice(0, 1) } } as any}
+          navigation={{ setOptions: jest.fn() } as any}
+        />,
+      ),
+    );
+    for (const label of ["United States", "Add Country", "Clear all"]) {
+      const node = getByText(label);
+      const color = (StyleSheet.flatten(node.props.style) as { color: string }).color;
+      let fill: string | undefined;
+      for (let n = node.parent; n && !fill; n = n.parent) {
+        fill = (StyleSheet.flatten(n.props.style) as { backgroundColor?: string } | undefined)
+          ?.backgroundColor;
+      }
+      expect(fill).toBeDefined();
+      const contrast = ratio(parse(color), parse(fill as string));
+      expect([label, contrast >= 4.5]).toEqual([label, true]);
+    }
   });
 });
