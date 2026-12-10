@@ -17,13 +17,12 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import MapView, { Marker, type Region } from "react-native-maps";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets, type EdgeInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { StackScreenProps } from "@react-navigation/stack";
 
-import { useTheme } from "../context/ThemeContext";
-import { getStyles } from "../styles";
+import { useTheme, type ThemeContextType } from "../context/ThemeContext";
 import { commonTokens, fixedColors, motion } from "../theme/tokens";
 import { useNavBarInset } from "../hooks/useNavBarInset";
 import { useMotion } from "../hooks/useMotion";
@@ -31,7 +30,6 @@ import { useScreenActive } from "../hooks/useScreenActive";
 import { getRegionGradient } from "../src/components/ui/region";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { FLAG_ASSETS } from "../utils/flagAssets";
-import { logger } from "../utils/logger";
 import { triggerLightHaptic } from "../utils/haptics";
 import { getLocalizedCountryName } from "../utils/countries";
 import type { RootStackParamList } from "../types/navigation";
@@ -122,7 +120,7 @@ const CountryInfoCard = ({
   countryName: string;
   isVisible: boolean;
   onClose: () => void;
-  theme: any;
+  theme: ThemeContextType["theme"];
   progress: SharedValue<number>;
   windowWidth: number;
   insetLeft: number;
@@ -196,10 +194,10 @@ const FAB = ({
   icon: string;
   onPress: () => void;
   label: string;
-  theme: any;
+  theme: ThemeContextType["theme"];
 }) => {
   const handlePress = () => {
-    triggerLightHaptic();
+    void triggerLightHaptic();
     onPress();
   };
 
@@ -231,8 +229,8 @@ const TopBar = ({
 }: {
   title: string;
   onBackPress: () => void;
-  theme: any;
-  insets: any;
+  theme: ThemeContextType["theme"];
+  insets: EdgeInsets;
 }) => {
   const { t } = useTranslation();
   return (
@@ -287,7 +285,6 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
     [country, latitude, longitude],
   );
 
-  const [region, setRegion] = useState(initialRegion);
   const regionRef = useRef(initialRegion);
   const [selectedMarker, setSelectedMarker] = useState<CountryData | null>(null);
   const { reduced } = useMotion();
@@ -336,7 +333,6 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
   const animateToRegion = useCallback(
     (nextRegion: Region, duration: number = ZOOM_MS) => {
       regionRef.current = nextRegion;
-      setRegion(nextRegion);
       mapRef.current?.animateToRegion(nextRegion, reduced ? 0 : duration);
     },
     [reduced],
@@ -408,7 +404,6 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
         initialRegion={initialRegion}
         onRegionChangeComplete={(newRegion) => {
           regionRef.current = newRegion;
-          setRegion(newRegion);
         }}
       >
         <Marker

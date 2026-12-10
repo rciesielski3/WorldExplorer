@@ -15,7 +15,7 @@ import { getWeekActivity, nextMilestone } from "../utils/streak";
 
 const formatPercent = (n: number) => `${Math.round(n)}%`;
 
-export const QuizStatsScreen = ({ navigation }: any) => {
+export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
   const { getStats, getSessions, clearHistory } = useQuizHistory();
   const { theme } = useTheme();
   const { t } = useTranslation();
