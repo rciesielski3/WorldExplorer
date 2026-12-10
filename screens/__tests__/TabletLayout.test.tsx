@@ -37,6 +37,8 @@ const wrap = (ui: React.ReactElement) => (
   </NavigationContainer>
 );
 
+const nav = { navigate: jest.fn(), setOptions: jest.fn() } as never;
+
 const screens: [string, React.ReactElement][] = [
   [
     "FavoritesScreen",
@@ -74,5 +76,60 @@ describe.each(screens)("%s on wide screens", (_name, element) => {
 
     const style = StyleSheet.flatten(getByTestId("content-container").props.style as ViewStyle);
     expect(style.maxWidth).toBeUndefined();
+  });
+});
+
+describe("other states on wide screens", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  const capped = (
+    getByTestId: (id: string) => ReturnType<ReturnType<typeof render>["getByTestId"]>,
+  ) => StyleSheet.flatten(getByTestId("content-container").props.style as ViewStyle).maxWidth;
+
+  it.each([
+    [
+      "favorites skeleton",
+      <FavoritesScreen key="f" navigation={nav} route={{} as never} />,
+      "favorites-skeleton",
+    ],
+    ["stats skeleton", <QuizStatsScreen key="q" navigation={nav} />, "stats-skeleton"],
+  ])("caps the %s while loading", async (_name, element, loadingId) => {
+    setWidth(max + 300);
+    // Without the data providers the contexts keep their default isLoading: true.
+    const { getByTestId } = render(
+      <NavigationContainer>
+        <ThemeProvider>{element}</ThemeProvider>
+      </NavigationContainer>,
+    );
+    await act(async () => {});
+    expect(getByTestId(loadingId)).toBeTruthy();
+    expect(capped(getByTestId)).toBe(max);
+  });
+
+  it("caps the favorites list once countries are saved", async () => {
+    await AsyncStorage.setItem("worldexplorer_favorites", JSON.stringify(["CH"]));
+    setWidth(max + 300);
+    const { getByTestId, queryByTestId } = render(
+      wrap(<FavoritesScreen navigation={nav} route={{} as never} />),
+    );
+    await act(async () => {});
+    expect(queryByTestId("favorites-skeleton")).toBeNull();
+    expect(capped(getByTestId)).toBe(max);
+  });
+
+  it("caps the stats once a quiz was played", async () => {
+    await AsyncStorage.setItem(
+      "worldexplorer_quiz_sessions",
+      JSON.stringify([
+        { id: "1", timestamp: Date.now(), difficulty: "easy", score: 3, total: 5, timeTaken: 30 },
+      ]),
+    );
+    setWidth(max + 300);
+    const { getByTestId, queryByTestId } = render(wrap(<QuizStatsScreen navigation={nav} />));
+    await act(async () => {});
+    expect(queryByTestId("stats-skeleton")).toBeNull();
+    expect(capped(getByTestId)).toBe(max);
   });
 });

@@ -96,6 +96,15 @@ describe("QuizResultsScreen confetti", () => {
     expect(!!confetti(screen, "query")).toBe(plays);
   });
 
+  it("plays outside the width-capped content so it spans the whole screen", async () => {
+    const screen = await renderResults(quiz(5, 5));
+    const container = screen.getByTestId("content-container");
+    expect(
+      within(container).queryByTestId("results-confetti", { includeHiddenElements: true }),
+    ).toBeNull();
+    expect(confetti(screen, "get")).toBeTruthy();
+  });
+
   it("plays once, without a loop, within the celebration budget", async () => {
     const screen = await renderResults(quiz(5, 5));
     const animation = confetti(screen, "get");
