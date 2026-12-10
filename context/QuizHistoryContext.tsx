@@ -121,7 +121,12 @@ const isSession = (value: unknown): value is QuizSession =>
   typeof value === "object" &&
   value !== null &&
   Number.isFinite((value as QuizSession).timestamp) &&
-  Number.isFinite((value as QuizSession).score);
+  Number.isFinite((value as QuizSession).score) &&
+  // A missing total means the legacy 10; anything else must be a positive number
+  // so the percentage can never be NaN or Infinity.
+  ((value as QuizSession).total === undefined ||
+    (Number.isFinite((value as QuizSession).total) &&
+      ((value as QuizSession).total as number) > 0));
 
 /** Keeps the well-formed sessions of a stored value; anything else yields none. */
 const parseStoredSessions = (value: unknown): QuizSession[] =>
