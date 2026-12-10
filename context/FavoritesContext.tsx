@@ -39,24 +39,34 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   const favoritesRef = useRef<Set<string>>(new Set());
   const netInfo = useNetInfo();
 
+  // Whether the stored favorites could be read. A corrupt or unreadable value
+  // is "unknown", not "empty": reconcile must then never delete remote favorites.
+  const localKnownRef = useRef(true);
+  // Settles when the initial load is done. A toggle waits for it, so it builds
+  // on the loaded set and is neither overwritten by it nor saved over it.
+  const loadPromiseRef = useRef<Promise<void> | null>(null);
+
   // Load favorites from AsyncStorage on mount
   useEffect(() => {
     const loadFavorites = async () => {
       try {
         const stored = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
         if (stored) {
-          // A value of the wrong shape counts as no favorites; it is left in
-          // storage untouched until the user changes their favorites.
+          // A value of the wrong shape is left in storage untouched until the
+          // user changes their favorites, and does not license deleting remote ones.
           const parsed: unknown = JSON.parse(stored);
-          const codes = Array.isArray(parsed)
-            ? parsed.filter((code): code is string => typeof code === "string")
-            : [];
-          const loaded = new Set<string>(codes);
-          favoritesRef.current = loaded;
-          setFavorites(loaded);
+          if (Array.isArray(parsed)) {
+            const loaded = new Set<string>(
+              parsed.filter((code): code is string => typeof code === "string"),
+            );
+            favoritesRef.current = loaded;
+            setFavorites(loaded);
+          } else {
+            localKnownRef.current = false;
+          }
         }
-        setIsLoading(false);
       } catch (error) {
+        localKnownRef.current = false;
         logger.error("Failed to load favorites", {
           context: "FavoritesContext",
           timestamp: new Date().toISOString(),
@@ -64,10 +74,12 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
             error: error instanceof Error ? error.message : String(error),
           },
         });
-        setIsLoading(false);
       }
+      setIsLoading(false);
     };
-    loadFavorites();
+    loadPromiseRef.current = loadFavorites().then(() => {
+      loadPromiseRef.current = null;
+    });
   }, []);
 
   // TODO: Replace with the actual authenticated user ID once auth is wired up.
@@ -81,14 +93,16 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
    * locally. Used for full sync (e.g. when transitioning from offline to
    * online), not for routine per-toggle updates.
    */
-  const reconcileFavoritesWithFirebase = async (current: Set<string>) => {
+  const reconcileFavoritesWithFirebase = async (current: Set<string>, canDelete: boolean) => {
     try {
       const favoritesCollection = getFavoritesCollection();
       const snapshot = await getDocs(favoritesCollection);
       const remoteCodes = new Set(snapshot.docs.map((d) => d.id));
 
       const toAdd = Array.from(current).filter((code) => !remoteCodes.has(code));
-      const toDelete = Array.from(remoteCodes).filter((code) => !current.has(code));
+      const toDelete = canDelete
+        ? Array.from(remoteCodes).filter((code) => !current.has(code))
+        : [];
 
       await Promise.all([
         ...toAdd.map((countryCode) =>
@@ -121,7 +135,7 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   // delete every remote favorite.
   useEffect(() => {
     if (netInfo.isConnected && !isLoading) {
-      void reconcileFavoritesWithFirebase(favoritesRef.current);
+      void reconcileFavoritesWithFirebase(favoritesRef.current, localKnownRef.current);
     }
     // Re-runs on connectivity or load changes only; per-toggle changes are
     // synced in toggleFavorite.
@@ -129,6 +143,10 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   }, [netInfo.isConnected, isLoading]);
 
   const toggleFavorite = async (countryCode: string) => {
+    // Only while the initial load is pending; afterwards a toggle starts at once.
+    if (loadPromiseRef.current) {
+      await loadPromiseRef.current;
+    }
     const updated = new Set(favoritesRef.current);
     const isRemoving = updated.has(countryCode);
     if (isRemoving) {

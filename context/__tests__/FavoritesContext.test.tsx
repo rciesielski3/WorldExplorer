@@ -47,10 +47,8 @@ describe("FavoritesContext", () => {
 
     fireEvent.press(getByTestId("toggle-btn"));
 
-    await waitFor(() => {
-      expect(AsyncStorage.getItem("worldexplorer_favorites")).resolves.toEqual(
-        JSON.stringify(["US"]),
-      );
+    await waitFor(async () => {
+      expect(await AsyncStorage.getItem("worldexplorer_favorites")).toEqual(JSON.stringify(["US"]));
     });
   });
 
@@ -76,7 +74,7 @@ describe("FavoritesContext", () => {
       const { toggleFavorite, getFavorites } = useFavorites();
       return (
         <>
-          <Text testID="list">{getFavorites().sort().join(",")}</Text>
+          <Text testID="list">{[...getFavorites()].sort().join(",")}</Text>
           <TouchableOpacity
             testID="both"
             onPress={() => {
@@ -138,7 +136,7 @@ describe("FavoritesContext", () => {
       const { getFavorites, isLoading } = useFavorites();
       return (
         <>
-          <Text testID="list">{getFavorites().sort().join(",")}</Text>
+          <Text testID="list">{[...getFavorites()].sort().join(",")}</Text>
           <Text testID="loading">{String(isLoading)}</Text>
         </>
       );
@@ -196,6 +194,77 @@ describe("FavoritesContext", () => {
         fireEvent.press(getByTestId("t"));
       });
       expect(await AsyncStorage.getItem("worldexplorer_favorites")).toBe('["US"]');
+    });
+  });
+  describe("remote safety and load race", () => {
+    const Toggle = ({ code }: { code: string }) => {
+      const { toggleFavorite, getFavorites } = useFavorites();
+      return (
+        <>
+          <Text testID="list">{[...getFavorites()].sort().join(",")}</Text>
+          <TouchableOpacity testID="t" onPress={() => toggleFavorite(code)} />
+        </>
+      );
+    };
+
+    it.each([
+      ["invalid JSON", "not json"],
+      ["an object", "{}"],
+    ])("does not delete remote favorites when the stored value is %s", async (_n, raw) => {
+      await AsyncStorage.setItem("worldexplorer_favorites", raw);
+      (getDocs as jest.Mock).mockResolvedValue({ docs: [{ id: "US" }, { id: "FR" }] });
+      (deleteDoc as jest.Mock).mockClear();
+      (getDocs as jest.Mock).mockClear();
+
+      render(
+        <FavoritesProvider>
+          <Toggle code="PL" />
+        </FavoritesProvider>,
+      );
+      await act(async () => {});
+
+      await waitFor(() => expect(getDocs).toHaveBeenCalled());
+      expect(deleteDoc).not.toHaveBeenCalled();
+    });
+
+    it("does not delete remote favorites when reading storage fails", async () => {
+      (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+      (getDocs as jest.Mock).mockResolvedValue({ docs: [{ id: "US" }] });
+      (deleteDoc as jest.Mock).mockClear();
+      (getDocs as jest.Mock).mockClear();
+
+      render(
+        <FavoritesProvider>
+          <Toggle code="PL" />
+        </FavoritesProvider>,
+      );
+      await act(async () => {});
+
+      await waitFor(() => expect(getDocs).toHaveBeenCalled());
+      expect(deleteDoc).not.toHaveBeenCalled();
+    });
+
+    it("keeps a toggle made before the load finished, on top of the loaded favorites", async () => {
+      let release: (value: string | null) => void = () => undefined;
+      (AsyncStorage.getItem as jest.Mock).mockImplementationOnce(
+        () => new Promise((resolve) => (release = resolve)),
+      );
+      const { getByTestId } = render(
+        <FavoritesProvider>
+          <Toggle code="PL" />
+        </FavoritesProvider>,
+      );
+      await act(async () => {
+        fireEvent.press(getByTestId("t"));
+      });
+      await act(async () => {
+        release(JSON.stringify(["US"]));
+      });
+
+      await waitFor(() => expect(getByTestId("list").props.children).toBe("PL,US"));
+      expect(
+        JSON.parse((await AsyncStorage.getItem("worldexplorer_favorites")) as string).sort(),
+      ).toEqual(["PL", "US"]);
     });
   });
 });

@@ -241,8 +241,9 @@ describe("QuizStatsScreen", () => {
     expect(within(getByTestId("stat-best-score")).getByText("100%")).toBeTruthy();
   });
   describe("edge cases", () => {
+    let sessionSeq = 0;
     const session = (extra: Record<string, unknown> = {}) => ({
-      id: String(Math.random()),
+      id: `session-${++sessionSeq}`,
       timestamp: Date.now(),
       difficulty: "easy",
       score: 5,
