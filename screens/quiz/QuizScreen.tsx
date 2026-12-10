@@ -85,7 +85,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
   // Set when the quiz is about one country (daily challenge): no difficulty choice.
   const countryQuiz = route.params?.countryQuiz;
   const localStyles = React.useMemo(() => createLocalStyles(theme), [theme]);
-  const { addQuizSession, getStats } = useQuizHistory();
+  const { addQuizSession, getStats, isLoading: historyLoading } = useQuizHistory();
   const quizStartTimeRef = React.useRef<number | null>(null);
   const hasRecordedRef = React.useRef(false);
   /** Whether the finished run beat every earlier one; read when opening the results. */
@@ -95,12 +95,15 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
    * "unanswered" for a second press that lands before the next render.
    */
   const answeredRef = React.useRef(false);
+  /** A run finished while the stored history was still loading waits for it. */
+  const pendingRunRef = React.useRef<{ score: number; finishedAt: number } | null>(null);
 
   /** Each run of the quiz is timed and recorded in the history on its own. */
   const beginRun = () => {
     quizStartTimeRef.current = Date.now();
     hasRecordedRef.current = false;
     isNewBestRef.current = false;
+    pendingRunRef.current = null;
     answeredRef.current = false;
     setCombo(0);
   };
@@ -151,6 +154,10 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
     beginRun();
     setCurrentQuestion(0);
     setSelectedAnswer(null);
+    // The same questions come back unanswered: no stale answer or verdict may survive.
+    setQuestions((previous) =>
+      previous.map(({ selectedAnswer: _selected, isCorrect: _correct, ...question }) => question),
+    );
     if (countryQuiz) {
       startCountryQuiz(countryQuiz);
     } else {
@@ -172,12 +179,8 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
     }
   };
 
-  const recordSession = (score: number) => {
-    if (hasRecordedRef.current) {
-      return;
-    }
-    hasRecordedRef.current = true;
-
+  /** Compares the run with the earlier history, then adds it to the history. */
+  const commitSession = (score: number, finishedAt: number) => {
     // Compared with the history as it was before this run is added to it. With
     // no earlier run there is nothing to beat.
     const { bestScore, totalQuizzes } = getStats();
@@ -187,12 +190,12 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
       Math.round((score / questions.length) * 100) > bestScore;
 
     addQuizSession({
-      timestamp: Date.now(),
+      timestamp: finishedAt,
       difficulty: practiceQuestions?.length ? "medium" : selectedDifficulty,
       score,
       total: questions.length,
       timeTaken: quizStartTimeRef.current
-        ? Math.round((Date.now() - quizStartTimeRef.current) / 1000)
+        ? Math.round((finishedAt - quizStartTimeRef.current) / 1000)
         : 0,
     }).catch((error) => {
       logger.error("Failed to save quiz session", {
@@ -202,6 +205,31 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
       });
     });
   };
+
+  const recordSession = (score: number) => {
+    if (hasRecordedRef.current) {
+      return;
+    }
+    hasRecordedRef.current = true;
+
+    const finishedAt = Date.now();
+    if (historyLoading) {
+      // The history is not known yet, so "new best" cannot be judged.
+      pendingRunRef.current = { score, finishedAt };
+      return;
+    }
+    commitSession(score, finishedAt);
+  };
+
+  React.useEffect(() => {
+    if (!historyLoading && pendingRunRef.current) {
+      const { score, finishedAt } = pendingRunRef.current;
+      pendingRunRef.current = null;
+      commitSession(score, finishedAt);
+    }
+    // Runs when the history finishes loading; commitSession reads that render's state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyLoading]);
 
   const handleAnswer = (answer: string) => {
     if (answeredRef.current || selectedAnswer) {

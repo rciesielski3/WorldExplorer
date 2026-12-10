@@ -141,10 +141,7 @@ describe("FavoritesScreen", () => {
     expect(navigate).toHaveBeenCalledWith("Explore");
   });
 
-  // Known production bug: FavoritesScreen asks for the missing key "removeFavorite" (the
-  // locales only have "a11yRemoveFavorite"), so the label is the raw key. This test passes
-  // while the bug exists and starts failing once it is fixed; then change it.failing to it.
-  it.failing("unfavorite control names the country in its label", async () => {
+  it("unfavorite control names the country in its label", async () => {
     await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(["FR"]));
     const { getByTestId } = renderFavoritesScreen();
     await act(async () => {});

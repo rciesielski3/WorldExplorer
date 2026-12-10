@@ -10,11 +10,17 @@ import QuizScreen from "../QuizScreen";
 import * as Preferences from "../../../context/PreferencesContext";
 import * as QuizHistory from "../../../context/QuizHistoryContext";
 import { lightTheme, motion } from "../../../theme/tokens";
+import * as QuizSession from "../quizSession";
 import { getAnswerColors } from "../answerColors";
 import { withTheme } from "../../../tests/renderWithTheme";
 import "../../../i18n";
 
 jest.mock("../../../src/components/AdBanner", () => "AdBanner");
+// Same behaviour, but a test can read what the screen scored.
+jest.mock("../quizSession", () => {
+  const actual = jest.requireActual("../quizSession");
+  return { ...actual, countCorrectAnswers: jest.fn(actual.countCorrectAnswers) };
+});
 
 // Option 0 is always the right one, so a test picks right or wrong by index.
 const practiceQuestions = ["DE", "FR", "IT", "ES"].map((countryCode, index) => ({
@@ -26,25 +32,26 @@ const practiceQuestions = ["DE", "FR", "IT", "ES"].map((countryCode, index) => (
 
 const navigate = jest.fn();
 
-const renderQuiz = async (params: object = { practiceQuestions }) => {
-  const screen = render(
-    withTheme(
-      lightTheme,
-      <SafeAreaProvider
-        initialMetrics={{
-          frame: { x: 0, y: 0, width: 375, height: 812 },
-          insets: { top: 0, left: 0, right: 0, bottom: 0 },
-        }}
-      >
-        <NavigationContainer>
-          <QuizScreen
-            navigation={{ navigate } as never}
-            route={{ key: "Quiz", name: "Quiz", params }}
-          />
-        </NavigationContainer>
-      </SafeAreaProvider>,
-    ),
+const quizTree = (params: object) =>
+  withTheme(
+    lightTheme,
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 375, height: 812 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <NavigationContainer>
+        <QuizScreen
+          navigation={{ navigate } as never}
+          route={{ key: "Quiz", name: "Quiz", params }}
+        />
+      </NavigationContainer>
+    </SafeAreaProvider>,
   );
+
+const renderQuiz = async (params: object = { practiceQuestions }) => {
+  const screen = render(quizTree(params));
   await act(async () => {});
   return screen;
 };
@@ -203,6 +210,24 @@ describe("QuizScreen combo", () => {
     expect(combo(screen)).toBeNull();
   });
 
+  it("clears the answers of the finished run when a practice quiz is restarted", async () => {
+    const screen = await renderQuiz();
+    for (let i = 0; i < practiceQuestions.length; i++) await answerAndNext(screen, RIGHT);
+    const count = QuizSession.countCorrectAnswers as jest.Mock;
+    count.mockClear();
+    await act(async () => {
+      fireEvent.press(screen.getByText("Try again"));
+    });
+    const restarted = count.mock.calls[count.mock.calls.length - 1][0] as Array<
+      Record<string, unknown>
+    >;
+    expect(restarted).toHaveLength(practiceQuestions.length);
+    for (const question of restarted) {
+      expect(question.selectedAnswer).toBeUndefined();
+      expect(question.isCorrect).toBeUndefined();
+    }
+  });
+
   it("is not carried into the results by a wrong last answer", async () => {
     const screen = await renderQuiz();
     await answerAndNext(screen, RIGHT);
@@ -282,6 +307,57 @@ describe("QuizScreen new best", () => {
   ])("a run that %s", async (_case, history, wrongAnswers, expected) => {
     const params = await finishAndOpenResults(history, wrongAnswers);
     expect(params.isNewBest).toBe(expected);
+  });
+});
+
+describe("QuizScreen new best while the history loads", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const stub = (isLoading: boolean, bestScore: number, totalQuizzes: number) => {
+    const addQuizSession = jest.fn().mockResolvedValue(undefined);
+    jest.spyOn(QuizHistory, "useQuizHistory").mockReturnValue({
+      addQuizSession,
+      getSessions: () => [],
+      clearHistory: jest.fn().mockResolvedValue(undefined),
+      isLoading,
+      getStats: () => ({ bestScore, totalQuizzes, currentStreak: 0, lastQuizDate: 0 }),
+    });
+    return addQuizSession;
+  };
+
+  it("judges the run against the loaded history once it is there", async () => {
+    stub(true, 0, 0);
+    const screen = await renderQuiz();
+    for (let i = 0; i < practiceQuestions.length; i++) await answerAndNext(screen, RIGHT);
+    const add = stub(false, 75, 3);
+    screen.rerender(quizTree({ practiceQuestions }));
+    await act(async () => {});
+
+    expect(add).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      fireEvent.press(screen.getByText("View answers"));
+    });
+    expect(navigate.mock.calls.pop()?.[1].isNewBest).toBe(true);
+  });
+
+  it("drops the held run when the quiz is restarted before the history loaded", async () => {
+    stub(true, 0, 0);
+    const screen = await renderQuiz();
+    for (let i = 0; i < practiceQuestions.length; i++) await answerAndNext(screen, RIGHT);
+    await act(async () => {
+      fireEvent.press(screen.getByText("Try again"));
+    });
+    const add = stub(false, 0, 0);
+    screen.rerender(quizTree({ practiceQuestions }));
+    await act(async () => {});
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("does not save the run before the history is loaded", async () => {
+    const add = stub(true, 0, 0);
+    const screen = await renderQuiz();
+    for (let i = 0; i < practiceQuestions.length; i++) await answerAndNext(screen, RIGHT);
+    expect(add).not.toHaveBeenCalled();
   });
 });
 

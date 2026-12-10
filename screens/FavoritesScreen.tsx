@@ -70,8 +70,8 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
         onPress={() => toggleFavorite(item.code)}
         testID={`unfavorite-${item.code}`}
         accessibilityRole="button"
-        accessibilityLabel={t("removeFavorite", {
-          country: getLocalizedCountryName(item, i18n.language),
+        accessibilityLabel={t("a11yRemoveFavorite", {
+          name: getLocalizedCountryName(item, i18n.language),
         })}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         style={localStyles.heartButton}

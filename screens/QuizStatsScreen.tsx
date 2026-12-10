@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,7 @@ import { useTheme } from "../context/ThemeContext";
 import { ACHIEVEMENTS } from "../utils/achievements";
 import { getStyles } from "../styles";
 import { commonTokens } from "../theme/tokens";
+import { ConfirmDialog } from "../src/components/ui/ConfirmDialog";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { Skeleton } from "../src/components/ui/Skeleton";
 import { StreakCard } from "../src/components/ui/StreakCard";
@@ -31,14 +32,28 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
   const stats = getStats();
   const streak = stats.currentStreak;
 
-  const handleClearHistory = () => {
-    clearHistory().catch((error) => {
-      logger.error("Failed to clear quiz history", {
-        context: "QuizStatsScreen",
-        timestamp: new Date().toISOString(),
-        metadata: { error: error instanceof Error ? error.message : String(error) },
+  const [confirmClear, setConfirmClear] = useState(false);
+  // ConfirmDialog has no double-tap guard and state updates are async, so a ref
+  // set synchronously keeps a second tap on Confirm from clearing twice.
+  const clearing = useRef(false);
+
+  const handleConfirmClear = () => {
+    if (clearing.current) {
+      return;
+    }
+    clearing.current = true;
+    setConfirmClear(false);
+    void clearHistory()
+      .catch((error) => {
+        logger.error("Failed to clear quiz history", {
+          context: "QuizStatsScreen",
+          timestamp: new Date().toISOString(),
+          metadata: { error: error instanceof Error ? error.message : String(error) },
+        });
+      })
+      .finally(() => {
+        clearing.current = false;
       });
-    });
   };
 
   const labelStyle = [styles.countryStatLabel, { color: theme.colors.textSubtle, opacity: 1 }];
@@ -165,7 +180,7 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
             <TouchableOpacity
               testID="clear-history-btn"
               style={[localStyles.clearButton, { backgroundColor: theme.colors.errorFill }]}
-              onPress={handleClearHistory}
+              onPress={() => setConfirmClear(true)}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel={t("clearHistory")}
@@ -175,6 +190,17 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
               </Text>
             </TouchableOpacity>
           </ScrollView>
+
+          <ConfirmDialog
+            visible={confirmClear}
+            title={t("clearHistoryTitle")}
+            message={t("clearHistoryMessage")}
+            confirmLabel={t("clearHistoryConfirm")}
+            cancelLabel={t("cancel")}
+            destructive
+            onConfirm={handleConfirmClear}
+            onCancel={() => setConfirmClear(false)}
+          />
         </ContentContainer>
       </SafeAreaView>
     </View>

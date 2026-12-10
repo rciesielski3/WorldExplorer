@@ -28,6 +28,16 @@ const renderQuizStatsScreen = () =>
 
 const reduced = useReducedMotion as jest.Mock;
 
+/** Opens the confirm dialog and confirms it. */
+const clearHistoryConfirmed = async (getByTestId: ReturnType<typeof render>["getByTestId"]) => {
+  await act(async () => {
+    fireEvent.press(getByTestId("clear-history-btn"));
+  });
+  await act(async () => {
+    fireEvent.press(getByTestId("confirm-dialog-confirm"));
+  });
+};
+
 describe("QuizStatsScreen", () => {
   beforeEach(async () => {
     // Existing assertions read final values; the counting animation has its own tests below.
@@ -109,9 +119,7 @@ describe("QuizStatsScreen", () => {
 
     expect(within(getByTestId("stat-total-quizzes")).getByText("1")).toBeTruthy();
 
-    await act(async () => {
-      fireEvent.press(getByTestId("clear-history-btn"));
-    });
+    await clearHistoryConfirmed(getByTestId);
 
     const stored = await AsyncStorage.getItem(QUIZ_SESSIONS_STORAGE_KEY);
     expect(stored).toBeNull();
@@ -201,9 +209,7 @@ describe("QuizStatsScreen", () => {
     try {
       const { getByTestId } = renderQuizStatsScreen();
       await act(async () => {});
-      await act(async () => {
-        fireEvent.press(getByTestId("clear-history-btn"));
-      });
+      await clearHistoryConfirmed(getByTestId);
       await new Promise((resolve) => setImmediate(resolve));
       expect(unhandled).not.toHaveBeenCalled();
     } finally {
@@ -241,8 +247,9 @@ describe("QuizStatsScreen", () => {
     expect(within(getByTestId("stat-best-score")).getByText("100%")).toBeTruthy();
   });
   describe("edge cases", () => {
+    let sessionSeq = 0;
     const session = (extra: Record<string, unknown> = {}) => ({
-      id: String(Math.random()),
+      id: `session-${++sessionSeq}`,
       timestamp: Date.now(),
       difficulty: "easy",
       score: 5,
@@ -323,12 +330,72 @@ describe("QuizStatsScreen", () => {
       const { getByTestId, queryByTestId } = renderQuizStatsScreen();
       await act(async () => {});
       expect(getByTestId("stats-streak-card")).toBeTruthy();
-      await act(async () => {
-        fireEvent.press(getByTestId("clear-history-btn"));
-      });
+      await clearHistoryConfirmed(getByTestId);
       expect(within(getByTestId("stat-total-quizzes")).getByText("0")).toBeTruthy();
       expect(within(getByTestId("stat-best-score")).getByText("0%")).toBeTruthy();
       expect(queryByTestId("stats-streak-card")).toBeNull();
+    });
+
+    it("asks for confirmation first and clears nothing on a bare press", async () => {
+      (AsyncStorage.removeItem as jest.Mock).mockClear();
+      await seed([session()]);
+      const { getByTestId, queryByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      expect(queryByTestId("confirm-dialog-confirm")).toBeNull();
+      await act(async () => {
+        fireEvent.press(getByTestId("clear-history-btn"));
+      });
+      expect(getByTestId("confirm-dialog-confirm")).toBeTruthy();
+      expect(AsyncStorage.removeItem).not.toHaveBeenCalled();
+      expect(within(getByTestId("stat-total-quizzes")).getByText("1")).toBeTruthy();
+    });
+
+    it("keeps the history when the dialog is cancelled", async () => {
+      (AsyncStorage.removeItem as jest.Mock).mockClear();
+      await seed([session()]);
+      const { getByTestId, queryByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      await act(async () => {
+        fireEvent.press(getByTestId("clear-history-btn"));
+      });
+      await act(async () => {
+        fireEvent.press(getByTestId("confirm-dialog-cancel"));
+      });
+      expect(queryByTestId("confirm-dialog-confirm")).toBeNull();
+      expect(AsyncStorage.removeItem).not.toHaveBeenCalled();
+      expect(within(getByTestId("stat-total-quizzes")).getByText("1")).toBeTruthy();
+    });
+
+    it("clears once when Confirm is pressed twice before the dialog closes", async () => {
+      (AsyncStorage.removeItem as jest.Mock).mockClear();
+      await seed([session()]);
+      const { getByTestId } = renderQuizStatsScreen();
+      await act(async () => {});
+      await act(async () => {
+        fireEvent.press(getByTestId("clear-history-btn"));
+      });
+      const confirm = getByTestId("confirm-dialog-confirm");
+      await act(async () => {
+        fireEvent.press(confirm);
+        fireEvent.press(confirm);
+      });
+      expect(AsyncStorage.removeItem).toHaveBeenCalledTimes(1);
+    });
+
+    it("lets the user clear again after a failed clear", async () => {
+      const logged = jest.spyOn(logger, "error").mockImplementation(() => undefined);
+      (AsyncStorage.removeItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+      try {
+        await seed([session()]);
+        const { getByTestId } = renderQuizStatsScreen();
+        await act(async () => {});
+        await clearHistoryConfirmed(getByTestId);
+        expect(within(getByTestId("stat-total-quizzes")).getByText("1")).toBeTruthy();
+        await clearHistoryConfirmed(getByTestId);
+        expect(within(getByTestId("stat-total-quizzes")).getByText("0")).toBeTruthy();
+      } finally {
+        logged.mockRestore();
+      }
     });
 
     it("logs a failed clear once and keeps the screen usable", async () => {
@@ -338,9 +405,7 @@ describe("QuizStatsScreen", () => {
         await seed([session()]);
         const { getByTestId } = renderQuizStatsScreen();
         await act(async () => {});
-        await act(async () => {
-          fireEvent.press(getByTestId("clear-history-btn"));
-        });
+        await clearHistoryConfirmed(getByTestId);
         const screenLogs = logged.mock.calls.filter(([, meta]) => {
           return (meta as { context?: string } | undefined)?.context === "QuizStatsScreen";
         });

@@ -125,7 +125,7 @@ describe("QuizHistoryProvider stored value validation", () => {
     expect(stored[0]).toMatchObject({ difficulty: "hard", score: 1, total: 2 });
   });
 
-  it("clearHistory empties the list, rejects on a storage failure and keeps the stored value", async () => {
+  it("clearHistory rejects on a storage failure and keeps both the list and the stored value", async () => {
     await AsyncStorage.setItem(KEY, JSON.stringify([valid()]));
     const { getByTestId } = await mount();
     expect(getByTestId("count").props.children).toBe(1);
@@ -138,19 +138,162 @@ describe("QuizHistoryProvider stored value validation", () => {
       });
     });
     expect((failure as Error).message).toBe("disk");
-    // The list is emptied optimistically even though the stored copy survived.
-    expect(getByTestId("count").props.children).toBe(0);
+    expect(getByTestId("count").props.children).toBe(1);
     expect(await AsyncStorage.getItem(KEY)).not.toBeNull();
+  });
+
+  it("clearHistory empties the list and the stored value when storage succeeds", async () => {
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid()]));
+    const { getByTestId } = await mount();
+    await act(async () => {
+      await api.clearHistory();
+    });
+    expect(getByTestId("count").props.children).toBe(0);
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("does not overwrite the stored history when the read failed and the retry fails too", async () => {
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid({ id: "stored" })]));
+    (AsyncStorage.getItem as jest.Mock)
+      .mockRejectedValueOnce(new Error("disk"))
+      .mockRejectedValueOnce(new Error("disk"));
+    (AsyncStorage.setItem as jest.Mock).mockClear();
+    const { getByTestId } = await mount();
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+    expect(JSON.parse((await AsyncStorage.getItem(KEY)) as string)).toHaveLength(1);
+    expect(getByTestId("count").props.children).toBe(1);
+  });
+
+  it("merges the retried read into the saved history when the retry succeeds", async () => {
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid({ id: "stored" })]));
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+    const { getByTestId } = await mount();
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    const stored = JSON.parse((await AsyncStorage.getItem(KEY)) as string);
+    expect(stored.map((s: { id: string }) => s.id)).toContain("stored");
+    expect(stored).toHaveLength(2);
+    expect(getByTestId("count").props.children).toBe(2);
+  });
+
+  it("waits for the latest load under StrictMode before adding", async () => {
+    const releases: Array<(value: string | null) => void> = [];
+    const pending = () => new Promise<string | null>((resolve) => releases.push(resolve));
+    (AsyncStorage.getItem as jest.Mock)
+      .mockImplementationOnce(pending)
+      .mockImplementationOnce(pending);
+    const { getByTestId } = render(
+      <React.StrictMode>
+        <QuizHistoryProvider>
+          <Probe />
+        </QuizHistoryProvider>
+      </React.StrictMode>,
+    );
+    await act(async () => {});
+    expect(releases.length).toBe(2);
+    await act(async () => {
+      releases[0](JSON.stringify([valid({ id: "stored" })]));
+    });
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    await act(async () => {
+      releases[1](JSON.stringify([valid({ id: "stored" })]));
+    });
+    expect(getByTestId("count").props.children).toBe(2);
+  });
+
+  it("keeps a session added before the load finished, on top of the stored ones", async () => {
+    let release: (value: string | null) => void = () => undefined;
+    (AsyncStorage.getItem as jest.Mock).mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    );
+    const { getByTestId } = render(
+      <QuizHistoryProvider>
+        <Probe />
+      </QuizHistoryProvider>,
+    );
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    await act(async () => {
+      release(JSON.stringify([valid({ id: "stored" })]));
+    });
+    expect(getByTestId("count").props.children).toBe(2);
+    const stored = JSON.parse((await AsyncStorage.getItem(KEY)) as string);
+    expect(stored).toHaveLength(2);
+    expect(stored.map((s: { id: string }) => s.id)).toContain("stored");
+  });
+});
+
+describe("QuizHistoryProvider clear and retry edge cases", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
+  it("clearHistory called while the load is pending waits for it, so the stored history does not come back", async () => {
+    let release: (value: string | null) => void = () => undefined;
+    (AsyncStorage.getItem as jest.Mock).mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve)),
+    );
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid({ id: "stored" })]));
+    const { getByTestId } = render(
+      <QuizHistoryProvider>
+        <Probe />
+      </QuizHistoryProvider>,
+    );
+    let cleared = false;
+    await act(async () => {
+      void api.clearHistory().then(() => {
+        cleared = true;
+      });
+    });
+    expect(cleared).toBe(false);
+    await act(async () => {
+      release(JSON.stringify([valid({ id: "stored" })]));
+    });
+    expect(cleared).toBe(true);
+    expect(getByTestId("count").props.children).toBe(0);
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("saves only the new session when the retried read finds a corrupt value", async () => {
+    await AsyncStorage.setItem(KEY, "{nope");
+    (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+    const { getByTestId } = await mount();
+    await act(async () => {
+      fireEvent.press(getByTestId("add"));
+    });
+    const stored = JSON.parse((await AsyncStorage.getItem(KEY)) as string);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ difficulty: "hard", score: 1, total: 2 });
+    expect(getByTestId("count").props.children).toBe(1);
   });
 });
 
 describe("toPercentage and best score with extreme values", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
   const base = { id: "x", timestamp: NOW, difficulty: "easy" as const, timeTaken: 1 };
 
   it("handles very large counts without overflow", () => {
     expect(toPercentage({ ...base, score: 1_000_000, total: 1_000_000 })).toBe(100);
     expect(toPercentage({ ...base, score: 1, total: 3 })).toBe(33);
     expect(toPercentage({ ...base, score: 2, total: 3 })).toBe(67);
+  });
+
+  it("clamps a percentage and the best score to 100 when the score exceeds the total", async () => {
+    expect(toPercentage({ ...base, score: 15, total: 10 })).toBe(100);
+    expect(toPercentage({ ...base, score: 12 })).toBe(100);
+    await AsyncStorage.setItem(KEY, JSON.stringify([valid({ score: 15, total: 10 })]));
+    await mount();
+    expect(api.getStats().bestScore).toBe(100);
   });
 
   it("treats a missing total as 10 and a zero score as 0%", () => {
