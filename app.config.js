@@ -1,11 +1,8 @@
 require("dotenv").config();
 
 const admobAndroidAppId =
-  process.env.ADMOB_APP_ID ||
-  process.env.ADMOB_UNIT_ID ||
-  "ca-app-pub-4185040274135926~2042240790";
-const admobIosAppId =
-  process.env.ADMOB_IOS_APP_ID || "ca-app-pub-3940256099942544~1458002511";
+  process.env.ADMOB_APP_ID || process.env.ADMOB_UNIT_ID || "ca-app-pub-4185040274135926~2042240790";
+const admobIosAppId = process.env.ADMOB_IOS_APP_ID || "ca-app-pub-3940256099942544~1458002511";
 
 module.exports = {
   expo: {
@@ -25,11 +22,8 @@ module.exports = {
     },
     android: {
       package: "com.adateo.WorldExplorer",
-      versionCode: 157, // keep in sync with android/app/build.gradle (enforced by test)
-      permissions: [
-        "com.google.android.gms.permission.AD_ID",
-        "com.android.vending.BILLING",
-      ],
+      versionCode: 158, // keep in sync with android/app/build.gradle (enforced by test)
+      permissions: ["com.google.android.gms.permission.AD_ID", "com.android.vending.BILLING"],
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",
         backgroundColor: "#ffffff",
@@ -69,15 +63,11 @@ module.exports = {
       ADMOB_BANNER_ID: process.env.ADMOB_BANNER_ID,
       ADMOB_INTERSTITIAL_ID: process.env.ADMOB_INTERSTITIAL_ID,
       EXPO_PUBLIC_PREMIUM_ENABLED: process.env.EXPO_PUBLIC_PREMIUM_ENABLED,
-      EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY:
-        process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
-      EXPO_PUBLIC_REVENUECAT_IOS_API_KEY:
-        process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
-      EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID:
-        process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID,
+      EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
+      EXPO_PUBLIC_REVENUECAT_IOS_API_KEY: process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+      EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID: process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID,
       EXPO_PUBLIC_REVENUECAT_PREMIUM_PRODUCT_ID:
-        process.env.EXPO_PUBLIC_REVENUECAT_PREMIUM_PRODUCT_ID ||
-        "worldexplorer_premium_lifetime",
+        process.env.EXPO_PUBLIC_REVENUECAT_PREMIUM_PRODUCT_ID || "worldexplorer_premium_lifetime",
       FIREBASE_APP_ID: process.env.FIREBASE_APP_ID,
       FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID,
       FIREBASE_API_KEY: process.env.FIREBASE_API_KEY,

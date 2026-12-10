@@ -16,6 +16,7 @@ import { useScreenActive } from "../../hooks/useScreenActive";
 import { triggerLightHaptic, triggerMediumHaptic } from "../../utils/haptics";
 import { AnimatedNumber } from "../../src/components/ui/AnimatedNumber";
 import { ProgressRing } from "../../src/components/ui/ProgressRing";
+import { ContentContainer } from "../../src/components/ContentContainer";
 import { Button } from "../../src/components/ui/Button";
 import { Card } from "../../src/components/ui/Card";
 import { logger } from "../../utils/logger";
@@ -114,185 +115,187 @@ export function QuizResultsScreen() {
         </View>
       ) : null}
 
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <Text style={styles.topBarTitle}>
-          {t("quizComplete", { defaultValue: "Quiz Complete!" })}
-        </Text>
-        <TouchableOpacity
-          onPress={() => {
-            void triggerLightHaptic();
-            navigation.replace("Home");
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={t("a11yCloseResults")}
-          style={styles.closeButton}
-        >
-          <MaterialCommunityIcons name="close" size={24} color={theme.colors.text} />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        style={styles.container}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* Score ring: the percentage counts up while the ring fills */}
-        <Animated.View style={styles.badgeContainer} entering={entering(0)}>
-          <ProgressRing
-            size={RING_SIZE}
-            strokeWidth={RING_STROKE}
-            progress={scorePercentage / 100}
-            color={theme.colors.successFill}
-            accessibilityLabel={t("quizScoreRing", {
-              percent: scorePercentage,
-              score,
-              total: questions.length,
-            })}
+      <ContentContainer>
+        {/* Top Bar */}
+        <View style={styles.topBar}>
+          <Text style={styles.topBarTitle}>
+            {t("quizComplete", { defaultValue: "Quiz Complete!" })}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              void triggerLightHaptic();
+              navigation.replace("Home");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11yCloseResults")}
+            style={styles.closeButton}
           >
-            <View testID="score-badge" style={styles.scoreBadge}>
-              <AnimatedNumber
-                value={scorePercentage}
-                format={formatPercent}
-                style={styles.scorePercentage}
-                maxFontSizeMultiplier={1.2}
-              />
-              <Text style={styles.scoreLabel} maxFontSizeMultiplier={1.2}>
-                {t("quizCorrect", { defaultValue: "Correct" })}
+            <MaterialCommunityIcons name="close" size={24} color={theme.colors.text} />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView
+          style={styles.container}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          {/* Score ring: the percentage counts up while the ring fills */}
+          <Animated.View style={styles.badgeContainer} entering={entering(0)}>
+            <ProgressRing
+              size={RING_SIZE}
+              strokeWidth={RING_STROKE}
+              progress={scorePercentage / 100}
+              color={theme.colors.successFill}
+              accessibilityLabel={t("quizScoreRing", {
+                percent: scorePercentage,
+                score,
+                total: questions.length,
+              })}
+            >
+              <View testID="score-badge" style={styles.scoreBadge}>
+                <AnimatedNumber
+                  value={scorePercentage}
+                  format={formatPercent}
+                  style={styles.scorePercentage}
+                  maxFontSizeMultiplier={1.2}
+                />
+                <Text style={styles.scoreLabel} maxFontSizeMultiplier={1.2}>
+                  {t("quizCorrect", { defaultValue: "Correct" })}
+                </Text>
+              </View>
+            </ProgressRing>
+            {isNewBest ? (
+              <View
+                testID="new-best"
+                accessible
+                accessibilityRole="text"
+                accessibilityLabel={t("quizNewBest")}
+                style={styles.newBest}
+              >
+                <MaterialCommunityIcons name="trophy" size={16} color={theme.colors.onAccent} />
+                <Text style={styles.newBestText}>{t("quizNewBest")}</Text>
+              </View>
+            ) : null}
+          </Animated.View>
+
+          {/* Performance Message */}
+          <Animated.View entering={entering(1)} style={styles.performanceSection}>
+            <Text style={styles.performanceTitle}>
+              {t("quizYouGot", { defaultValue: `You got ${scorePercentage}% correct!` })}
+            </Text>
+            <View style={styles.progressBarContainer}>
+              <View style={styles.progressBarBackground}>
+                <View
+                  style={[
+                    styles.progressBarFill,
+                    {
+                      width: `${scorePercentage}%`,
+                    },
+                  ]}
+                />
+              </View>
+              <Text style={styles.scoreText}>
+                {score}/{questions.length} {t("quizQuestions", { defaultValue: "Questions" })}
               </Text>
             </View>
-          </ProgressRing>
-          {isNewBest ? (
-            <View
-              testID="new-best"
-              accessible
-              accessibilityRole="text"
-              accessibilityLabel={t("quizNewBest")}
-              style={styles.newBest}
-            >
-              <MaterialCommunityIcons name="trophy" size={16} color={theme.colors.onAccent} />
-              <Text style={styles.newBestText}>{t("quizNewBest")}</Text>
-            </View>
-          ) : null}
-        </Animated.View>
+          </Animated.View>
 
-        {/* Performance Message */}
-        <Animated.View entering={entering(1)} style={styles.performanceSection}>
-          <Text style={styles.performanceTitle}>
-            {t("quizYouGot", { defaultValue: `You got ${scorePercentage}% correct!` })}
-          </Text>
-          <View style={styles.progressBarContainer}>
-            <View style={styles.progressBarBackground}>
-              <View
-                style={[
-                  styles.progressBarFill,
-                  {
-                    width: `${scorePercentage}%`,
-                  },
-                ]}
-              />
-            </View>
-            <Text style={styles.scoreText}>
-              {score}/{questions.length} {t("quizQuestions", { defaultValue: "Questions" })}
+          {/* Breakdown Cards */}
+          <Animated.View entering={entering(2)} style={styles.breakdownContainer}>
+            <Text style={styles.breakdownTitle}>
+              {t("quizBreakdown", { defaultValue: "Breakdown" })}
             </Text>
-          </View>
-        </Animated.View>
+            <View style={styles.cardsGrid}>
+              {/* Correct Card */}
+              <Card style={styles.breakdownCard}>
+                <View style={styles.cardContent}>
+                  <View
+                    testID="result-icon-correct"
+                    style={[styles.cardIcon, { backgroundColor: theme.colors.successStrong }]}
+                  >
+                    <MaterialCommunityIcons
+                      name="check-circle"
+                      size={24}
+                      color={theme.colors.onAccent}
+                    />
+                  </View>
+                  <View style={styles.cardTextContainer}>
+                    <Text style={styles.cardNumber}>{correctCount}</Text>
+                    <Text style={styles.cardLabel}>
+                      {t("quizCorrect", { defaultValue: "Correct" })}
+                    </Text>
+                  </View>
+                </View>
+              </Card>
 
-        {/* Breakdown Cards */}
-        <Animated.View entering={entering(2)} style={styles.breakdownContainer}>
-          <Text style={styles.breakdownTitle}>
-            {t("quizBreakdown", { defaultValue: "Breakdown" })}
-          </Text>
-          <View style={styles.cardsGrid}>
-            {/* Correct Card */}
-            <Card style={styles.breakdownCard}>
-              <View style={styles.cardContent}>
-                <View
-                  testID="result-icon-correct"
-                  style={[styles.cardIcon, { backgroundColor: theme.colors.successStrong }]}
-                >
-                  <MaterialCommunityIcons
-                    name="check-circle"
-                    size={24}
-                    color={theme.colors.onAccent}
-                  />
+              {/* Incorrect Card */}
+              <Card style={styles.breakdownCard}>
+                <View style={styles.cardContent}>
+                  <View
+                    testID="result-icon-incorrect"
+                    style={[styles.cardIcon, { backgroundColor: theme.colors.errorStrong }]}
+                  >
+                    <MaterialCommunityIcons
+                      name="close-circle"
+                      size={24}
+                      color={theme.colors.onAccent}
+                    />
+                  </View>
+                  <View style={styles.cardTextContainer}>
+                    <Text style={styles.cardNumber}>{incorrectCount}</Text>
+                    <Text style={styles.cardLabel}>
+                      {t("quizIncorrect", { defaultValue: "Incorrect" })}
+                    </Text>
+                  </View>
                 </View>
-                <View style={styles.cardTextContainer}>
-                  <Text style={styles.cardNumber}>{correctCount}</Text>
-                  <Text style={styles.cardLabel}>
-                    {t("quizCorrect", { defaultValue: "Correct" })}
-                  </Text>
-                </View>
-              </View>
-            </Card>
+              </Card>
 
-            {/* Incorrect Card */}
-            <Card style={styles.breakdownCard}>
-              <View style={styles.cardContent}>
-                <View
-                  testID="result-icon-incorrect"
-                  style={[styles.cardIcon, { backgroundColor: theme.colors.errorStrong }]}
-                >
-                  <MaterialCommunityIcons
-                    name="close-circle"
-                    size={24}
-                    color={theme.colors.onAccent}
-                  />
+              {/* Skipped Card */}
+              <Card style={styles.breakdownCard}>
+                <View style={styles.cardContent}>
+                  <View
+                    testID="result-icon-skipped"
+                    style={[styles.cardIcon, { backgroundColor: theme.colors.warningStrong }]}
+                  >
+                    <MaterialCommunityIcons
+                      name="skip-next-circle"
+                      size={24}
+                      color={theme.colors.onAccent}
+                    />
+                  </View>
+                  <View style={styles.cardTextContainer}>
+                    <Text style={styles.cardNumber}>{skippedCount}</Text>
+                    <Text style={styles.cardLabel}>
+                      {t("quizSkipped", { defaultValue: "Skipped" })}
+                    </Text>
+                  </View>
                 </View>
-                <View style={styles.cardTextContainer}>
-                  <Text style={styles.cardNumber}>{incorrectCount}</Text>
-                  <Text style={styles.cardLabel}>
-                    {t("quizIncorrect", { defaultValue: "Incorrect" })}
-                  </Text>
-                </View>
-              </View>
-            </Card>
+              </Card>
+            </View>
+          </Animated.View>
 
-            {/* Skipped Card */}
-            <Card style={styles.breakdownCard}>
-              <View style={styles.cardContent}>
-                <View
-                  testID="result-icon-skipped"
-                  style={[styles.cardIcon, { backgroundColor: theme.colors.warningStrong }]}
-                >
-                  <MaterialCommunityIcons
-                    name="skip-next-circle"
-                    size={24}
-                    color={theme.colors.onAccent}
-                  />
-                </View>
-                <View style={styles.cardTextContainer}>
-                  <Text style={styles.cardNumber}>{skippedCount}</Text>
-                  <Text style={styles.cardLabel}>
-                    {t("quizSkipped", { defaultValue: "Skipped" })}
-                  </Text>
-                </View>
-              </View>
-            </Card>
-          </View>
-        </Animated.View>
+          {/* Action Buttons */}
+          <Animated.View entering={entering(3)} style={styles.actionsContainer}>
+            <Button
+              label={t("quizPlayAgain", { defaultValue: "Play Again" })}
+              onPress={handlePlayAgain}
+              accessibilityLabel={t("quizPlayAgain", { defaultValue: "Play Again" })}
+              variant="filled"
+              style={styles.primaryButton}
+            />
+            <Button
+              label={t("quizShareScore", { defaultValue: "Share Score" })}
+              onPress={handleShareScore}
+              accessibilityLabel={t("quizShareScore", { defaultValue: "Share Score" })}
+              variant="outlined"
+              style={styles.secondaryButton}
+            />
+          </Animated.View>
 
-        {/* Action Buttons */}
-        <Animated.View entering={entering(3)} style={styles.actionsContainer}>
-          <Button
-            label={t("quizPlayAgain", { defaultValue: "Play Again" })}
-            onPress={handlePlayAgain}
-            accessibilityLabel={t("quizPlayAgain", { defaultValue: "Play Again" })}
-            variant="filled"
-            style={styles.primaryButton}
-          />
-          <Button
-            label={t("quizShareScore", { defaultValue: "Share Score" })}
-            onPress={handleShareScore}
-            accessibilityLabel={t("quizShareScore", { defaultValue: "Share Score" })}
-            variant="outlined"
-            style={styles.secondaryButton}
-          />
-        </Animated.View>
-
-        {/* Floating Navigation Bar Placeholder */}
-        <View style={styles.navigationBarPlaceholder} />
-      </ScrollView>
+          {/* Floating Navigation Bar Placeholder */}
+          <View style={styles.navigationBarPlaceholder} />
+        </ScrollView>
+      </ContentContainer>
     </SafeAreaView>
   );
 }
@@ -328,8 +331,8 @@ const createStyles = (theme: ThemeContextType["theme"]) =>
       fontWeight: "700",
     },
     closeButton: {
-      width: 40,
-      height: 40,
+      width: commonTokens.touchTarget.minimum,
+      height: commonTokens.touchTarget.minimum,
       borderRadius: commonTokens.borderRadius.full,
       justifyContent: "center",
       alignItems: "center",

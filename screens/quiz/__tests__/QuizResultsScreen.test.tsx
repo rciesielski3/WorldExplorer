@@ -149,3 +149,27 @@ describe("QuizResultsScreen", () => {
     expect(mockReplace).toHaveBeenCalledWith(...expected);
   });
 });
+
+describe("QuizResultsScreen layout", () => {
+  beforeEach(() => {
+    mockRouteParams = { score: 1, questions: [{ answer: "A", selectedAnswer: "A" }] };
+  });
+
+  it("keeps the close button at the 48dp touch target", async () => {
+    const screen = renderQuizResultsScreen();
+    await act(async () => {});
+
+    const style = StyleSheet.flatten(
+      screen.getByLabelText("Close results and return to home").props.style,
+    );
+    expect(style.width).toBeGreaterThanOrEqual(48);
+    expect(style.height).toBeGreaterThanOrEqual(48);
+  });
+
+  it("wraps the content in the width-capped container", async () => {
+    const screen = renderQuizResultsScreen();
+    await act(async () => {});
+
+    expect(screen.getByTestId("content-container")).toBeTruthy();
+  });
+});

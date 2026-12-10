@@ -1,12 +1,33 @@
 # WorldExplorer Release Notes
 
-## 🚀 Latest Release: v2.1.3
+## 🚀 Latest Release: v2.2.0
+
+**Release Date:** December 2026
+**Version:** 2.2.0 (versionCode 158)
+**Platform:** Android (Google Play Store)
+
+**What's New:**
+
+- A fresh new look: an animated backdrop and a floating navigation bar
+- Home: a "Country of the day" card with a countdown to the next one, and a streak card showing your progress to the next milestone
+- Explore: new country cards in a two-column grid, with colors by region
+- Country page: redesigned header, fact tiles and a population bar
+- Quiz: instant feedback on every answer, a combo counter and a celebratory results screen
+- Settings: organized into sections, with a theme selector (system, light or dark) and nicer confirmation dialogs
+- Polished Map, Favorites, Comparison and Quiz Statistics screens
+- Loading skeletons and friendlier empty states across the app
+- Better support for tablets and the Reduce Motion setting
+
+---
+
+## v2.1.3
 
 **Release Date:** December 2026
 **Version:** 2.1.3 (versionCode 157)
 **Platform:** Android (Google Play Store)
 
 **What's New:**
+
 - New: the daily challenge now has its own short quiz about the country of the challenge (capital, flag, currency, language and region)
 - The daily challenge opens the country page first, so you can learn before you take the quiz
 - Fixed: quiz answers were not visible
@@ -25,6 +46,7 @@
 **Platform:** Android (Google Play Store)
 
 **What's New:**
+
 - 🔒 **Privacy & Consent** - Google consent dialog for ads in the EU and UK, with privacy options available in Settings
 - 💎 **Premium** - Buying premium reliably removes ads; restoring purchases now tells you whether purchases were restored, nothing was found to restore, or the restore failed
 - 🧠 **Better Quizzes** - Wrong answers are now more varied and less predictable; countries without a capital no longer break quiz questions
@@ -44,6 +66,7 @@
 Everything in v2.1.0, plus support for tablets, foldables and landscape, and a cleaner full-screen look on Android 15 and 16.
 
 **What's New:**
+
 - 📱 **Rotation & Large Screens** - Use WorldExplorer in landscape, on tablets, foldables and in split-screen; content stays centered and readable on wide displays
 - 🖼️ **Edge-to-Edge Display** - Content now fits correctly around the status bar and gesture/navigation bar on Android 15 and 16
 - 🎨 **Status Bar Icons** - Status bar icons follow the light/dark theme
@@ -51,10 +74,12 @@ Everything in v2.1.0, plus support for tablets, foldables and landscape, and a c
 - ⚙️ **Under the Hood** - Native crash symbols for faster stability fixes
 
 **Compatibility:**
+
 - Requires Android 11+ (API 30)
 - Targets Android 16 (API 36)
 
 **Build Info:**
+
 - **versionCode:** 155
 - **versionName:** 2.1.1
 
@@ -71,6 +96,7 @@ Everything in v2.1.0, plus support for tablets, foldables and landscape, and a c
 WorldExplorer v2.1 brings richer country information, powerful filtering tools, and polished UI for a refined exploration experience.
 
 **What's New:**
+
 - 🌍 **Enhanced Country Details** - Rich information, historical facts, culture insights, and more context
 - 🔍 **Advanced Explore Filtering** - Filter by region, population size, development level; sort by multiple options
 - ✨ **Polished UI** - Consistent typography (Inter font), refined color palette, improved visual hierarchy
@@ -79,11 +105,13 @@ WorldExplorer v2.1 brings richer country information, powerful filtering tools, 
 - ✅ **All v2.0.9 Features** - Daily Challenge, Quiz, Notifications, Favorites, Comparison tools
 
 **Compatibility:**
+
 - Requires Android 11+ (API 30)
 - Targets Android 16 (API 36)
 - All devices Android 11-16 supported
 
 **Build Info:**
+
 - **versionCode:** 154
 - **versionName:** 2.1.0
 - **Test Status:** 631+ tests passing
@@ -106,12 +134,14 @@ WorldExplorer v2.1 brings richer country information, powerful filtering tools, 
 WorldExplorer v2.0.9 includes critical SDK updates and compatibility improvements for continued Play Store eligibility.
 
 ### What's New:
+
 - ✅ **RevenueCat SDK Update** - Updated to v10.7.0 to resolve Play Store warnings about unnecessary API calls
 - 🔄 **Monthly Dataset Workflow** - Enhanced monthly countries dataset updates via GitHub Actions (#46)
 - 🛠️ **Dependency Management** - Updated react-native-purchases with latest optimizations
 - 📱 **All v2.0.7-2.0.8 Features** - Includes Daily Challenge, UI/UX Polish, and API 36 compliance
 
 ### Compatibility:
+
 - Requires Android 11+ (API 30)
 - Targets Android 16 (API 36) for Play Store compliance
 - RevenueCat SDK: 10.7.0
@@ -119,6 +149,7 @@ WorldExplorer v2.0.9 includes critical SDK updates and compatibility improvement
 - Expo: 53.0.0
 
 ### Build Info:
+
 - **versionCode:** 153
 - **versionName:** 2.0.9
 - **Build Status:** ✅ All tests passing (632/638)
@@ -141,6 +172,7 @@ Polished user interface with refined typography, improved spacing, and enhanced 
 - ✅ **Enhanced Tests** - Updated test coverage for styling changes
 
 **Build Info:**
+
 - **versionCode:** 152
 - **Status:** Merged (#45)
 
@@ -160,11 +192,13 @@ Major feature release introducing daily challenges and streak tracking to drive 
 - 🌐 **Comprehensive Localization** - 5 languages fully supported (EN, ES, FR, DE, PL)
 
 **API 36 Compliance:**
+
 - ✅ **Android 16 Target** - Updated targetSdkVersion to 36 (API 36)
 - ✅ **Compliance Deadline** - Achieved July 22, 2026 (40 days early)
 - ✅ **Backward Compatible** - Supports Android 11-16 (API 30-36)
 
 **Build Info:**
+
 - **versionCode:** 151
 - **Status:** Merged (#43)
 - **Tests:** 632/638 passing
@@ -174,6 +208,7 @@ Major feature release introducing daily challenges and streak tracking to drive 
 ## 🔧 Technical Details
 
 ### Technology Stack
+
 - **React Native:** 0.79.6
 - **Expo:** 53.0.0
 - **TypeScript:** 100% type-safe
@@ -182,6 +217,7 @@ Major feature release introducing daily challenges and streak tracking to drive 
 - **Testing:** Jest + React Native Testing Library
 
 ### Supported Languages
+
 - 🇺🇸 English (US)
 - 🇬🇧 English (GB)
 - 🇪🇸 Español (Spanish)
@@ -190,6 +226,7 @@ Major feature release introducing daily challenges and streak tracking to drive 
 - 🇵🇱 Polski (Polish)
 
 ### Key Features
+
 - 🌍 Explore world countries and details
 - 🎯 Quiz game with difficulty levels
 - ⭐ Favorites and comparison tools
@@ -204,10 +241,12 @@ Major feature release introducing daily challenges and streak tracking to drive 
 ## 📈 Known Issues & Limitations
 
 ### Test Suite
+
 - 6 async timeout issues in test suite (pre-existing, not API 36 related)
 - Expected: Addressed in v2.1
 
 ### Future Roadmap (v2.1+)
+
 - [ ] AdMob Premium integration (in review branch)
 - [ ] Enhanced country comparison tools
 - [ ] Expanded country details (maps, climate data)
@@ -219,17 +258,20 @@ Major feature release introducing daily challenges and streak tracking to drive 
 ## 🎯 Quality Metrics
 
 ### Test Coverage
+
 - **Total Tests:** 632/638 passing (99.1%)
 - **Unit Tests:** All core features covered
 - **Integration Tests:** Quiz, notifications, daily challenge
 - **E2E Tests:** Navigation, screen rendering
 
 ### Performance
+
 - **Bundle Size:** ~46 MB (AAB)
 - **Build Time:** ~10m via GitHub Actions
 - **Runtime:** Optimized for Android 11-16
 
 ### Security
+
 - ✅ 100% TypeScript (no `any` types)
 - ✅ Secure API key management
 - ✅ RevenueCat SDK up-to-date
@@ -239,19 +281,20 @@ Major feature release introducing daily challenges and streak tracking to drive 
 
 ## 🚀 Deployment History
 
-| Version | Release Date | Status | Notes |
-|---------|--------------|--------|-------|
-| v2.0.9 | 2026-09-20 | Ready | Play Store deployment ready |
-| v2.0.8 | 2026-08-XX | Live | UI/UX polish |
-| v2.0.7 | 2026-07-22 | Live | Daily Challenge + API 36 compliance |
-| v2.0.6 | 2026-07-XX | Live | UI Polish & Localization |
-| v2.0.2 | 2026-07-02 | Live | Production stability |
+| Version | Release Date | Status | Notes                               |
+| ------- | ------------ | ------ | ----------------------------------- |
+| v2.0.9  | 2026-09-20   | Ready  | Play Store deployment ready         |
+| v2.0.8  | 2026-08-XX   | Live   | UI/UX polish                        |
+| v2.0.7  | 2026-07-22   | Live   | Daily Challenge + API 36 compliance |
+| v2.0.6  | 2026-07-XX   | Live   | UI Polish & Localization            |
+| v2.0.2  | 2026-07-02   | Live   | Production stability                |
 
 ---
 
 ## 📞 Support & Feedback
 
 For issues, feature requests, or feedback:
+
 - **GitHub Issues:** https://github.com/rciesielski3/WorldExplorer/issues
 - **Bug Reports:** Include device/Android version and reproduction steps
 - **Feature Requests:** Describe use case and expected behavior
@@ -262,4 +305,4 @@ For issues, feature requests, or feedback:
 
 Thank you for exploring the world with WorldExplorer! We're committed to continuous improvement and appreciate your feedback.
 
-*Happy exploring! 🌍*
+_Happy exploring! 🌍_
