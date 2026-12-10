@@ -225,5 +225,6 @@
   "comparisonEmptyTitle": "Nie ma jeszcze czego porównać",
   "comparisonEmptyHint": "Dodaj dwa lub trzy kraje, aby zobaczyć je obok siebie.",
   "quizStatsEmptyTitle": "Brak quizów",
-  "quizStatsEmptyHint": "Ukończ quiz, a wyniki pojawią się tutaj."
+  "quizStatsEmptyHint": "Ukończ quiz, a wyniki pojawią się tutaj.",
+  "pickerEmptyHint": "Spróbuj innej nazwy."
 }

@@ -207,7 +207,7 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
                 <EmptyStateCard
                   icon="map-search-outline"
                   title={t("exploreEmptyState")}
-                  subtitle={t("exploreEmptyHint")}
+                  subtitle={t("pickerEmptyHint")}
                 />
               }
             />

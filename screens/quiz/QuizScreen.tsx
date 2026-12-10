@@ -43,6 +43,7 @@ type QuizScreenProps = StackScreenProps<RootStackParamList, "Quiz">;
 /** The routes of the floating navigation bar. */
 
 /** Size of a flag offered as an answer. */
+const QUIZ_OPTION_SKELETONS = ["a", "b", "c", "d"];
 const OPTION_FLAG_WIDTH = 96;
 const OPTION_FLAG_HEIGHT = 64;
 
@@ -739,7 +740,5 @@ const createLocalStyles = (theme: any) =>
 const QuizScreen = (props: QuizScreenProps) => (
   <QuizContent key={props.route.params?.countryQuiz ?? "random"} {...props} />
 );
-
-const QUIZ_OPTION_SKELETONS = ["a", "b", "c", "d"];
 
 export default QuizScreen;
