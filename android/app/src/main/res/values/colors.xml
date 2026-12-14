@@ -1,5 +1,7 @@
 <resources>
   <color name="splashscreen_background">#ffffff</color>
+  <!-- Activity window behind React Native: the DayNight default in light, the JS splash colour in dark. -->
+  <color name="app_window_background">#fafafa</color>
   <color name="iconBackground">#ffffff</color>
   <color name="colorPrimary">#023c69</color>
   <color name="colorPrimaryDark">#ffffff</color>
