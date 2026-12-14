@@ -562,7 +562,8 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
           </View>
         </ScrollView>
       </ContentContainer>
-      <AdBanner />
+      {/* No nav bar on this route, so the ad needs no spacer above it. */}
+      <AdBanner bottomSpacing={0} />
     </View>
   );
 };

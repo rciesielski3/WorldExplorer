@@ -961,3 +961,13 @@ describe("CountryDetailsScreen interaction gaps", () => {
     });
   });
 });
+
+describe("CountryDetailsScreen ad banner", () => {
+  // The nav bar is not shown on this route, so there is nothing to stay clear of.
+  it("leaves no nav bar spacer below the ad", async () => {
+    const { UNSAFE_getByType } = renderScreen();
+    await act(async () => {});
+
+    expect(UNSAFE_getByType("AdBanner" as never).props.bottomSpacing).toBe(0);
+  });
+});
