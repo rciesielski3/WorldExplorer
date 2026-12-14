@@ -130,22 +130,22 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
       style={styles.regionFilterRow}
       contentContainerStyle={styles.regionFilterContent}
     >
-      {target && placed && (
-        <Animated.View
-          testID="region-indicator"
-          pointerEvents="none"
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-          style={[
-            styles.regionFilterIndicator,
-            { top: target.y, height: target.height },
-            // `target.x` is measured from the physical left, while RN swaps
-            // `left` and `right` in RTL: there the left edge is named `right`.
-            I18nManager.isRTL && { left: undefined, right: 0 },
-            indicatorStyle,
-          ]}
-        />
-      )}
+      {/* Always mounted, hidden until measured: a view mounted after the shared
+          values were set would keep the initial animated width of 0. */}
+      <Animated.View
+        testID="region-indicator"
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        style={[
+          styles.regionFilterIndicator,
+          { top: target?.y ?? 0, height: target?.height ?? 0, opacity: target && placed ? 1 : 0 },
+          // `target.x` is measured from the physical left, while RN swaps
+          // `left` and `right` in RTL: there the left edge is named `right`.
+          I18nManager.isRTL && { left: undefined, right: 0 },
+          indicatorStyle,
+        ]}
+      />
       {REGION_FILTERS.map((filter) => {
         const isActive = activeKey === filter.key;
 

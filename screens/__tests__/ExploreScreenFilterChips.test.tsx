@@ -223,9 +223,15 @@ describe("ExploreScreen sliding chip indicator", () => {
     (useReducedMotion as jest.Mock).mockReturnValue(false);
   });
 
-  it("renders no indicator before the chips are measured", async () => {
+  // A view mounted after its shared values were set keeps the initial style
+  // (width 0) on a device, so the indicator has to exist before the first measurement.
+  it("keeps a hidden indicator mounted until the chips are measured", async () => {
     const screen = await renderExploreScreen();
-    expect(screen.queryByTestId("region-indicator", { includeHiddenElements: true })).toBeNull();
+    const indicator = () => screen.getByTestId("region-indicator", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(indicator().props.style).opacity).toBe(0);
+
+    layoutAllChips(screen);
+    expect(StyleSheet.flatten(indicator().props.style).opacity).toBe(1);
   });
 
   it("snaps to the active chip on first layout without sliding in from zero", async () => {
