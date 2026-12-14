@@ -39,9 +39,13 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   const favoritesRef = useRef<Set<string>>(new Set());
   const netInfo = useNetInfo();
 
-  // Whether the stored favorites could be read. A corrupt or unreadable value
-  // is "unknown", not "empty": reconcile must then never delete remote favorites.
-  const localKnownRef = useRef(true);
+  // Whether a stored favorites array was read. A missing, empty, corrupt or
+  // unreadable value is "unknown", not "empty": reconcile must then not treat
+  // the local set as the full list. Writing does not change this.
+  const localKnownRef = useRef(false);
+  // Codes removed in this session and not added back. While the local list is
+  // unknown, these are the only remote favorites reconcile may delete.
+  const removedRef = useRef<Set<string>>(new Set());
   // Settles when the initial load is done. A toggle waits for it, so it builds
   // on the loaded set and is neither overwritten by it nor saved over it.
   const loadPromiseRef = useRef<Promise<void> | null>(null);
@@ -62,14 +66,12 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
             const loaded = new Set<string>(
               parsed.filter((code): code is string => typeof code === "string"),
             );
+            localKnownRef.current = true;
             favoritesRef.current = loaded;
             setFavorites(loaded);
-          } else {
-            localKnownRef.current = false;
           }
         }
       } catch (error) {
-        localKnownRef.current = false;
         readFailedRef.current = true;
         logger.error("Failed to load favorites", {
           context: "FavoritesContext",
@@ -98,10 +100,10 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   /**
    * Reconcile the full local favorites set with Firestore: write anything
    * that's missing and delete anything remote that's no longer favorited
-   * locally. Used for full sync (e.g. when transitioning from offline to
+   * locally (only this session's removals while the local list is unknown). Used for full sync (e.g. when transitioning from offline to
    * online), not for routine per-toggle updates.
    */
-  const reconcileFavoritesWithFirebase = async (canDelete: boolean) => {
+  const reconcileFavoritesWithFirebase = async () => {
     try {
       const favoritesCollection = getFavoritesCollection();
       const snapshot = await getDocs(favoritesCollection);
@@ -110,9 +112,9 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
       const current = favoritesRef.current;
 
       const toAdd = Array.from(current).filter((code) => !remoteCodes.has(code));
-      const toDelete = canDelete
-        ? Array.from(remoteCodes).filter((code) => !current.has(code))
-        : [];
+      const toDelete = Array.from(remoteCodes).filter((code) =>
+        localKnownRef.current ? !current.has(code) : removedRef.current.has(code),
+      );
 
       await Promise.all([
         ...toAdd.map((countryCode) =>
@@ -145,7 +147,7 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   // delete every remote favorite.
   useEffect(() => {
     if (netInfo.isConnected && !isLoading) {
-      void reconcileFavoritesWithFirebase(localKnownRef.current);
+      void reconcileFavoritesWithFirebase();
     }
     // Re-runs on connectivity or load changes only; per-toggle changes are
     // synced in toggleFavorite.
@@ -162,15 +164,17 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
     }
     try {
       const stored = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
-      let parsed: unknown = [];
+      let parsed: unknown;
       try {
-        parsed = stored ? JSON.parse(stored) : [];
+        parsed = stored ? JSON.parse(stored) : undefined;
       } catch {
         // Readable but corrupt: nothing to keep, same as on a normal load.
       }
       if (Array.isArray(parsed)) {
         const merged = new Set(favoritesRef.current);
-        parsed.forEach((code) => typeof code === "string" && merged.add(code));
+        parsed.forEach(
+          (code) => typeof code === "string" && !removedRef.current.has(code) && merged.add(code),
+        );
         favoritesRef.current = merged;
         setFavorites(merged);
         localKnownRef.current = true;
@@ -193,8 +197,10 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
     const isRemoving = updated.has(countryCode);
     if (isRemoving) {
       updated.delete(countryCode);
+      removedRef.current.add(countryCode);
     } else {
       updated.add(countryCode);
+      removedRef.current.delete(countryCode);
     }
     favoritesRef.current = updated;
     setFavorites(updated);
