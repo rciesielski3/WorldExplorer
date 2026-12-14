@@ -4,6 +4,16 @@ import { FACT_TILE_MIN_WIDTH, FactTile } from "../FactTile";
 import { MODES, renderWithTheme, themeFor } from "./renderWithTheme";
 
 describe("FactTile", () => {
+  it.each(MODES)("fills the tile with the theme's tile gradient (%s)", async (mode) => {
+    const { findByTestId } = await renderWithTheme(
+      <FactTile icon="bank" label="Capital" value="Berlin" />,
+      mode,
+    );
+    expect((await findByTestId("fact-tile-Capital-gradient")).props.colors).toEqual(
+      themeFor(mode).tileGradient,
+    );
+  });
+
   it("renders label and value and reads as one element", async () => {
     const { findByTestId, getByText } = await renderWithTheme(
       <FactTile icon="bank" label="Capital" value="Berlin" />,

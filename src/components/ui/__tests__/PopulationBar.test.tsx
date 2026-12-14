@@ -19,6 +19,16 @@ describe("PopulationBar", () => {
     (useReducedMotion as jest.Mock).mockReturnValue(false);
   });
 
+  it.each(MODES)("fills the card with the theme's tile gradient (%s)", async (mode) => {
+    const { findByTestId } = await renderWithTheme(
+      <PopulationBar population={80_000_000} worldPopulation={WORLD} />,
+      mode,
+    );
+    expect((await findByTestId("population-bar-gradient")).props.colors).toEqual(
+      themeFor(mode).tileGradient,
+    );
+  });
+
   it("shows the value and the share of the world population", async () => {
     const { findByText, getByText } = await renderWithTheme(
       <PopulationBar population={80_000_000} worldPopulation={WORLD} />,

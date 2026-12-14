@@ -110,6 +110,12 @@ const palette = {
   glassDark: "rgba(34,46,72,0.78)",
   modalScrimLight: "rgba(8,20,40,0.5)",
   modalScrimDark: "rgba(0,0,0,0.6)",
+
+  // Fact tiles: a restrained sky-to-green tint, opaque so text contrast is fixed
+  tileLightFrom: "#E4F0FD",
+  tileLightTo: "#E7F6EC",
+  tileDarkFrom: "#2A3A60",
+  tileDarkTo: "#1F3D47",
 } as const;
 
 // ─── Common tokens (shared between light and dark themes) ──────────────────
@@ -391,6 +397,9 @@ export type ThemeHero = {
 export type RegionGradientKey =
   "Europe" | "Asia" | "Americas" | "Africa" | "Oceania" | "Antarctic" | "default";
 
+/** Opaque two-stop background of the country fact tiles. */
+export type TileGradient = readonly [string, string];
+
 /** Two-stop card gradient per region. Always draw text on top over a scrim. */
 export type RegionGradients = Record<RegionGradientKey, [string, string]>;
 
@@ -413,6 +422,7 @@ export type Theme = {
   overlay: ThemeOverlay;
   backdrop: ThemeBackdrop;
   hero: ThemeHero;
+  tileGradient: TileGradient;
   regionGradients: RegionGradients;
   spacing: typeof commonTokens.spacing;
   typography: TypographyStyles & TypographyShortcuts;
@@ -520,6 +530,7 @@ export const lightTheme = {
     scrim: palette.heroLightScrim,
     border: palette.heroLightBorder,
   } satisfies ThemeHero,
+  tileGradient: [palette.tileLightFrom, palette.tileLightTo] as TileGradient,
   regionGradients: {
     Europe: ["#5B8DEF", "#2F5FD0"],
     Asia: ["#F2994A", "#C2561A"],
@@ -623,6 +634,7 @@ export const darkTheme = {
     scrim: palette.heroDarkScrim,
     border: palette.heroDarkBorder,
   } satisfies ThemeHero,
+  tileGradient: [palette.tileDarkFrom, palette.tileDarkTo] as TileGradient,
   regionGradients: {
     Europe: ["#1D4ED8", "#1E3A8A"],
     Asia: ["#B45309", "#7C2D12"],

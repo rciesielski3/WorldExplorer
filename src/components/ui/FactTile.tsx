@@ -21,18 +21,19 @@ export interface FactTileProps {
 }
 
 /**
- * Glass tile with a small label and a value. Read as one element
+ * Tinted tile with a small label and a value. Read as one element
  * ("label: value"); the text wraps instead of truncating so large font scales
  * and long values (several languages) stay complete.
  */
 function FactTileBase({ icon, label, value }: FactTileProps) {
   const { theme } = useTheme();
-  const { colors } = theme;
+  const { colors, tileGradient } = theme;
 
   return (
     <View style={styles.cell}>
       <Card
         variant="glass"
+        gradient={tileGradient}
         testID={`fact-tile-${label}`}
         accessibilityLabel={`${label}: ${value}`}
         style={styles.tile}

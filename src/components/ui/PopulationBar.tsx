@@ -71,7 +71,7 @@ export function PopulationBar({ population, worldPopulation }: PopulationBarProp
 
   if (share === null) return null;
 
-  const { colors } = theme;
+  const { colors, tileGradient } = theme;
   const value = formatPopulation(population) ?? String(population);
   const shareLabel =
     share < MIN_SHOWN_SHARE_PERCENT
@@ -83,6 +83,7 @@ export function PopulationBar({ population, worldPopulation }: PopulationBarProp
   return (
     <Card
       variant="glass"
+      gradient={tileGradient}
       testID="population-bar"
       accessibilityLabel={`${t("population")}: ${value}. ${shareLabel}`}
       style={styles.card}

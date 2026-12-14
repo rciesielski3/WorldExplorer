@@ -1,6 +1,7 @@
 import React from "react";
-import { Pressable, ViewStyle } from "react-native";
+import { Pressable, StyleSheet, ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { useTheme } from "../../../context/ThemeContext";
 import { commonTokens } from "../../../theme/tokens";
 
@@ -17,6 +18,8 @@ interface CardProps {
    * which Android would render through the translucent fill.
    */
   variant?: "solid" | "glass";
+  /** Opaque background drawn behind the content, in place of the variant's fill. */
+  gradient?: readonly [string, string];
   testID?: string;
   accessibilityLabel?: string;
 }
@@ -28,6 +31,7 @@ export function Card({
   containerStyle,
   elevation = "sm",
   variant = "solid",
+  gradient,
   testID = "card",
   accessibilityLabel,
 }: CardProps) {
@@ -63,6 +67,16 @@ export function Card({
           style,
         ]}
       >
+        {gradient ? (
+          <LinearGradient
+            testID={`${testID}-gradient`}
+            colors={gradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { borderRadius: commonTokens.borderRadius.lg - 1 }]}
+          />
+        ) : null}
         {children}
       </Animated.View>
     </Pressable>
