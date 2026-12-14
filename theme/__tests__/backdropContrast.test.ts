@@ -134,3 +134,24 @@ describe.each([
     expect(alpha).toBeLessThan(1);
   });
 });
+
+const WHITE: Rgba = [255, 255, 255, 1];
+
+describe.each([
+  ["light", lightTheme],
+  ["dark", darkTheme],
+])("hero call to action and region cards (%s)", (_name, theme) => {
+  it("keeps hero.via text on the white button at 4.5:1", () => {
+    expect(ratio(parse(theme.hero.via), WHITE)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // CountryCard and the country header draw white text over a region gradient + hero.scrim.
+  it.each(Object.entries(theme.regionGradients))(
+    "white text over the %s gradient + scrim keeps 4.5:1",
+    (_region, stops) => {
+      for (const stop of stops) {
+        expect(ratio(WHITE, over(theme.hero.scrim, parse(stop)))).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+});

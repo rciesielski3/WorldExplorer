@@ -129,6 +129,23 @@ describe("HeroDailyCountry", () => {
     expect(name.props.numberOfLines).toBeUndefined();
   });
 
+  it.each(MODES)(
+    "is set off from the backdrop by a light border and a shadow (%s)",
+    async (mode) => {
+      const theme = themeFor(mode);
+      const { findByTestId } = await renderWithTheme(
+        <HeroDailyCountry country={japan} onPress={jest.fn()} />,
+        mode,
+      );
+      const style = StyleSheet.flatten((await findByTestId("hero-daily-country")).props.style);
+      expect(style.borderWidth).toBe(1);
+      expect(style.borderColor).toBe(theme.hero.border);
+      expect(style.elevation).toBe(theme.shadows.lg.elevation);
+      // Android draws elevation only for a view with a background.
+      expect(style.backgroundColor).toBe(theme.hero.via);
+    },
+  );
+
   describe("CTA shimmer", () => {
     type Style = { transform: Array<Record<string, number | string>> };
 

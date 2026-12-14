@@ -244,7 +244,20 @@ export function HeroDailyCountry({
 
   return (
     <Animated.View entering={entering(0)} style={styles.entering}>
-      <View testID="hero-daily-country" onLayout={onLayout} style={styles.container}>
+      <View
+        testID="hero-daily-country"
+        onLayout={onLayout}
+        style={[
+          styles.container,
+          theme.shadows.lg,
+          {
+            borderColor: hero.border,
+            // Android draws elevation only for a view with a background.
+            backgroundColor: hero.via,
+            shadowColor: colors.shadow,
+          },
+        ]}
+      >
         <LinearGradient
           colors={[hero.from, hero.via, hero.to]}
           start={{ x: 0, y: 0 }}
@@ -301,6 +314,7 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: commonTokens.borderRadius.xl,
     padding: commonTokens.spacing.md,
+    borderWidth: 1,
     overflow: "hidden",
     width: "100%",
   },

@@ -96,10 +96,14 @@ const palette = {
   heroLightVia: "#2F6FE4",
   heroLightTo: "#6D5AE6",
   heroLightScrim: "rgba(8,20,40,0.45)",
-  heroDarkFrom: "#1D4ED8",
-  heroDarkVia: "#0E7490",
-  heroDarkTo: "#6D28D9",
-  heroDarkScrim: "rgba(0,0,0,0.40)",
+  heroDarkFrom: "#2F80FF",
+  heroDarkVia: "#7C3AED",
+  heroDarkTo: "#DB2777",
+  heroDarkScrim: "rgba(0,0,0,0.15)",
+
+  // Hairline that separates the hero from the backdrop
+  heroLightBorder: "rgba(255,255,255,0.45)",
+  heroDarkBorder: "rgba(255,255,255,0.28)",
 
   // Glass card fill: `surface` at 78 % alpha (no blur dependency) and the dim behind dialogs
   glassLight: "rgba(255,255,255,0.78)",
@@ -367,7 +371,13 @@ export type ThemeOverlay = {
 export type ThemeBackdrop = { a: string; b: string; c: string; grid: string };
 
 /** Hero gradient stops plus the scrim that keeps text on top at AA contrast. */
-export type ThemeHero = { from: string; via: string; to: string; scrim: string };
+export type ThemeHero = {
+  from: string;
+  via: string;
+  to: string;
+  scrim: string;
+  border: string;
+};
 
 export type RegionGradientKey =
   "Europe" | "Asia" | "Americas" | "Africa" | "Oceania" | "Antarctic" | "default";
@@ -498,6 +508,7 @@ export const lightTheme = {
     via: palette.heroLightVia,
     to: palette.heroLightTo,
     scrim: palette.heroLightScrim,
+    border: palette.heroLightBorder,
   } satisfies ThemeHero,
   regionGradients: {
     Europe: ["#5B8DEF", "#2F5FD0"],
@@ -599,6 +610,7 @@ export const darkTheme = {
     via: palette.heroDarkVia,
     to: palette.heroDarkTo,
     scrim: palette.heroDarkScrim,
+    border: palette.heroDarkBorder,
   } satisfies ThemeHero,
   regionGradients: {
     Europe: ["#1D4ED8", "#1E3A8A"],
