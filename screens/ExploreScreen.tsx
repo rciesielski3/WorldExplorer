@@ -1,6 +1,7 @@
 import React from "react";
 import {
   FlatList,
+  I18nManager,
   Text,
   View,
   TouchableOpacity,
@@ -138,6 +139,9 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
           style={[
             styles.regionFilterIndicator,
             { top: target.y, height: target.height },
+            // `target.x` is measured from the physical left, while RN swaps
+            // `left` and `right` in RTL: there the left edge is named `right`.
+            I18nManager.isRTL && { left: undefined, right: 0 },
             indicatorStyle,
           ]}
         />

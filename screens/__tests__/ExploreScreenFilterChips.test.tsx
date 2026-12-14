@@ -1,5 +1,5 @@
 import React from "react";
-import { FlatList, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { I18nManager, FlatList, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import type { TextStyle, ViewStyle } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
@@ -246,6 +246,28 @@ describe("ExploreScreen sliding chip indicator", () => {
 
     expect(withSpring).toHaveBeenCalledWith(layoutOf(2).x, motion.spring.soft);
     expect(withSpring).toHaveBeenCalledWith(layoutOf(2).width, motion.spring.soft);
+  });
+
+  // onLayout reports `x` from the physical left in both directions, but RN swaps
+  // `left` and `right` in RTL, so the anchor has to be named `right` there.
+  it.each([
+    ["left-to-right", false, 0, undefined],
+    ["right-to-left", true, undefined, 0],
+  ])("anchors the indicator at the physical left in %s", async (_name, isRTL, left, right) => {
+    const rtl = jest.replaceProperty(I18nManager, "isRTL", isRTL);
+    try {
+      const screen = await renderExploreScreen();
+      layoutAllChips(screen);
+      fireEvent.press(screen.getByLabelText("Asia"));
+
+      const style = StyleSheet.flatten(
+        screen.getByTestId("region-indicator", { includeHiddenElements: true }).props.style,
+      );
+      expect([style.left, style.right]).toEqual([left, right]);
+      expect(withSpring).toHaveBeenCalledWith(layoutOf(2).x, motion.spring.soft);
+    } finally {
+      rtl.restore();
+    }
   });
 
   it("jumps without animation under reduced motion", async () => {

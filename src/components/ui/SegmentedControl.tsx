@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
+import { I18nManager, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -44,7 +44,9 @@ export function SegmentedControl<T extends string>({
   const offset = useSharedValue(activeIndex * segmentWidth);
   const previous = useRef({ index: activeIndex, width: segmentWidth });
   useEffect(() => {
-    const target = activeIndex * segmentWidth;
+    // In RTL the row is mirrored and `left` anchors the indicator at the right,
+    // but translateX is not mirrored.
+    const target = (I18nManager.isRTL ? -1 : 1) * activeIndex * segmentWidth;
     // Spring only when the active segment changes; a layout or width change
     // snaps, so the indicator does not slide in from x = 0.
     const indexChanged = previous.current.index !== activeIndex;
