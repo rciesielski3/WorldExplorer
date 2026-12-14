@@ -14,6 +14,7 @@ import {
   type Country,
 } from "../utils/countries";
 import { FLAG_ASSETS } from "../utils/flagAssets";
+import { normalizeSearchText } from "../utils/normalize";
 import { SkeletonList } from "../src/components/ui/SkeletonList";
 import { SearchBar } from "../src/components/ui/SearchBar";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
@@ -45,7 +46,7 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
   }, [favoriteCodes.join(",")]);
 
   const filteredCountries = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const query = normalizeSearchText(searchQuery.trim());
     if (!query) return favoriteCountries;
     return favoriteCountries.filter((c) => getSearchableCountryText(c).includes(query));
   }, [favoriteCountries, searchQuery]);

@@ -59,6 +59,20 @@ describe("FavoritesScreen", () => {
     expect(getByTestId("favorite-card-FR")).toBeTruthy();
   });
 
+  it.each([
+    ["an accented query", "CI", "Côte"],
+    ["a Polish name with ł", "IT", "Włochy"],
+  ])("finds a favorite by %s", async (_case, code, query) => {
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify([code, "US"]));
+    const { getByTestId, queryByTestId } = renderFavoritesScreen();
+    await act(async () => {});
+
+    fireEvent.changeText(getByTestId("search-input"), query);
+
+    expect(queryByTestId(`favorite-card-${code}`)).toBeTruthy();
+    expect(queryByTestId("favorite-card-US")).toBeNull();
+  });
+
   it("draws the screen background in both the empty and the filled state", async () => {
     const empty = renderFavoritesScreen();
     await act(async () => {});
