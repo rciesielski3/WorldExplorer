@@ -456,3 +456,30 @@ describe("the two keys are written together", () => {
     expect(JSON.parse((await realGetItem(KEY)) as string).sort()).toEqual(["PL", "US"]);
   });
 });
+
+describe("deletes while the favorites cannot be read", () => {
+  it("deletes nothing, keeping a pending code that may be a stored favorite", async () => {
+    await store(KEY, ["US"]);
+    await store(PENDING, ["US"]);
+    failReads(KEY, 1);
+    await mount();
+
+    expect(logger.info).toHaveBeenCalledWith(
+      "Favorites reconciled with Firebase",
+      expect.anything(),
+    );
+    expect(deleteDoc).not.toHaveBeenCalled();
+    expect(await pendingList()).toEqual(["US"]);
+  });
+
+  it("deletes pending removals again once a retried read succeeds", async () => {
+    await store(PENDING, ["FR"]);
+    failReads(KEY, 1);
+    setOnline(false);
+    const { press, connect } = await mount();
+    await press("PL");
+    await connect(true);
+
+    expect(deleted()).toEqual(["FR"]);
+  });
+});

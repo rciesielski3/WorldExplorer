@@ -208,7 +208,10 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
       const current = favoritesRef.current;
 
       const toAdd = Array.from(current).filter((code) => !remoteCodes.has(code));
-      const toDelete = Array.from(pendingRemovalsRef.current).filter((code) => !current.has(code));
+      // None while the favorites are unread: a pending code may be one of them.
+      const toDelete = readFailedRef.current
+        ? []
+        : Array.from(pendingRemovalsRef.current).filter((code) => !current.has(code));
 
       await Promise.all([
         ...toAdd.map((countryCode) =>
