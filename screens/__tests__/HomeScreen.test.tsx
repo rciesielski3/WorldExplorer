@@ -9,7 +9,7 @@ import { countries } from "../../utils/countries";
 import { logger } from "../../utils/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useReducedMotion } from "react-native-reanimated";
-import { lightTheme, motion } from "../../theme/tokens";
+import { commonTokens, lightTheme, motion } from "../../theme/tokens";
 import { parse, ratio } from "../../tests/contrast";
 import { CELEBRATED_KEY } from "../../utils/streak";
 import { ThemeProvider } from "../../context/ThemeContext";
@@ -55,8 +55,6 @@ const renderHomeScreen = () =>
       </ThemeProvider>
     </WithSafeArea>,
   );
-
-import { commonTokens } from "../../theme/tokens";
 
 describe("HomeScreen", () => {
   beforeEach(() => {
