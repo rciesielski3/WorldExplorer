@@ -16,6 +16,8 @@ interface SearchBarProps {
    * can reset the field (e.g. "clear filters") without remounting it.
    */
   value?: string;
+  /** Solid outlined box, for a field that sits directly on the screen backdrop. */
+  filled?: boolean;
 }
 
 export const SearchBar: React.FC<SearchBarProps> = ({
@@ -24,6 +26,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   style,
   initialValue = "",
   value,
+  filled = false,
 }) => {
   const [query, setQuery] = useState(value ?? initialValue);
   const [focused, setFocused] = useState(false);
@@ -48,16 +51,20 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         style,
         {
           borderWidth: commonTokens.focusRingWidth,
-          borderColor: focused ? colors.primary : "transparent",
+          borderColor: focused ? colors.primary : filled ? colors.border : "transparent",
         },
+        filled && { backgroundColor: colors.surface },
       ]}
     >
       <MaterialCommunityIcons name="magnify" size={20} color={colors.text} style={styles.icon} />
       <TextInput
-        style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceVariant }]}
+        style={[
+          styles.input,
+          { color: colors.text, backgroundColor: filled ? "transparent" : colors.surfaceVariant },
+        ]}
         placeholder={placeholder}
         accessibilityLabel={placeholder}
-        placeholderTextColor={colors.textTertiary}
+        placeholderTextColor={colors.textSubtle}
         value={query}
         onChangeText={(text) => {
           setQuery(text);

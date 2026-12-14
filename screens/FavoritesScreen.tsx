@@ -150,6 +150,7 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
           initialValue={searchQuery}
           placeholder={t("searchCountries")}
           style={localStyles.searchBar}
+          filled
         />
         <FlatList
           data={filteredCountries}

@@ -1,7 +1,8 @@
 import "react-native-gesture-handler/jestSetup";
 import React from "react";
 import { render, fireEvent, act } from "@testing-library/react-native";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { lightTheme } from "../../theme/tokens";
 import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -63,6 +64,15 @@ describe("FavoritesScreen", () => {
 
     expect(queryByTestId("favorite-card-US")).toBeNull();
     expect(getByTestId("favorite-card-FR")).toBeTruthy();
+  });
+
+  it("draws the search field as a filled box", async () => {
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(["US"]));
+    const { getByTestId } = renderFavoritesScreen();
+    await act(async () => {});
+
+    const box = StyleSheet.flatten(getByTestId("search-container").props.style);
+    expect(box.backgroundColor).toBe(lightTheme.colors.surface);
   });
 
   it.each([
