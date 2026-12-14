@@ -7,21 +7,21 @@ Shipping only the happy path is a defect, not a polish item.
 
 For each data-driven view, answer in the PR description:
 
-| State | Question | Existing building block |
-|-------|----------|-------------------------|
-| Loading | What does the user see in the first 300ms, and after 1s? | `ActivityIndicator` (see `screens/CountryDetailsScreen.tsx`), `ProgressBar` |
-| Empty | Why is it empty and what can they do next? | `src/components/ui/EmptyStateCard.tsx` |
-| Error | What failed and how do they recover? | `src/components/ui/ErrorCard.tsx`, `RetryErrorBanner.tsx`, `ErrorBoundary` |
-| Offline | Does it work, degrade, or explain? | `@react-native-community/netinfo` (`useNetInfo`, used in `context/FavoritesContext.tsx`) |
+| State   | Question                                                 | Existing building block                                                                  |
+| ------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Loading | What does the user see in the first 300ms, and after 1s? | `ActivityIndicator` (see `screens/CountryDetailsScreen.tsx`), `ProgressBar`              |
+| Empty   | Why is it empty and what can they do next?               | `src/components/ui/EmptyStateCard.tsx`                                                   |
+| Error   | What failed and how do they recover?                     | `src/components/ui/ErrorCard.tsx`, `ErrorBoundary`                                       |
+| Offline | Does it work, degrade, or explain?                       | `@react-native-community/netinfo` (`useNetInfo`, used in `context/FavoritesContext.tsx`) |
 
 ## Loading
 
-| Duration | Pattern |
-|----------|---------|
-| Under 300ms | No indicator; avoid a flash of spinner |
-| 300ms to 1s | Small spinner or inline progress |
-| 1s to 5s, known structure | Placeholder that preserves layout (skeleton) |
-| Over 5s | Determinate progress or a message that says what is happening |
+| Duration                  | Pattern                                                       |
+| ------------------------- | ------------------------------------------------------------- |
+| Under 300ms               | No indicator; avoid a flash of spinner                        |
+| 300ms to 1s               | Small spinner or inline progress                              |
+| 1s to 5s, known structure | Placeholder that preserves layout (skeleton)                  |
+| Over 5s                   | Determinate progress or a message that says what is happening |
 
 - `ActivityIndicator` is the only loading primitive used in the repo today; there is no skeleton
   component. Add one under `src/components/ui/` (token colors from `surfaceVariant`, `radius` tokens) only
@@ -42,21 +42,21 @@ An empty state teaches. It has three parts: a headline, one sentence of explanat
 ```tsx
 <EmptyStateCard
   icon="map-search-outline"
-  title={t('explore.noResults')}
-  subtitle={t('explore.noResultsHint')}
-  actionLabel={t('explore.clearFilters')}
+  title={t("explore.noResults")}
+  subtitle={t("explore.noResultsHint")}
+  actionLabel={t("explore.clearFilters")}
   onAction={clearFilters}
 />
 ```
 
 `EmptyStateCard` props: `icon`, `title`, `subtitle`, `actionLabel`, `onAction`, `showAction`, `testID`.
 
-| Kind | Example here | Guidance |
-|------|--------------|----------|
-| First use | No favorites, no quiz history | Explain the benefit and point to the action that fills it |
-| No results | Search or filter in Explore | Name the cause; offer "clear filters" |
-| Cleared | Everything done | Short positive confirmation; no CTA needed |
-| Permission or capability off | Notifications disabled | Say what is missing and how to enable it |
+| Kind                         | Example here                  | Guidance                                                  |
+| ---------------------------- | ----------------------------- | --------------------------------------------------------- |
+| First use                    | No favorites, no quiz history | Explain the benefit and point to the action that fills it |
+| No results                   | Search or filter in Explore   | Name the cause; offer "clear filters"                     |
+| Cleared                      | Everything done               | Short positive confirmation; no CTA needed                |
+| Permission or capability off | Notifications disabled        | Say what is missing and how to enable it                  |
 
 Never show a bare "No data". Strings are localized in all five locale files.
 
@@ -65,13 +65,13 @@ Never show a bare "No data". Strings are localized in all five locale files.
 Pick the pattern by type. `types/errors.ts` already classifies failures (`ApiError`, `classifyError`,
 `createApiError`, `ERRORS`), so map the type to the UI rather than showing raw messages.
 
-| Type | Pattern | Component |
-|------|---------|-----------|
-| Network down | Non-blocking banner with retry; keep content | `RetryErrorBanner` (`visible`, `onRetry`, `retryCount`, `maxRetries`, `isRetrying`) |
-| Request failed, retryable | Inline card with retry | `ErrorCard` with `onRetry` (shown when the error is retryable) |
-| Validation | Inline text under the field (`Input` has no error prop yet: render a `Text` with `theme.colors.error` and an icon), announced to TalkBack | `AccessibilityInfo.announceForAccessibility` |
-| Unrecoverable render error | Full-screen fallback with a way back | `src/components/ErrorBoundary.tsx` |
-| Purchase or restore failure | Say what happened and that the user was not charged (if true); offer retry and restore | Handled via `PremiumContext`; do not swallow errors silently |
+| Type                        | Pattern                                                                                                                                   | Component                                                          |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Network down                | Non-blocking card with retry; keep content                                                                                                | `ErrorCard` (`error`, `onRetry`, `onDismiss`, `showDismissButton`) |
+| Request failed, retryable   | Inline card with retry                                                                                                                    | `ErrorCard` with `onRetry` (shown when the error is retryable)     |
+| Validation                  | Inline text under the field (`Input` has no error prop yet: render a `Text` with `theme.colors.error` and an icon), announced to TalkBack | `AccessibilityInfo.announceForAccessibility`                       |
+| Unrecoverable render error  | Full-screen fallback with a way back                                                                                                      | `src/components/ErrorBoundary.tsx`                                 |
+| Purchase or restore failure | Say what happened and that the user was not charged (if true); offer retry and restore                                                    | Handled via `PremiumContext`; do not swallow errors silently       |
 
 Rules:
 
