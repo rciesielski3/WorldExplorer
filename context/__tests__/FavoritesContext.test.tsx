@@ -340,19 +340,22 @@ describe("FavoritesContext", () => {
       getItem.mockImplementation((key: string) =>
         key === KEY && failures-- > 0 ? Promise.reject(new Error("disk")) : read(key),
       );
-      (AsyncStorage.multiSet as jest.Mock).mockClear();
-      const { getByTestId } = render(
-        <FavoritesProvider>
-          <Toggle code="PL" />
-        </FavoritesProvider>,
-      );
-      await act(async () => {});
-      await press(getByTestId as never);
+      try {
+        (AsyncStorage.multiSet as jest.Mock).mockClear();
+        const { getByTestId } = render(
+          <FavoritesProvider>
+            <Toggle code="PL" />
+          </FavoritesProvider>,
+        );
+        await act(async () => {});
+        await press(getByTestId as never);
 
-      expect(AsyncStorage.multiSet).not.toHaveBeenCalled();
-      getItem.mockImplementation(read);
-      expect(await AsyncStorage.getItem(KEY)).toBe(JSON.stringify(["US"]));
-      expect(getByTestId("list").props.children).toBe("PL");
+        expect(AsyncStorage.multiSet).not.toHaveBeenCalled();
+        expect(await AsyncStorage.getItem(KEY)).toBe(JSON.stringify(["US"]));
+        expect(getByTestId("list").props.children).toBe("PL");
+      } finally {
+        getItem.mockImplementation(read);
+      }
     });
 
     it("merges the retried read into the toggle when the retry succeeds", async () => {

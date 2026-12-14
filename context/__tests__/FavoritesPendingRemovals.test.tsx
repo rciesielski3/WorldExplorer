@@ -500,3 +500,19 @@ describe("deletes while the favorites cannot be read", () => {
     expect(deleted()).toEqual(["FR"]);
   });
 });
+
+describe("a failed save", () => {
+  it("is repaired by the next one, so a removal is not lost", async () => {
+    await store(KEY, ["US"]);
+    setOnline(false);
+    const { press } = await mount();
+    multiSet.mockRejectedValueOnce(new Error("disk"));
+    await press("US");
+    expect(await pendingList()).toBeNull();
+
+    await press("PL");
+
+    expect(await realGetItem(KEY)).toBe('["PL"]');
+    expect(await pendingList()).toEqual(["US"]);
+  });
+});

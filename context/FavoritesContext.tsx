@@ -309,9 +309,10 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
     setFavorites(updated);
 
     // Favorites are not written while the stored value could not be read: it may
-    // be valid and must not be replaced by a list built from empty state. An
-    // unread removal list may still hold a code that was just added back.
-    await persist(writable, pendingChanged || pendingReadFailedRef.current);
+    // be valid and must not be replaced by a list built from empty state. The
+    // removals are saved along with them, which repairs an earlier failed save;
+    // an unread removal list may still hold a code that was just added back.
+    await persist(writable, writable || pendingChanged || pendingReadFailedRef.current);
 
     // Sync this single change to Firebase in real time when online, instead
     // of waiting for the next full reconciliation pass.
