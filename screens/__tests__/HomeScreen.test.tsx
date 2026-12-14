@@ -16,7 +16,7 @@ import { useQuizHistory } from "../../context/QuizHistoryContext";
 // "en" language) so `useTranslation()` inside HomeScreen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
 import { WithSafeArea } from "../../tests/safeAreaTestUtils";
-import "../../i18n";
+import i18n from "../../i18n";
 
 // lottie-react-native renders a native animation view; HomeScreen's hero
 // section plays an explore.json animation via <LottieView>, which has no
@@ -426,7 +426,11 @@ describe("HomeScreen", () => {
 
     it("rolls over the week row and picks a new daily challenge", async () => {
       await AsyncStorage.clear();
-      const getSessions = jest.fn(() => []);
+      // Sunday, the last day of the Monday-first week.
+      const sunday = new Date(2026, 11, 13, 12, 0, 0).getTime();
+      const getSessions = () => [
+        { id: "a", timestamp: sunday, difficulty: "easy" as const, score: 1, timeTaken: 1 },
+      ];
       (useQuizHistory as jest.Mock).mockReturnValue({
         getStats: () => ({ ...defaultStats, currentStreak: 2 }),
         getSessions,
@@ -434,20 +438,22 @@ describe("HomeScreen", () => {
         clearHistory: jest.fn(),
         isLoading: false,
       });
-      jest.useFakeTimers().setSystemTime(new Date(2026, 11, 9, 23, 59, 58));
-      renderHomeScreen();
+      jest.useFakeTimers().setSystemTime(new Date(2026, 11, 13, 23, 59, 58));
+      const { getByTestId } = renderHomeScreen();
       await act(async () => {});
       const storedDate = async () =>
         JSON.parse((await AsyncStorage.getItem("worldexplorer_daily_challenge"))!).dateKey;
-      expect(await storedDate()).toBe("2026-12-09");
-      getSessions.mockClear();
+      expect(await storedDate()).toBe("2026-12-13");
+      const streakLabel = () => getByTestId("streak-badge").props.accessibilityLabel;
+      const week = (count: number) => i18n.t("streakWeekActive", { count });
+      expect(streakLabel()).toContain(week(1));
 
       await act(async () => {
         jest.advanceTimersByTime(4000);
       });
 
-      expect(getSessions).toHaveBeenCalled();
-      expect(await storedDate()).toBe("2026-12-10");
+      expect(streakLabel()).toContain(week(0));
+      expect(await storedDate()).toBe("2026-12-14");
     });
   });
 
