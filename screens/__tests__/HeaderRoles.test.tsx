@@ -14,8 +14,8 @@ import i18n from "../../i18n";
 
 jest.mock("../../src/components/AdBanner", () => "AdBanner");
 jest.mock("react-native-maps", () => {
-  const React = require("react");
-  const { View } = require("react-native");
+  const React = jest.requireActual("react");
+  const { View } = jest.requireActual("react-native");
   const Passthrough = (props: object) => React.createElement(View, props);
   return { __esModule: true, default: Passthrough, Marker: Passthrough };
 });

@@ -406,6 +406,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
                 {getStats().totalQuizzes > 0 && (
                   <Button
                     label={t("quizStatistics")}
+                    accessibilityLabel={t("quizStatistics")}
                     accessibilityHint={t("a11yViewQuizStats")}
                     variant="outlined"
                     onPress={() => navigation.navigate("QuizStats")}
