@@ -23,7 +23,7 @@ import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityI
 import { StackScreenProps } from "@react-navigation/stack";
 
 import { useTheme, type ThemeContextType } from "../context/ThemeContext";
-import { commonTokens, fixedColors, motion } from "../theme/tokens";
+import { commonTokens, fixedColors, motion, spacing } from "../theme/tokens";
 import { useNavBarInset } from "../hooks/useNavBarInset";
 import { useMotion } from "../hooks/useMotion";
 import { useScreenActive } from "../hooks/useScreenActive";
@@ -34,7 +34,10 @@ import { triggerLightHaptic } from "../utils/haptics";
 import { getLocalizedCountryName } from "../utils/countries";
 import type { RootStackParamList } from "../types/navigation";
 
+// Start offset of the hidden info card: any distance beyond its height, so it enters from below.
 const CARD_SLIDE_DISTANCE = 400;
+const CARD_PADDING = spacing.lg;
+const CARD_CLOSE_OFFSET = spacing.xs;
 const FLY_TO_MS = 450;
 const PIN_SETTLE_MS = 500;
 const ZOOM_MS = 280;
@@ -168,7 +171,7 @@ const CountryInfoCard = ({
         <MaterialCommunityIcons name="close" size={20} color={theme.colors.text} />
       </TouchableOpacity>
 
-      <View style={styles.infoCardContent}>
+      <View testID="map-info-card-content" style={styles.infoCardContent}>
         {country?.flagPath ? (
           <Image source={FLAG_ASSETS[country.flagPath]} style={styles.infoCardFlag} />
         ) : null}
@@ -523,7 +526,7 @@ const styles = StyleSheet.create({
     right: 0,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    padding: 24,
+    padding: CARD_PADDING,
     paddingTop: 20,
     borderTopWidth: 1,
     zIndex: 20,
@@ -534,16 +537,16 @@ const styles = StyleSheet.create({
   },
   infoCardClose: {
     position: "absolute",
-    top: 4,
-    right: 4,
+    top: CARD_CLOSE_OFFSET,
+    right: CARD_CLOSE_OFFSET,
     minWidth: commonTokens.touchTarget.minimum,
     minHeight: commonTokens.touchTarget.minimum,
     alignItems: "center",
     justifyContent: "center",
   },
   infoCardContent: {
-    // Keeps the name clear of the 48dp close control.
-    paddingRight: 28,
+    // Keeps the name clear of the close control, which reaches into the card padding.
+    paddingRight: CARD_CLOSE_OFFSET + commonTokens.touchTarget.minimum - CARD_PADDING,
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
