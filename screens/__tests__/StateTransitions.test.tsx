@@ -91,7 +91,7 @@ describe("Favorites loading transitions", () => {
 });
 
 describe("QuizStats loading transitions", () => {
-  const stats = () => <QuizStatsScreen />;
+  const stats = () => <QuizStatsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />;
 
   it("goes loading -> empty: tiles and empty card replace skeletons", async () => {
     mockForceLoading = true;

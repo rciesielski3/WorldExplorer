@@ -193,11 +193,11 @@ describe("TopBar Component", () => {
   });
 
   describe("Background Color", () => {
-    it("should use theme surface color", async () => {
+    it("is transparent so the screen backdrop shows through, status bar area included", async () => {
       const { findByTestId } = renderTopBar(<TopBar testID="top-bar" />);
 
       const outer = await findByTestId("top-bar");
-      expect(outer.props.style.backgroundColor).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(outer.props.style.backgroundColor).toBe("transparent");
     });
   });
 

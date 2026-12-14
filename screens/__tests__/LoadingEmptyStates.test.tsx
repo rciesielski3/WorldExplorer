@@ -102,7 +102,9 @@ describe("QuizStatsScreen states", () => {
 
   it("shows skeleton tiles (no tiles, no empty card) while history loads", async () => {
     mockForceLoading = true;
-    const { queryAllByTestId, queryByTestId } = render(wrap(<QuizStatsScreen />));
+    const { queryAllByTestId, queryByTestId } = render(
+      wrap(<QuizStatsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />),
+    );
     await act(async () => {});
     expect(queryAllByTestId("skeleton", HIDDEN).length).toBeGreaterThan(0);
     expect(queryByTestId("stat-total-quizzes")).toBeNull();
@@ -110,7 +112,9 @@ describe("QuizStatsScreen states", () => {
   });
 
   it("shows the shared empty card (and no skeletons) with no history", async () => {
-    const { getByTestId, queryAllByTestId, getByText } = render(wrap(<QuizStatsScreen />));
+    const { getByTestId, queryAllByTestId, getByText } = render(
+      wrap(<QuizStatsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />),
+    );
     await act(async () => {});
     expect(queryAllByTestId("skeleton", HIDDEN)).toHaveLength(0);
     expect(getByTestId("empty-state-card")).toBeTruthy();
@@ -124,7 +128,9 @@ describe("QuizStatsScreen states", () => {
         { id: "1", timestamp: Date.now(), difficulty: "easy", score: 6, timeTaken: 30 },
       ]),
     );
-    const { queryByTestId } = render(wrap(<QuizStatsScreen />));
+    const { queryByTestId } = render(
+      wrap(<QuizStatsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />),
+    );
     await act(async () => {});
     expect(queryByTestId("empty-state-card")).toBeNull();
   });

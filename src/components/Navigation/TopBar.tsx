@@ -51,7 +51,8 @@ export function TopBar({
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        backgroundColor: theme.colors.surface,
+        // No bar of its own: the screen backdrop runs behind it and the status bar.
+        backgroundColor: "transparent",
       }}
     >
       {/* Left Content */}

@@ -12,18 +12,21 @@ import { logger } from "../../utils/logger";
 // "en" language) so `useTranslation()` inside QuizStatsScreen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
 import "../../i18n";
+import { WithSafeArea } from "../../tests/safeAreaTestUtils";
 
 const QUIZ_SESSIONS_STORAGE_KEY = "worldexplorer_quiz_sessions";
 
 const renderQuizStatsScreen = () =>
   render(
-    <NavigationContainer>
-      <ThemeProvider>
-        <QuizHistoryProvider>
-          <QuizStatsScreen navigation={{ navigate: jest.fn() } as any} />
-        </QuizHistoryProvider>
-      </ThemeProvider>
-    </NavigationContainer>,
+    <WithSafeArea>
+      <NavigationContainer>
+        <ThemeProvider>
+          <QuizHistoryProvider>
+            <QuizStatsScreen navigation={{ navigate: jest.fn() } as any} />
+          </QuizHistoryProvider>
+        </ThemeProvider>
+      </NavigationContainer>
+    </WithSafeArea>,
   );
 
 const reduced = useReducedMotion as jest.Mock;
@@ -37,6 +40,35 @@ const clearHistoryConfirmed = async (getByTestId: ReturnType<typeof render>["get
     fireEvent.press(getByTestId("confirm-dialog-confirm"));
   });
 };
+
+describe("QuizStatsScreen back button", () => {
+  it.each([
+    [true, 1, 0],
+    [false, 0, 1],
+  ])("goes back, or Home without history (canGoBack %s)", async (canGoBack, backs, homes) => {
+    const navigation = {
+      goBack: jest.fn(),
+      navigate: jest.fn(),
+      canGoBack: jest.fn(() => canGoBack),
+    };
+    const { getByLabelText } = render(
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>
+            <QuizHistoryProvider>
+              <QuizStatsScreen navigation={navigation} />
+            </QuizHistoryProvider>
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
+    );
+    await act(async () => {});
+
+    fireEvent.press(getByLabelText("Go back"));
+    expect(navigation.goBack).toHaveBeenCalledTimes(backs);
+    expect(navigation.navigate).toHaveBeenCalledTimes(homes);
+  });
+});
 
 describe("QuizStatsScreen", () => {
   beforeEach(async () => {

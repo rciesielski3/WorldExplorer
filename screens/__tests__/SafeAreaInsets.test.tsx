@@ -101,7 +101,6 @@ const renderWithInsets = (ui: React.ReactElement) =>
   );
 
 const safeAreaScreens: Array<[string, () => React.ReactElement]> = [
-  ["QuizStatsScreen", () => <QuizStatsScreen navigation={{ navigate: jest.fn() }} />],
   [
     "ComparisonScreen",
     () => (
@@ -112,6 +111,14 @@ const safeAreaScreens: Array<[string, () => React.ReactElement]> = [
     ),
   ],
   ["QuizResultsScreen", () => <QuizResultsScreen />],
+];
+
+// The top bar owns the top inset on these; the SafeAreaView takes the other edges.
+const headerScreens: Array<[string, () => React.ReactElement]> = [
+  [
+    "QuizStatsScreen",
+    () => <QuizStatsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />,
+  ],
 ];
 
 const insetPaddingScreens: Array<[string, () => React.ReactElement]> = [
@@ -175,6 +182,20 @@ describe("edge-to-edge safe area handling", () => {
       // Native edge modes: "off" would mean that inset is ignored.
       const edges = views[0].props.edges as Record<string, string>;
       expect(edges.top).not.toBe("off");
+      expect(edges.bottom).not.toBe("off");
+    },
+  );
+
+  it.each(headerScreens)(
+    "%s pads the top bar by the top inset and leaves the other edges to the SafeAreaView",
+    async (_name, build) => {
+      const { toJSON, UNSAFE_getAllByType } = renderWithInsets(build());
+      await act(async () => {});
+
+      expect(collectStyles(toJSON()).some((style) => style.paddingTop === top)).toBe(true);
+      const view = UNSAFE_getAllByType(NATIVE_SAFE_AREA_VIEW as never)[0];
+      const edges = view.props.edges as Record<string, string>;
+      expect(edges.top).toBe("off");
       expect(edges.bottom).not.toBe("off");
     },
   );
