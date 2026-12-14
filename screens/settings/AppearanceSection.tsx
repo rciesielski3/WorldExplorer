@@ -8,7 +8,7 @@ import { commonTokens } from "../../theme/tokens";
 import { triggerLightHaptic } from "../../utils/haptics";
 import { SectionHeader, SettingsCard } from "./SettingsParts";
 
-const { spacing, borderRadius } = commonTokens;
+const { borderRadius } = commonTokens;
 
 /** Theme (system / light / dark) and language. */
 export function AppearanceSection() {

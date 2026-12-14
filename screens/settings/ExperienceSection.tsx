@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { usePreferences } from "../../context/PreferencesContext";
-import { commonTokens } from "../../theme/tokens";
 import { triggerLightHaptic } from "../../utils/haptics";
 import { SectionHeader, ToggleRow, SettingsCard } from "./SettingsParts";
 
