@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { render, fireEvent, act } from "@testing-library/react-native";
+import { render, fireEvent, act, within } from "@testing-library/react-native";
 import HomeScreen from "../HomeScreen";
 import { getDailyCountry } from "../../utils/dailyCountry";
 import * as countriesModule from "../../utils/countries";
@@ -8,7 +8,8 @@ import { countries } from "../../utils/countries";
 import { logger } from "../../utils/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useReducedMotion } from "react-native-reanimated";
-import { lightTheme, motion } from "../../theme/tokens";
+import { darkTheme, lightTheme, motion } from "../../theme/tokens";
+import { over, parse, ratio } from "../../tests/contrast";
 import { CELEBRATED_KEY } from "../../utils/streak";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
@@ -422,17 +423,39 @@ describe("HomeScreen", () => {
   });
 
   describe("accented action cards", () => {
-    it.each(["explore", "map", "quiz", "favorites", "settings"] as const)(
-      "draws the %s card with its own accent and readable text",
-      async (key) => {
+    afterEach(async () => {
+      await AsyncStorage.removeItem("app_theme_preference");
+    });
+
+    const cards = ["explore", "map", "quiz", "favorites", "settings"] as const;
+    const cases = (["light", "dark"] as const).flatMap((mode) =>
+      cards.map((key) => [key, mode] as const),
+    );
+
+    it.each(cases)(
+      "draws the %s card with its own accent and readable text (%s)",
+      async (key, mode) => {
+        await AsyncStorage.setItem("app_theme_preference", mode);
+        const theme = mode === "dark" ? darkTheme : lightTheme;
         const { getByTestId } = renderHomeScreen();
         await act(async () => {});
         const styleOf = (id: string) => StyleSheet.flatten(getByTestId(id).props.style);
-        const accent = lightTheme.accents[key];
+        const accent = theme.accents[key];
 
         expect(styleOf(`home-action-${key}`).borderColor).toBe(accent.border);
         expect(styleOf(`home-action-tint-${key}`).backgroundColor).toBe(accent.tint);
         expect(styleOf(`home-action-icon-${key}`).backgroundColor).toBe(accent.solid);
+
+        const card = over(
+          parse(accent.tint),
+          over(parse(theme.colors.card), parse(theme.colors.background)),
+        );
+        const subtitle = `home${key[0].toUpperCase()}${key.slice(1)}Subtitle`;
+        for (const copy of [i18n.t(key), i18n.t(subtitle)]) {
+          const text = within(getByTestId(`home-action-tint-${key}`)).getByText(copy);
+          const color = parse(StyleSheet.flatten(text.props.style).color as string);
+          expect(ratio(over(color, card), card)).toBeGreaterThanOrEqual(4.5);
+        }
       },
     );
   });

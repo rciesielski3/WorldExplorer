@@ -184,3 +184,16 @@ describe.each([
     }
   });
 });
+
+// Dark only: light `textSecondary` is known to sit just under AA, where `textSubtle` is used.
+describe("secondary text on the navy surfaces (dark)", () => {
+  const { colors } = darkTheme;
+
+  it.each([
+    ["surface", colors.surface],
+    ["card", colors.card],
+  ])("textSecondary keeps 4.5:1 on the %s", (_name, fill) => {
+    const surface = over(fill, parse(colors.background));
+    expect(ratio(over(colors.textSecondary, surface), surface)).toBeGreaterThanOrEqual(4.5);
+  });
+});
