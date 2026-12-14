@@ -132,42 +132,41 @@ const MyComponent = () => {
 
 ## UI Components
 
-### `RetryErrorBanner`
+### `ErrorCard`
 
-Display-only error banner with retry and dismiss buttons.
+Displays an `ApiError` with optional retry and dismiss buttons.
 
-**Location**: `src/components/ui/RetryErrorBanner.tsx`
+**Location**: `src/components/ui/ErrorCard.tsx`
 
 **Props**:
 
 ```typescript
-interface RetryErrorBannerProps {
-  visible: boolean;              // Show/hide the banner
-  error?: Error | string;        // Error message to display
-  onRetry: () => void;          // Callback when retry button pressed
-  onDismiss?: () => void;       // Callback when dismiss button pressed
-  retryCount?: number;          // Number of retries (for display)
-  maxRetries?: number;          // Max retries (for display)
-  isRetrying?: boolean;         // Show loading state during retry
-  showDismiss?: boolean;        // Show dismiss button
+interface ErrorCardProps {
+  error: ApiError;                        // Error to display
+  onRetry?: () => void | Promise<void>;   // Callback when retry button pressed
+  onDismiss?: () => void;                 // Callback when dismiss button pressed
+  showRetryButton?: boolean;              // Default: true
+  showDismissButton?: boolean;            // Default: false
+  testID?: string;                        // Default: "error-card"
 }
 ```
+
+The retry button is shown only when `error.retryable` is true. `useRetry` returns a plain `Error`, so convert it with `classifyError` from `types/errors`.
 
 **Usage**:
 
 ```typescript
-import { RetryErrorBanner } from '../src/components/ui/RetryErrorBanner';
+import ErrorCard from "../src/components/ui/ErrorCard";
+import { classifyError } from "../types/errors";
 
-<RetryErrorBanner
-  visible={!!error}
-  error={error}
-  onRetry={retry}
-  onDismiss={() => setError(null)}
-  retryCount={retryCount}
-  maxRetries={3}
-  isRetrying={isRetrying}
-  showDismiss={true}
-/>
+{error && (
+  <ErrorCard
+    error={classifyError(error)}
+    onRetry={retry}
+    onDismiss={() => setError(null)}
+    showDismissButton
+  />
+)}
 ```
 
 ## Implementation Pattern
@@ -212,13 +211,7 @@ const MyScreen = ({ navigation }: any) => {
 
   return (
     <>
-      <RetryErrorBanner
-        visible={!!error}
-        error={error}
-        onRetry={retry}
-        retryCount={retryCount}
-        isRetrying={isRetrying}
-      />
+      {error && <ErrorCard error={classifyError(error)} onRetry={retry} />}
 
       {isLoading && <ActivityIndicator />}
       {countries && <CountryList countries={countries} />}
@@ -355,8 +348,11 @@ All retry attempts are logged automatically with:
 
 3. **Show user-friendly messages**
    ```typescript
-   <RetryErrorBanner
-     error="Network connection failed. Please check your internet and try again."
+   <ErrorCard
+     error={createApiError(
+       "NETWORK",
+       "Network connection failed. Please check your internet and try again."
+     )}
      onRetry={retry}
    />
    ```
@@ -490,7 +486,7 @@ Potential improvements for future iterations:
 
 - Core retry logic: `utils/retry.ts`
 - React hook: `src/hooks/useRetry.ts`
-- Error UI: `src/components/ui/RetryErrorBanner.tsx`
+- Error UI: `src/components/ui/ErrorCard.tsx`
 - Premium context (example): `context/PremiumContext.js`
 - Home screen (example): `screens/HomeScreen.tsx`
 - Countries utility (example): `utils/countries.ts`
