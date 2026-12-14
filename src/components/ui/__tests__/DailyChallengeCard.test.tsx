@@ -3,6 +3,10 @@ import { render, fireEvent } from "@testing-library/react-native";
 import { ThemeProvider } from "../../../../context/ThemeContext";
 import { DailyChallengeCard } from "../DailyChallengeCard";
 import { getCountryByCode } from "../../../../utils/countries";
+import { FLAG_ASSETS } from "../../../../utils/flagAssets";
+import { auditContrast } from "../../../../tests/auditContrast";
+import { parse } from "../../../../tests/contrast";
+import { MODES, renderWithTheme, themeFor } from "./renderWithTheme";
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside the component resolves real
 // strings instead of returning the raw key, matching how App.tsx bootstraps
@@ -72,15 +76,16 @@ describe("DailyChallengeCard", () => {
     expect(await findByTestId("daily-card")).toBeTruthy();
   });
 
-  it("renders with flag emoji", async () => {
-    const { findByText } = render(
+  it("draws the bundled flag image, not an emoji", async () => {
+    const { findByTestId, queryByText } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} />
       </ThemeProvider>,
     );
 
-    // Japan's flag emoji
-    expect(await findByText("🇯🇵")).toBeTruthy();
+    const flag = await findByTestId("daily-card-flag", { includeHiddenElements: true });
+    expect(flag.props.source).toBe(FLAG_ASSETS[mockCountry.flagPath]);
+    expect(queryByText(mockCountry.flag)).toBeNull();
   });
 
   it("renders Daily Challenge label", async () => {
@@ -180,5 +185,24 @@ describe("DailyChallengeCard", () => {
 
     // Should render Japan (English translation)
     expect(await findByText("Japan")).toBeTruthy();
+  });
+});
+
+describe.each(MODES)("DailyChallengeCard contrast (%s)", (mode) => {
+  it("keeps every text at AA over the screen background", async () => {
+    const theme = themeFor(mode);
+    const screen = await renderWithTheme(
+      <DailyChallengeCard country={mockCountry} onPress={jest.fn()} />,
+      mode,
+    );
+
+    const { failures, checked } = auditContrast(screen.toJSON() as never, [
+      parse(theme.colors.background),
+      parse(theme.backdrop.a),
+      parse(theme.backdrop.b),
+    ]);
+    // Name, label and button text.
+    expect(checked).toBe(3);
+    expect(failures).toEqual([]);
   });
 });

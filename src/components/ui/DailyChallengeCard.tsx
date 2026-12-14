@@ -1,9 +1,10 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../context/ThemeContext";
 import { Country, getLocalizedCountryName } from "../../../utils/countries";
 import { commonTokens } from "../../../theme/tokens";
+import { FLAG_ASSETS } from "../../../utils/flagAssets";
 
 interface DailyChallengeCardProps {
   country: Country;
@@ -30,14 +31,20 @@ export const DailyChallengeCard: React.FC<DailyChallengeCardProps> = ({
       testID={testID}
     >
       <View style={styles.header}>
-        <Text style={styles.flag}>{country.flag}</Text>
+        <Image
+          testID={`${testID || "daily-card"}-flag`}
+          source={FLAG_ASSETS[country.flagPath]}
+          style={styles.flag}
+          resizeMode="contain"
+          accessible={false}
+        />
         <Text style={[styles.countryName, { color: colors.text }]}>{countryName}</Text>
       </View>
 
-      <Text style={[styles.label, { color: colors.textTertiary }]}>{t("dailyChallenge")}</Text>
+      <Text style={[styles.label, { color: colors.textSubtle }]}>{t("dailyChallenge")}</Text>
 
       <TouchableOpacity
-        style={[styles.button, { backgroundColor: colors.primary }]}
+        style={[styles.button, { backgroundColor: colors.primaryFill }]}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={t("learnAndQuiz")}
@@ -45,11 +52,14 @@ export const DailyChallengeCard: React.FC<DailyChallengeCardProps> = ({
         activeOpacity={0.8}
         testID={`${testID || "daily-card"}-button`}
       >
-        <Text style={[styles.buttonText, { color: colors.buttonText }]}>{t("learnAndQuiz")}</Text>
+        <Text style={[styles.buttonText, { color: colors.onFill }]}>{t("learnAndQuiz")}</Text>
       </TouchableOpacity>
     </View>
   );
 };
+
+const FLAG_WIDTH = 48;
+const FLAG_HEIGHT = 32;
 
 const styles = StyleSheet.create({
   container: {
@@ -67,7 +77,8 @@ const styles = StyleSheet.create({
     marginBottom: commonTokens.spacing.md,
   },
   flag: {
-    fontSize: 32,
+    width: FLAG_WIDTH,
+    height: FLAG_HEIGHT,
     marginRight: commonTokens.spacing.sm,
   },
   countryName: {
