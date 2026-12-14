@@ -211,6 +211,8 @@ export const motion = {
 export const fixedColors = {
   /** Root/lazy-screen loading spinner */
   loader: '#6366F1',
+  /** Strip behind a loaded AdMob banner */
+  adBannerBackground: 'rgba(189, 189, 189, 0.43)',
   splash: {
     background: '#FFFFFF',
     title: '#1F1F1F',
