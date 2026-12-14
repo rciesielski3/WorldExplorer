@@ -145,6 +145,15 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
   // Set when reading the stored sessions threw (not when they are merely corrupt).
   // The stored value may be valid, so nothing is written until a retry reads it.
   const readFailedRef = useRef(false);
+  // Tail of the write queue. It never rejects, so one failed write cannot block the next.
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  /** Runs storage writes one at a time, in call order. */
+  const enqueueWrite = React.useCallback((write: () => Promise<void>): Promise<void> => {
+    const result = writeQueueRef.current.then(write);
+    writeQueueRef.current = result.catch(() => undefined);
+    return result;
+  }, []);
 
   // Load sessions from AsyncStorage on mount
   useEffect(() => {
@@ -236,59 +245,61 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
    * Add a quiz session with auto-generated ID
    */
   const addQuizSession = React.useCallback(
-    async (session: Omit<QuizSession, "id">): Promise<void> => {
+    (session: Omit<QuizSession, "id">): Promise<void> => {
       const newSession: QuizSession = {
         ...session,
         id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       };
 
-      if (loadPromiseRef.current) {
-        await loadPromiseRef.current;
-      }
-      // After a failed read, try once more: the stored history may be valid and
-      // must not be replaced by one built from empty state.
-      let writable = true;
-      if (readFailedRef.current) {
-        try {
-          const stored = await AsyncStorage.getItem(QUIZ_SESSIONS_STORAGE_KEY);
-          const known = new Set(sessionsRef.current.map((s) => s.id));
-          let fromStorage: QuizSession[] = [];
+      return enqueueWrite(async () => {
+        if (loadPromiseRef.current) {
+          await loadPromiseRef.current;
+        }
+        // After a failed read, try once more: the stored history may be valid and
+        // must not be replaced by one built from empty state.
+        let writable = true;
+        if (readFailedRef.current) {
           try {
-            fromStorage = stored ? parseStoredSessions(JSON.parse(stored)) : [];
+            const stored = await AsyncStorage.getItem(QUIZ_SESSIONS_STORAGE_KEY);
+            const known = new Set(sessionsRef.current.map((s) => s.id));
+            let fromStorage: QuizSession[] = [];
+            try {
+              fromStorage = stored ? parseStoredSessions(JSON.parse(stored)) : [];
+            } catch {
+              // Readable but corrupt: nothing to keep, same as on a normal load.
+            }
+            sessionsRef.current = [
+              ...fromStorage.filter((s) => !known.has(s.id)),
+              ...sessionsRef.current,
+            ];
+            readFailedRef.current = false;
           } catch {
-            // Readable but corrupt: nothing to keep, same as on a normal load.
+            writable = false;
           }
-          sessionsRef.current = [
-            ...fromStorage.filter((s) => !known.has(s.id)),
-            ...sessionsRef.current,
-          ];
-          readFailedRef.current = false;
-        } catch {
-          writable = false;
         }
-      }
-      const updated = [...sessionsRef.current, newSession];
-      sessionsRef.current = updated;
-      setSessions(updated);
+        const updated = [...sessionsRef.current, newSession];
+        sessionsRef.current = updated;
+        setSessions(updated);
 
-      try {
-        if (writable) {
-          await AsyncStorage.setItem(QUIZ_SESSIONS_STORAGE_KEY, JSON.stringify(updated));
+        try {
+          if (writable) {
+            await AsyncStorage.setItem(QUIZ_SESSIONS_STORAGE_KEY, JSON.stringify(updated));
+          }
+        } catch (error) {
+          logger.error("Failed to save quiz session", {
+            context: "QuizHistoryContext",
+            timestamp: new Date().toISOString(),
+            metadata: {
+              error: error instanceof Error ? error.message : String(error),
+            },
+          });
         }
-      } catch (error) {
-        logger.error("Failed to save quiz session", {
-          context: "QuizHistoryContext",
-          timestamp: new Date().toISOString(),
-          metadata: {
-            error: error instanceof Error ? error.message : String(error),
-          },
-        });
-      }
 
-      // Sync to Firebase (non-blocking)
-      void syncToFirebase(updated);
+        // Sync to Firebase (non-blocking)
+        void syncToFirebase(updated);
+      });
     },
-    [syncToFirebase],
+    [enqueueWrite, syncToFirebase],
   );
 
   /**
@@ -308,26 +319,30 @@ export const QuizHistoryProvider: React.FC<{ children: ReactNode }> = ({ childre
   /**
    * Clear all quiz history
    */
-  const clearHistory = React.useCallback(async (): Promise<void> => {
-    if (loadPromiseRef.current) {
-      await loadPromiseRef.current;
-    }
-    try {
-      // The list is only emptied once the stored copy is gone, so the two never disagree.
-      await AsyncStorage.removeItem(QUIZ_SESSIONS_STORAGE_KEY);
-      sessionsRef.current = [];
-      setSessions([]);
-    } catch (error) {
-      logger.error("Failed to clear quiz history", {
-        context: "QuizHistoryContext",
-        timestamp: new Date().toISOString(),
-        metadata: {
-          error: error instanceof Error ? error.message : String(error),
-        },
-      });
-      throw error;
-    }
-  }, []);
+  const clearHistory = React.useCallback(
+    (): Promise<void> =>
+      enqueueWrite(async () => {
+        if (loadPromiseRef.current) {
+          await loadPromiseRef.current;
+        }
+        try {
+          // The list is only emptied once the stored copy is gone, so the two never disagree.
+          await AsyncStorage.removeItem(QUIZ_SESSIONS_STORAGE_KEY);
+          sessionsRef.current = [];
+          setSessions([]);
+        } catch (error) {
+          logger.error("Failed to clear quiz history", {
+            context: "QuizHistoryContext",
+            timestamp: new Date().toISOString(),
+            metadata: {
+              error: error instanceof Error ? error.message : String(error),
+            },
+          });
+          throw error;
+        }
+      }),
+    [enqueueWrite],
+  );
 
   const value = React.useMemo(
     () => ({
