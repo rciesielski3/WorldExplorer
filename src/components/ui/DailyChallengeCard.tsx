@@ -1,9 +1,9 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { useTheme } from '../../../context/ThemeContext';
-import { Country, getLocalizedCountryName } from '../../../utils/countries';
-import { commonTokens } from '../../../theme/tokens';
+import React from "react";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { useTranslation } from "react-i18next";
+import { useTheme } from "../../../context/ThemeContext";
+import { Country, getLocalizedCountryName } from "../../../utils/countries";
+import { commonTokens } from "../../../theme/tokens";
 
 interface DailyChallengeCardProps {
   country: Country;
@@ -25,28 +25,27 @@ export const DailyChallengeCard: React.FC<DailyChallengeCardProps> = ({
   const countryName = getLocalizedCountryName(country, i18n.language);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.card, shadowColor: colors.shadow }]} testID={testID}>
+    <View
+      style={[styles.container, { backgroundColor: colors.card, shadowColor: colors.shadow }]}
+      testID={testID}
+    >
       <View style={styles.header}>
         <Text style={styles.flag}>{country.flag}</Text>
         <Text style={[styles.countryName, { color: colors.text }]}>{countryName}</Text>
       </View>
 
-      <Text style={[styles.label, { color: colors.textTertiary }]}>
-        {t('dailyChallenge')}
-      </Text>
+      <Text style={[styles.label, { color: colors.textTertiary }]}>{t("dailyChallenge")}</Text>
 
       <TouchableOpacity
         style={[styles.button, { backgroundColor: colors.primary }]}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={t('learnAndQuiz')}
-        accessibilityHint={t('a11yStartDailyChallenge', { name: countryName })}
+        accessibilityLabel={t("learnAndQuiz")}
+        accessibilityHint={t("a11yStartDailyChallenge", { name: countryName })}
         activeOpacity={0.8}
-        testID={`${testID || 'daily-card'}-button`}
+        testID={`${testID || "daily-card"}-button`}
       >
-        <Text style={[styles.buttonText, { color: colors.buttonText }]}>
-          {t('learnAndQuiz')}
-        </Text>
+        <Text style={[styles.buttonText, { color: colors.buttonText }]}>{t("learnAndQuiz")}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -63,8 +62,8 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: commonTokens.spacing.md,
   },
   flag: {
@@ -73,12 +72,12 @@ const styles = StyleSheet.create({
   },
   countryName: {
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   label: {
     fontSize: 12,
     marginBottom: commonTokens.spacing.md,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   button: {
@@ -86,11 +85,11 @@ const styles = StyleSheet.create({
     paddingVertical: commonTokens.spacing.md,
     paddingHorizontal: commonTokens.spacing.lg,
     borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   buttonText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });

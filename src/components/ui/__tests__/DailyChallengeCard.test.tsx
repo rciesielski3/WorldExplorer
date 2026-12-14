@@ -1,22 +1,22 @@
-import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
-import { ThemeProvider } from '../../../../context/ThemeContext';
-import { DailyChallengeCard } from '../DailyChallengeCard';
-import { getCountryByCode } from '../../../../utils/countries';
+import React from "react";
+import { render, fireEvent } from "@testing-library/react-native";
+import { ThemeProvider } from "../../../../context/ThemeContext";
+import { DailyChallengeCard } from "../DailyChallengeCard";
+import { getCountryByCode } from "../../../../utils/countries";
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside the component resolves real
 // strings instead of returning the raw key, matching how App.tsx bootstraps
 // it (see screens/__tests__/CountryDetailsScreen.test.tsx for precedent).
-import '../../../../i18n';
+import "../../../../i18n";
 
 // Use a real `Country` fixture (Japan) instead of a hand-built object
 // literal. `Country` is derived from data/countries.json and has many
 // required fields (code3, subregion, populationDensity, currencies,
 // timezones, lat, lng, borders, flag, flagPath, translations) that a
 // simplified mock would be missing, breaking type-checking.
-const mockCountry = getCountryByCode('JP')!;
+const mockCountry = getCountryByCode("JP")!;
 
-describe('DailyChallengeCard', () => {
+describe("DailyChallengeCard", () => {
   const mockOnPress = jest.fn();
 
   beforeEach(() => {
@@ -30,64 +30,64 @@ describe('DailyChallengeCard', () => {
   // racing the splash screen (see src/components/ui/__tests__/Card.test.tsx
   // for precedent).
 
-  it('renders country flag and name', async () => {
+  it("renders country flag and name", async () => {
     const { findByText } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
-    expect(await findByText('Japan')).toBeTruthy();
+    expect(await findByText("Japan")).toBeTruthy();
     expect(await findByText("Today's Challenge")).toBeTruthy();
   });
 
-  it('renders Learn & Quiz button', async () => {
+  it("renders Learn & Quiz button", async () => {
     const { findByText } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
-    expect(await findByText('Learn & Quiz')).toBeTruthy();
+    expect(await findByText("Learn & Quiz")).toBeTruthy();
   });
 
-  it('calls onPress when button is tapped', async () => {
+  it("calls onPress when button is tapped", async () => {
     const { findByText } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
-    fireEvent.press(await findByText('Learn & Quiz'));
+    fireEvent.press(await findByText("Learn & Quiz"));
     expect(mockOnPress).toHaveBeenCalledTimes(1);
   });
 
-  it('uses testID if provided', async () => {
+  it("uses testID if provided", async () => {
     const { findByTestId } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} testID="daily-card" />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
-    expect(await findByTestId('daily-card')).toBeTruthy();
+    expect(await findByTestId("daily-card")).toBeTruthy();
   });
 
-  it('renders with flag emoji', async () => {
+  it("renders with flag emoji", async () => {
     const { findByText } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
     // Japan's flag emoji
-    expect(await findByText('🇯🇵')).toBeTruthy();
+    expect(await findByText("🇯🇵")).toBeTruthy();
   });
 
-  it('renders Daily Challenge label', async () => {
+  it("renders Daily Challenge label", async () => {
     const { findByText } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
     // The label is rendered via translation key 'dailyChallenge'
@@ -95,14 +95,14 @@ describe('DailyChallengeCard', () => {
     expect(labels).toBeTruthy();
   });
 
-  it('applies card background from theme', async () => {
+  it("applies card background from theme", async () => {
     const { findByTestId } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} testID="card" />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
-    const card = await findByTestId('card');
+    const card = await findByTestId("card");
     expect(card.props.style).toBeDefined();
     // Verify backgroundColor is set (indicates theme colors applied)
     const styles = Array.isArray(card.props.style) ? card.props.style : [card.props.style];
@@ -110,59 +110,59 @@ describe('DailyChallengeCard', () => {
     expect(hasBackgroundColor).toBe(true);
   });
 
-  it('applies button background from theme', async () => {
+  it("applies button background from theme", async () => {
     const { findByText } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
-    const button = await findByText('Learn & Quiz');
+    const button = await findByText("Learn & Quiz");
     // Navigate up the component tree to find the TouchableOpacity
     expect(button.parent).toBeTruthy();
   });
 
-  it('renders button with default testID when component testID not provided', async () => {
+  it("renders button with default testID when component testID not provided", async () => {
     const { findByTestId } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
     // Button gets default testID 'daily-card-button' when no component testID provided
-    expect(await findByTestId('daily-card-button')).toBeTruthy();
+    expect(await findByTestId("daily-card-button")).toBeTruthy();
   });
 
-  it('uses correct button testID derived from component testID', async () => {
+  it("uses correct button testID derived from component testID", async () => {
     const { findByTestId } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} testID="custom-card" />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
-    expect(await findByTestId('custom-card-button')).toBeTruthy();
+    expect(await findByTestId("custom-card-button")).toBeTruthy();
   });
 
-  it('renders button is touchable with testID', async () => {
+  it("renders button is touchable with testID", async () => {
     const { findByTestId } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} testID="daily-card" />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
-    const button = await findByTestId('daily-card-button');
+    const button = await findByTestId("daily-card-button");
     // Button should be rendered and touchable
     expect(button).toBeTruthy();
   });
 
-  it('handles multiple button presses', async () => {
+  it("handles multiple button presses", async () => {
     const { findByText } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
-    const button = await findByText('Learn & Quiz');
+    const button = await findByText("Learn & Quiz");
 
     fireEvent.press(button);
     fireEvent.press(button);
@@ -171,14 +171,14 @@ describe('DailyChallengeCard', () => {
     expect(mockOnPress).toHaveBeenCalledTimes(3);
   });
 
-  it('renders country with different languages (uses i18n)', async () => {
+  it("renders country with different languages (uses i18n)", async () => {
     const { findByText } = render(
       <ThemeProvider>
         <DailyChallengeCard country={mockCountry} onPress={mockOnPress} />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
     // Should render Japan (English translation)
-    expect(await findByText('Japan')).toBeTruthy();
+    expect(await findByText("Japan")).toBeTruthy();
   });
 });
