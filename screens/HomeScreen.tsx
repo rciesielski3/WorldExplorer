@@ -56,10 +56,14 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const localStyles = React.useMemo(
     () =>
       StyleSheet.create({
+        // Floats over the content so scrolling is not cut off by a header row.
         topRow: {
-          flexDirection: "row",
-          justifyContent: "flex-end",
-          paddingHorizontal: commonTokens.spacing.sm,
+          position: "absolute",
+          top: 0,
+          right: commonTokens.spacing.sm,
+        },
+        scrollUnderGear: {
+          paddingTop: commonTokens.touchTarget.minimum,
         },
         settingsButton: {
           minWidth: commonTokens.touchTarget.minimum,
@@ -188,21 +192,10 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     <View style={[styles.screenRoot, { paddingTop: insets.top, paddingBottom: navBarInset }]}>
       <ScreenBackground gradient="home" />
       <ContentContainer>
-        <View style={localStyles.topRow}>
-          <TouchableOpacity
-            testID="home-settings-button"
-            onPress={() => navigation.navigate("Settings")}
-            accessibilityRole="button"
-            accessibilityLabel={t("a11yOpenSettings")}
-            style={localStyles.settingsButton}
-          >
-            <MaterialCommunityIcons name="cog-outline" size={24} color={theme.colors.onFill} />
-          </TouchableOpacity>
-        </View>
         <ScrollView
           testID="home-scroll"
           style={styles.homeScroll}
-          contentContainerStyle={styles.homeScrollContent}
+          contentContainerStyle={[styles.homeScrollContent, localStyles.scrollUnderGear]}
           showsVerticalScrollIndicator={false}
         >
           <View style={localStyles.greetingBlock}>
@@ -264,6 +257,17 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             </TouchableOpacity>
           )}
         </ScrollView>
+        <View style={localStyles.topRow}>
+          <TouchableOpacity
+            testID="home-settings-button"
+            onPress={() => navigation.navigate("Settings")}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11yOpenSettings")}
+            style={localStyles.settingsButton}
+          >
+            <MaterialCommunityIcons name="cog-outline" size={24} color={theme.colors.onFill} />
+          </TouchableOpacity>
+        </View>
       </ContentContainer>
     </View>
   );

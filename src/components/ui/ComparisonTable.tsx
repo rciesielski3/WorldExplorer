@@ -46,7 +46,12 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({ countries }) =
   const colWidth = 100 / (countries.length + 1);
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="comparison-table">
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={localStyles.scrollContent}
+      testID="comparison-table"
+    >
       <View
         style={[
           localStyles.table,
@@ -99,7 +104,11 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({ countries }) =
 };
 
 const localStyles = StyleSheet.create({
+  scrollContent: {
+    flexGrow: 1,
+  },
   table: {
+    flexGrow: 1,
     borderWidth: 1,
     borderRadius: commonTokens.borderRadius.md,
     overflow: "hidden",
