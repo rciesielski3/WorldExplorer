@@ -58,7 +58,10 @@ function backdropSurfaces(theme: Theme): { name: string; color: Rgba }[] {
     out.push(base);
     out.push({ name: `blob a over ${base.name}`, color: over(a, base.color, BLOB_PEAK) });
     out.push({ name: `blob b over ${base.name}`, color: over(b, base.color, BLOB_PEAK) });
-    out.push({ name: `blob c over ${base.name}`, color: over(c, base.color, BLOB_PEAK * BLOB_C_EXTRA) });
+    out.push({
+      name: `blob c over ${base.name}`,
+      color: over(c, base.color, BLOB_PEAK * BLOB_C_EXTRA),
+    });
   }
   // Brand tint on top of each of the above.
   const tinted: { name: string; color: Rgba }[] = [];
