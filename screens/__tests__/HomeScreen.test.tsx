@@ -1,5 +1,6 @@
 import React from "react";
-import { StyleSheet } from "react-native";
+import { I18nManager, StyleSheet } from "react-native";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { render, fireEvent, act, within } from "@testing-library/react-native";
 import HomeScreen from "../HomeScreen";
 import { getDailyCountry } from "../../utils/dailyCountry";
@@ -8,8 +9,7 @@ import { countries } from "../../utils/countries";
 import { logger } from "../../utils/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useReducedMotion } from "react-native-reanimated";
-import { darkTheme, lightTheme, motion } from "../../theme/tokens";
-import { over, parse, ratio } from "../../tests/contrast";
+import { motion } from "../../theme/tokens";
 import { CELEBRATED_KEY } from "../../utils/streak";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
@@ -75,34 +75,12 @@ describe("HomeScreen", () => {
     expect(getAllByText(/World Explorer/).length).toBeGreaterThan(0);
   });
 
-  it("offers a Favorites action that navigates to Favorites", async () => {
-    const { getByRole } = renderHomeScreen();
-    await act(async () => {});
-
-    fireEvent.press(getByRole("button", { name: /^Favorites\./ }));
-    expect(mockNavigate).toHaveBeenCalledWith("Favorites");
-  });
-
   it("shows the country-of-the-day hero with a time-of-day greeting", async () => {
     const { getByTestId, getByText } = renderHomeScreen();
     await act(async () => {});
 
     expect(getByTestId("hero-daily-country")).toBeTruthy();
     expect(getByText(/Good (night|morning|afternoon|evening)/)).toBeTruthy();
-  });
-
-  it.each([
-    ["Explore", /^Explore\./, "Explore"],
-    ["Map", /^Map\./, "Map"],
-    ["Quiz", /^Quiz\./, "Quiz"],
-    ["Favorites", /^Favorites\./, "Favorites"],
-    ["Settings", /^Settings\./, "Settings"],
-  ])("quick-action card %s navigates to %s", async (_label, name, screen) => {
-    const { getByRole } = renderHomeScreen();
-    await act(async () => {});
-
-    fireEvent.press(getByRole("button", { name }));
-    expect(mockNavigate).toHaveBeenCalledWith(screen);
   });
 
   it("vertically centres the content in the space above the nav bar", async () => {
@@ -330,8 +308,8 @@ describe("HomeScreen", () => {
       expect(getByTestId("skeleton", { includeHiddenElements: true })).toBeTruthy();
       expect(queryByTestId("hero-daily-country")).toBeNull();
       // The rest of the screen stays usable while loading.
-      fireEvent.press(getByRole("button", { name: /^Map\./ }));
-      expect(mockNavigate).toHaveBeenCalledWith("Map");
+      fireEvent.press(getByRole("button", { name: "Open settings" }));
+      expect(mockNavigate).toHaveBeenCalledWith("Settings");
 
       await act(async () => {
         resolve(countries);
@@ -340,7 +318,7 @@ describe("HomeScreen", () => {
       expect(getByTestId("hero-daily-country")).toBeTruthy();
     });
 
-    it("shows the unavailable message, logs the error and keeps the cards usable when the fetch fails", async () => {
+    it("shows the unavailable message, logs the error and keeps the screen usable when the fetch fails", async () => {
       jest.spyOn(countriesModule, "fetchCountries").mockRejectedValue(new Error("boom"));
       const errorSpy = jest.spyOn(logger, "error").mockImplementation(() => undefined);
       const { queryByTestId, getByText, getByRole } = renderHomeScreen();
@@ -356,8 +334,8 @@ describe("HomeScreen", () => {
           metadata: expect.objectContaining({ error: "boom" }),
         }),
       );
-      fireEvent.press(getByRole("button", { name: /^Quiz\./ }));
-      expect(mockNavigate).toHaveBeenCalledWith("Quiz");
+      fireEvent.press(getByRole("button", { name: "Open settings" }));
+      expect(mockNavigate).toHaveBeenCalledWith("Settings");
     });
 
     it("shows the unavailable message when no country is eligible", async () => {
@@ -377,7 +355,7 @@ describe("HomeScreen", () => {
     });
   });
 
-  describe("hero and cards navigation", () => {
+  describe("hero navigation", () => {
     afterEach(() => jest.useRealTimers());
 
     it("pressing the hero opens CountryDetails of exactly the country of the day, once", async () => {
@@ -393,71 +371,6 @@ describe("HomeScreen", () => {
       expect(mockNavigate).toHaveBeenCalledWith("CountryDetails", { country: expected });
       expect(getByText(expected!.translations.en.name, { exact: false })).toBeTruthy();
     });
-
-    it("each quick-action card navigates once, without opening a country", async () => {
-      const { getByRole } = renderHomeScreen();
-      await act(async () => {});
-
-      for (const [name, screen] of [
-        [/^Explore\./, "Explore"],
-        [/^Map\./, "Map"],
-        [/^Quiz\./, "Quiz"],
-        [/^Favorites\./, "Favorites"],
-        [/^Settings\./, "Settings"],
-      ] as const) {
-        mockNavigate.mockClear();
-        fireEvent.press(getByRole("button", { name }));
-        expect(mockNavigate).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledWith(screen);
-      }
-    });
-
-    it("renders exactly the five quick-action cards", async () => {
-      const { getAllByRole } = renderHomeScreen();
-      await act(async () => {});
-      const cards = getAllByRole("button").filter((b) =>
-        /^(Explore|Map|Quiz|Favorites|Settings)\./.test(String(b.props.accessibilityLabel)),
-      );
-      expect(cards).toHaveLength(5);
-    });
-  });
-
-  describe("accented action cards", () => {
-    afterEach(async () => {
-      await AsyncStorage.removeItem("app_theme_preference");
-    });
-
-    const cards = ["explore", "map", "quiz", "favorites", "settings"] as const;
-    const cases = (["light", "dark"] as const).flatMap((mode) =>
-      cards.map((key) => [key, mode] as const),
-    );
-
-    it.each(cases)(
-      "draws the %s card with its own accent and readable text (%s)",
-      async (key, mode) => {
-        await AsyncStorage.setItem("app_theme_preference", mode);
-        const theme = mode === "dark" ? darkTheme : lightTheme;
-        const { getByTestId } = renderHomeScreen();
-        await act(async () => {});
-        const styleOf = (id: string) => StyleSheet.flatten(getByTestId(id).props.style);
-        const accent = theme.accents[key];
-
-        expect(styleOf(`home-action-${key}`).borderColor).toBe(accent.border);
-        expect(styleOf(`home-action-tint-${key}`).backgroundColor).toBe(accent.tint);
-        expect(styleOf(`home-action-icon-${key}`).backgroundColor).toBe(accent.solid);
-
-        const card = over(
-          parse(accent.tint),
-          over(parse(theme.colors.card), parse(theme.colors.background)),
-        );
-        const subtitle = `home${key[0].toUpperCase()}${key.slice(1)}Subtitle`;
-        for (const copy of [i18n.t(key), i18n.t(subtitle)]) {
-          const text = within(getByTestId(`home-action-tint-${key}`)).getByText(copy);
-          const color = parse(StyleSheet.flatten(text.props.style).color as string);
-          expect(ratio(over(color, card), card)).toBeGreaterThanOrEqual(4.5);
-        }
-      },
-    );
   });
 
   describe("local midnight while Home stays open", () => {
@@ -509,6 +422,77 @@ describe("HomeScreen", () => {
       const { getByText } = renderHomeScreen();
       await act(async () => {});
       expect(getByText(text)).toBeTruthy();
+    });
+  });
+
+  describe("first run", () => {
+    it("shows greeting, hero and daily challenge, with no streak, stats card or action tiles", async () => {
+      const { getByTestId, getByText, queryByTestId, getAllByRole } = renderHomeScreen();
+      await act(async () => {});
+
+      expect(getByText(/Good (night|morning|afternoon|evening)/)).toBeTruthy();
+      expect(getByTestId("hero-daily-country")).toBeTruthy();
+      expect(getByTestId("daily-challenge-card")).toBeTruthy();
+      expect(queryByTestId("streak-badge")).toBeNull();
+      expect(queryByTestId("quiz-stats-btn")).toBeNull();
+      const labels = getAllByRole("button").map((b) => String(b.props.accessibilityLabel));
+      expect(labels.filter((l) => /^(Explore|Map|Quiz|Favorites|Settings)\b/.test(l))).toEqual([]);
+    });
+  });
+
+  describe("settings button", () => {
+    afterEach(async () => {
+      await i18n.changeLanguage("en");
+    });
+
+    it("is a 48dp button, pinned outside the scroll content, that opens Settings", async () => {
+      const { getByTestId } = renderHomeScreen();
+      await act(async () => {});
+
+      const gear = getByTestId("home-settings-button");
+      expect(gear.props.accessibilityRole).toBe("button");
+      const style = StyleSheet.flatten(gear.props.style);
+      expect(style.minWidth).toBeGreaterThanOrEqual(48);
+      expect(style.minHeight).toBeGreaterThanOrEqual(48);
+      expect(within(getByTestId("home-scroll")).queryByTestId("home-settings-button")).toBeNull();
+      fireEvent.press(gear);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith("Settings");
+    });
+
+    it.each(["en", "de", "es", "fr", "pl"] as const)("is labelled in %s", async (lng) => {
+      await i18n.changeLanguage(lng);
+      const { getByTestId } = renderHomeScreen();
+      await act(async () => {});
+      const copy = jest.requireActual(`../../locales/${lng}.json`) as Record<string, string>;
+      expect(getByTestId("home-settings-button").props.accessibilityLabel).toBe(
+        copy.a11yOpenSettings,
+      );
+    });
+  });
+
+  describe("quiz stats card", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it.each([
+      [false, "chevron-right"],
+      [true, "chevron-left"],
+    ])("reads as tappable with a chevron (RTL %s: %s)", async (isRTL, chevron) => {
+      jest.replaceProperty(I18nManager, "isRTL", isRTL);
+      (useQuizHistory as jest.Mock).mockReturnValue({
+        getStats: () => ({ ...defaultStats, totalQuizzes: 3 }),
+        getSessions: () => [],
+        addQuizSession: jest.fn(),
+        clearHistory: jest.fn(),
+        isLoading: false,
+      });
+      const { getByTestId, UNSAFE_getAllByType } = renderHomeScreen();
+      await act(async () => {});
+
+      const names = UNSAFE_getAllByType(MaterialCommunityIcons).map((icon) => icon.props.name);
+      expect(names).toContain(chevron);
+      fireEvent.press(getByTestId("quiz-stats-btn"));
+      expect(mockNavigate).toHaveBeenCalledWith("QuizStats");
     });
   });
 });

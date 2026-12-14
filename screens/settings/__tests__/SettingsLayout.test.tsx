@@ -92,7 +92,7 @@ async function renderScreen(mode: "light" | "dark") {
     <SafeAreaProvider initialMetrics={METRICS}>
       <ThemeProvider>
         <PreferencesProvider>
-          <SettingsScreen navigation={{ navigate: jest.fn() }} />
+          <SettingsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />
         </PreferencesProvider>
       </ThemeProvider>
     </SafeAreaProvider>,

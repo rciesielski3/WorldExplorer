@@ -105,13 +105,6 @@ const palette = {
   heroLightBorder: "rgba(255,255,255,0.45)",
   heroDarkBorder: "rgba(255,255,255,0.28)",
 
-  // Home action card accents: solid icon tile (white icon), card tint and border
-  accentBlue: "#1E88E5",
-  accentGreen: "#2E7D32",
-  accentViolet: "#7C3AED",
-  accentPink: "#DB2777",
-  accentAmber: "#B45309",
-
   // Glass card fill: `surface` at 78 % alpha (no blur dependency) and the dim behind dialogs
   glassLight: "rgba(255,255,255,0.78)",
   glassDark: "rgba(34,46,72,0.78)",
@@ -389,10 +382,6 @@ export type ThemeHero = {
   border: string;
 };
 
-export type AccentKey = "explore" | "map" | "quiz" | "favorites" | "settings";
-
-export type ThemeAccents = Record<AccentKey, { solid: string; tint: string; border: string }>;
-
 export type RegionGradientKey =
   "Europe" | "Asia" | "Americas" | "Africa" | "Oceania" | "Antarctic" | "default";
 
@@ -418,7 +407,6 @@ export type Theme = {
   overlay: ThemeOverlay;
   backdrop: ThemeBackdrop;
   hero: ThemeHero;
-  accents: ThemeAccents;
   regionGradients: RegionGradients;
   spacing: typeof commonTokens.spacing;
   typography: TypographyStyles & TypographyShortcuts;
@@ -440,64 +428,6 @@ const typographyShortcuts: TypographyShortcuts = {
   weights: {
     bold: "Inter-Bold",
     medium: "Inter-Medium",
-  },
-};
-
-// Home card accents, light theme: the same solids, tint and border tuned per theme.
-const lightAccents: ThemeAccents = {
-  explore: {
-    solid: palette.accentBlue,
-    tint: "rgba(30,136,229,0.10)",
-    border: "rgba(30,136,229,0.45)",
-  },
-  map: {
-    solid: palette.accentGreen,
-    tint: "rgba(46,125,50,0.10)",
-    border: "rgba(46,125,50,0.45)",
-  },
-  quiz: {
-    solid: palette.accentViolet,
-    tint: "rgba(124,58,237,0.10)",
-    border: "rgba(124,58,237,0.45)",
-  },
-  favorites: {
-    solid: palette.accentPink,
-    tint: "rgba(219,39,119,0.10)",
-    border: "rgba(219,39,119,0.45)",
-  },
-  settings: {
-    solid: palette.accentAmber,
-    tint: "rgba(180,83,9,0.10)",
-    border: "rgba(180,83,9,0.45)",
-  },
-};
-
-// Home card accents, dark theme: the same solids, tint and border tuned per theme.
-const darkAccents: ThemeAccents = {
-  explore: {
-    solid: palette.accentBlue,
-    tint: "rgba(30,136,229,0.18)",
-    border: "rgba(30,136,229,0.70)",
-  },
-  map: {
-    solid: palette.accentGreen,
-    tint: "rgba(46,125,50,0.18)",
-    border: "rgba(46,125,50,0.70)",
-  },
-  quiz: {
-    solid: palette.accentViolet,
-    tint: "rgba(124,58,237,0.18)",
-    border: "rgba(124,58,237,0.70)",
-  },
-  favorites: {
-    solid: palette.accentPink,
-    tint: "rgba(219,39,119,0.18)",
-    border: "rgba(219,39,119,0.70)",
-  },
-  settings: {
-    solid: palette.accentAmber,
-    tint: "rgba(180,83,9,0.18)",
-    border: "rgba(180,83,9,0.70)",
   },
 };
 
@@ -583,7 +513,6 @@ export const lightTheme = {
     scrim: palette.heroLightScrim,
     border: palette.heroLightBorder,
   } satisfies ThemeHero,
-  accents: lightAccents,
   regionGradients: {
     Europe: ["#5B8DEF", "#2F5FD0"],
     Asia: ["#F2994A", "#C2561A"],
@@ -686,7 +615,6 @@ export const darkTheme = {
     scrim: palette.heroDarkScrim,
     border: palette.heroDarkBorder,
   } satisfies ThemeHero,
-  accents: darkAccents,
   regionGradients: {
     Europe: ["#1D4ED8", "#1E3A8A"],
     Asia: ["#B45309", "#7C2D12"],

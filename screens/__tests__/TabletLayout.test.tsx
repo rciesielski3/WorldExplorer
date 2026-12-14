@@ -12,6 +12,7 @@ import { QuizHistoryProvider } from "../../context/QuizHistoryContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { commonTokens } from "../../theme/tokens";
 import "../../i18n";
+import { WithSafeArea } from "../../tests/safeAreaTestUtils";
 
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
   __esModule: true,
@@ -28,13 +29,15 @@ const setWidth = (width: number) =>
   });
 
 const wrap = (ui: React.ReactElement) => (
-  <NavigationContainer>
-    <ThemeProvider>
-      <FavoritesProvider>
-        <QuizHistoryProvider>{ui}</QuizHistoryProvider>
-      </FavoritesProvider>
-    </ThemeProvider>
-  </NavigationContainer>
+  <WithSafeArea>
+    <NavigationContainer>
+      <ThemeProvider>
+        <FavoritesProvider>
+          <QuizHistoryProvider>{ui}</QuizHistoryProvider>
+        </FavoritesProvider>
+      </ThemeProvider>
+    </NavigationContainer>
+  </WithSafeArea>
 );
 
 const nav = { navigate: jest.fn(), setOptions: jest.fn() } as never;
@@ -99,9 +102,11 @@ describe("other states on wide screens", () => {
     setWidth(max + 300);
     // Without the data providers the contexts keep their default isLoading: true.
     const { getByTestId } = render(
-      <NavigationContainer>
-        <ThemeProvider>{element}</ThemeProvider>
-      </NavigationContainer>,
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>{element}</ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
     );
     await act(async () => {});
     expect(getByTestId(loadingId)).toBeTruthy();

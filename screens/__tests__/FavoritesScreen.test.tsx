@@ -9,6 +9,7 @@ import { ThemeProvider } from "../../context/ThemeContext";
 // "en" language) so `useTranslation()` inside FavoritesScreen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
 import "../../i18n";
+import { WithSafeArea } from "../../tests/safeAreaTestUtils";
 
 const FAVORITES_STORAGE_KEY = "worldexplorer_favorites";
 
@@ -16,13 +17,15 @@ const navigate = jest.fn();
 
 const renderFavoritesScreen = () =>
   render(
-    <NavigationContainer>
-      <ThemeProvider>
-        <FavoritesProvider>
-          <FavoritesScreen navigation={{ navigate } as any} route={{} as any} />
-        </FavoritesProvider>
-      </ThemeProvider>
-    </NavigationContainer>,
+    <WithSafeArea>
+      <NavigationContainer>
+        <ThemeProvider>
+          <FavoritesProvider>
+            <FavoritesScreen navigation={{ navigate } as any} route={{} as any} />
+          </FavoritesProvider>
+        </ThemeProvider>
+      </NavigationContainer>
+    </WithSafeArea>,
   );
 
 describe("FavoritesScreen", () => {

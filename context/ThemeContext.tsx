@@ -115,7 +115,6 @@ export const ThemeProvider = ({ children }: ThemeProviderProps) => {
     overlay: activeTheme.overlay,
     backdrop: activeTheme.backdrop,
     hero: activeTheme.hero,
-    accents: activeTheme.accents,
     regionGradients: activeTheme.regionGradients,
     isDarkMode,
     toggleTheme,

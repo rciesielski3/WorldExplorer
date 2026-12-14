@@ -1,10 +1,6 @@
 {
   "welcome": "Bienvenue à",
   "homeHeroSubtitle": "Découvre les pays, les drapeaux, les cartes, les capitales et des faits de géographie.",
-  "homeExploreSubtitle": "Parcourir les pays",
-  "homeMapSubtitle": "Voir la carte du monde",
-  "homeQuizSubtitle": "Réviser la géographie",
-  "homeSettingsSubtitle": "Ajuster l'app",
   "explore": "Explorer",
   "exploreCountries": "Découvrir les pays",
   "yourScore": "Votre score",
@@ -95,7 +91,6 @@
   "noData": "Aucune donnée",
   "settings": "Paramètres",
   "favorites": "Favoris",
-  "homeFavoritesSubtitle": "Vos pays enregistrés",
   "navHome": "Accueil",
   "appearance": "Apparence",
   "darkMode": "Mode Sombre",

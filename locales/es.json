@@ -1,10 +1,6 @@
 {
   "welcome": "Bienvenido a",
   "homeHeroSubtitle": "Descubre países, banderas, mapas, capitales y datos rápidos de geografía.",
-  "homeExploreSubtitle": "Explora todos los países",
-  "homeMapSubtitle": "Mira el mapa mundial",
-  "homeQuizSubtitle": "Practica geografía",
-  "homeSettingsSubtitle": "Ajusta tu app",
   "explore": "Explorar",
   "exploreCountries": "Explorar países",
   "yourScore": "Tu puntuación",
@@ -95,7 +91,6 @@
   "noData": "Sin datos",
   "settings": "Configuración",
   "favorites": "Favoritos",
-  "homeFavoritesSubtitle": "Tus países guardados",
   "navHome": "Inicio",
   "appearance": "Apariencia",
   "darkMode": "Modo Oscuro",

@@ -1,10 +1,6 @@
 {
   "welcome": "Welcome to",
   "homeHeroSubtitle": "Discover countries, flags, maps, capitals, and quick geography facts.",
-  "homeExploreSubtitle": "Browse every country",
-  "homeMapSubtitle": "See the world map",
-  "homeQuizSubtitle": "Practice geography",
-  "homeSettingsSubtitle": "Tune your app",
   "explore": "Explore",
   "exploreCountries": "Explore countries",
   "countryDetails": "Country details",
@@ -95,7 +91,6 @@
   "noData": "No data",
   "settings": "Settings",
   "favorites": "Favorites",
-  "homeFavoritesSubtitle": "Your saved countries",
   "navHome": "Home",
   "appearance": "Appearance",
   "darkMode": "Dark Mode",

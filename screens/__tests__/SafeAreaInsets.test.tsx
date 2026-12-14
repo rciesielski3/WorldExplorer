@@ -111,14 +111,14 @@ const safeAreaScreens: Array<[string, () => React.ReactElement]> = [
       />
     ),
   ],
-  [
-    "FavoritesScreen",
-    () => <FavoritesScreen route={{} as never} navigation={{ navigate: jest.fn() } as never} />,
-  ],
   ["QuizResultsScreen", () => <QuizResultsScreen />],
 ];
 
 const insetPaddingScreens: Array<[string, () => React.ReactElement]> = [
+  [
+    "FavoritesScreen",
+    () => <FavoritesScreen route={{} as never} navigation={{ navigate: jest.fn() } as never} />,
+  ],
   [
     "HomeScreen",
     () => <HomeScreen navigation={{ navigate: jest.fn() } as never} route={{} as never} />,
@@ -145,7 +145,7 @@ const insetPaddingScreens: Array<[string, () => React.ReactElement]> = [
 
 // Roots that sit behind the floating nav bar reserve bar height + gap + inset.
 const NAV_BAR_INSET = commonTokens.navBar.height + commonTokens.navBar.gap + bottom;
-const rootsAboveNavBar = new Set(["HomeScreen", "ExploreScreen"]);
+const rootsAboveNavBar = new Set(["HomeScreen", "ExploreScreen", "FavoritesScreen"]);
 
 type FlatStyle = { paddingTop?: number; paddingBottom?: number };
 

@@ -8,7 +8,7 @@ import { useIsQuizInProgress } from "../../../hooks/useQuizInProgress";
 import { FloatingNavBar } from "./FloatingNavBar";
 
 /** Routes that show the bar. Everything else (details, results, ...) hides it. */
-export const NAV_BAR_ROUTES = ["Home", "Explore", "Map", "Quiz", "Settings"] as const;
+export const NAV_BAR_ROUTES = ["Home", "Explore", "Map", "Quiz", "Favorites"] as const;
 
 type NavBarRoute = (typeof NAV_BAR_ROUTES)[number];
 
@@ -49,7 +49,7 @@ export function AppNavBar({ navigationRef, routeName }: AppNavBarProps) {
       { name: "Explore", label: t("explore"), icon: "earth" },
       { name: "Map", label: t("map"), icon: "map-outline" },
       { name: "Quiz", label: t("quiz"), icon: "lightbulb-outline" },
-      { name: "Settings", label: t("settings"), icon: "cog-outline" },
+      { name: "Favorites", label: t("favorites"), icon: "heart-outline" },
     ],
     [t],
   );

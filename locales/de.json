@@ -1,10 +1,6 @@
 {
   "welcome": "Willkommen bei",
   "homeHeroSubtitle": "Entdecke Länder, Flaggen, Karten, Hauptstädte und kurze Geografie-Fakten.",
-  "homeExploreSubtitle": "Alle Länder durchsuchen",
-  "homeMapSubtitle": "Weltkarte ansehen",
-  "homeQuizSubtitle": "Geografie üben",
-  "homeSettingsSubtitle": "App anpassen",
   "explore": "Erkunden",
   "exploreCountries": "Länder erkunden",
   "yourScore": "Deine Punktzahl",
@@ -95,7 +91,6 @@
   "noData": "Keine Daten",
   "settings": "Einstellungen",
   "favorites": "Favoriten",
-  "homeFavoritesSubtitle": "Deine gespeicherten Länder",
   "navHome": "Start",
   "appearance": "Erscheinungsbild",
   "darkMode": "Dunkler Modus",

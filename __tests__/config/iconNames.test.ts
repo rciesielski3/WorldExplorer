@@ -205,7 +205,7 @@ describe("icon names", () => {
         "wifi-off",
         "translate",
         "inbox-outline",
-        "puzzle-outline",
+        "lightbulb-outline",
         "bell-off",
       ]),
     );

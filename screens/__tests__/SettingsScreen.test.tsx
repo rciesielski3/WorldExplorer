@@ -88,12 +88,18 @@ jest.mock("../../context/AdsConsentContext", () => ({
   useAdsConsent: () => mockUseAdsConsent(),
 }));
 
-const renderSettingsScreen = () =>
+const makeNavigation = (canGoBack = true) => ({
+  navigate: jest.fn(),
+  goBack: jest.fn(),
+  canGoBack: jest.fn(() => canGoBack),
+});
+
+const renderSettingsScreen = (navigation = makeNavigation()) =>
   render(
     <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
       <ThemeProvider>
         <PreferencesProvider>
-          <SettingsScreen navigation={{ navigate: jest.fn() }} />
+          <SettingsScreen navigation={navigation} />
         </PreferencesProvider>
       </ThemeProvider>
     </SafeAreaProvider>,
@@ -627,8 +633,8 @@ describe("SettingsScreen - Restore purchases feedback", () => {
   });
 });
 
-describe("SettingsScreen - nav bar clearance", () => {
-  it("pads the scroll content so the last row clears the floating nav bar", async () => {
+describe("SettingsScreen - bottom clearance", () => {
+  it("clears the gesture bar only: Settings is a pushed screen without the nav bar", async () => {
     const { UNSAFE_getByType } = render(
       <SafeAreaProvider
         initialMetrics={{
@@ -638,15 +644,40 @@ describe("SettingsScreen - nav bar clearance", () => {
       >
         <ThemeProvider>
           <PreferencesProvider>
-            <SettingsScreen navigation={{ navigate: jest.fn() }} />
+            <SettingsScreen navigation={makeNavigation()} />
           </PreferencesProvider>
         </ThemeProvider>
       </SafeAreaProvider>,
     );
     await act(async () => {});
     const content = StyleSheet.flatten(UNSAFE_getByType(ScrollView).props.contentContainerStyle);
-    expect(content.paddingBottom).toBe(
-      commonTokens.spacing.xxl + commonTokens.navBar.height + commonTokens.navBar.gap + 34,
-    );
+    expect(content.paddingBottom).toBe(commonTokens.spacing.xxl + 34);
+  });
+});
+
+describe("SettingsScreen - back button", () => {
+  it("is a labelled 48dp button that goes back", async () => {
+    const navigation = makeNavigation();
+    const { getByLabelText } = renderSettingsScreen(navigation);
+    await act(async () => {});
+
+    const back = getByLabelText("Go back");
+    expect(back.props.accessibilityRole).toBe("button");
+    const style = StyleSheet.flatten(back.props.style);
+    expect(style.minWidth).toBeGreaterThanOrEqual(48);
+    expect(style.minHeight).toBeGreaterThanOrEqual(48);
+    fireEvent.press(back);
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it("falls back to Home when there is no history", async () => {
+    const navigation = makeNavigation(false);
+    const { getByLabelText } = renderSettingsScreen(navigation);
+    await act(async () => {});
+
+    fireEvent.press(getByLabelText("Go back"));
+    expect(navigation.goBack).not.toHaveBeenCalled();
+    expect(navigation.navigate).toHaveBeenCalledWith("Home");
   });
 });

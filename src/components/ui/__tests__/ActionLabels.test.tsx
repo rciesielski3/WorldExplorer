@@ -35,11 +35,7 @@ describe("action label tokens", () => {
     const styles = getStyles(lightTheme as never);
     expect(styles.buttonText.fontSize).toBe(button.fontSize);
     expect(styles.buttonText.fontFamily).toBe(button.fontFamily);
-    for (const style of [
-      styles.countryTabText,
-      styles.regionFilterChipText,
-      styles.homeActionSubtitle,
-    ]) {
+    for (const style of [styles.countryTabText, styles.regionFilterChipText]) {
       expect(style.fontSize).toBeGreaterThanOrEqual(buttonSmall.fontSize);
     }
   });

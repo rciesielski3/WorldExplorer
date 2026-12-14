@@ -9,6 +9,7 @@ import { FavoritesProvider } from "../../context/FavoritesContext";
 import { QuizHistoryProvider } from "../../context/QuizHistoryContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 import i18n from "../../i18n";
+import { WithSafeArea } from "../../tests/safeAreaTestUtils";
 
 const HIDDEN = { includeHiddenElements: true };
 
@@ -43,13 +44,15 @@ afterEach(() => {
 });
 
 const wrap = (ui: React.ReactElement) => (
-  <NavigationContainer>
-    <ThemeProvider>
-      <FavoritesProvider>
-        <QuizHistoryProvider>{ui}</QuizHistoryProvider>
-      </FavoritesProvider>
-    </ThemeProvider>
-  </NavigationContainer>
+  <WithSafeArea>
+    <NavigationContainer>
+      <ThemeProvider>
+        <FavoritesProvider>
+          <QuizHistoryProvider>{ui}</QuizHistoryProvider>
+        </FavoritesProvider>
+      </ThemeProvider>
+    </NavigationContainer>
+  </WithSafeArea>
 );
 
 const favorites = () => (

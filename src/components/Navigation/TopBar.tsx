@@ -45,8 +45,9 @@ export function TopBar({
       style={{
         paddingTop: insets.top,
         paddingHorizontal: commonTokens.spacing.md,
-        paddingVertical: commonTokens.spacing.md,
-        height: 56 + insets.top,
+        // A minimum, so the 48dp back button and large fonts are never clipped.
+        paddingBottom: commonTokens.spacing.xs,
+        minHeight: 56 + insets.top,
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
@@ -58,6 +59,7 @@ export function TopBar({
         {showBack && <BackButton onPress={handleBackPress} />}
         <Text
           style={{
+            flexShrink: 1,
             fontSize: showAppName
               ? commonTokens.typography.display.fontSize
               : commonTokens.typography.titleLg.fontSize,

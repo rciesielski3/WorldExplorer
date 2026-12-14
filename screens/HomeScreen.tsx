@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, I18nManager } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavBarInset } from "../hooks/useNavBarInset";
 import { useTranslation } from "react-i18next";
@@ -24,7 +24,7 @@ import { useStreakCelebration } from "../hooks/useStreakCelebration";
 import { getWeekActivity, nextMilestone } from "../utils/streak";
 import { DailyChallengeCard } from "../src/components/ui/DailyChallengeCard";
 import { countries } from "../utils/countries";
-import { commonTokens, type AccentKey } from "../theme/tokens";
+import { commonTokens } from "../theme/tokens";
 import type { Country } from "../utils/countries";
 import type { DailyChallengeData } from "../utils/dailyChallenge";
 import type { RootStackParamList } from "../types/navigation";
@@ -32,16 +32,6 @@ import type { RootStackParamList } from "../types/navigation";
 const HERO_SKELETON_HEIGHT = 280;
 
 type HomeScreenProps = StackScreenProps<RootStackParamList, "Home">;
-
-type HomeActionScreen = "Explore" | "Map" | "Quiz" | "Favorites" | "Settings";
-
-interface HomeAction {
-  key: AccentKey;
-  icon: string;
-  label: string;
-  subtitle: string;
-  screen: HomeActionScreen;
-}
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const { t } = useTranslation();
@@ -70,6 +60,17 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           flexGrow: 1,
           justifyContent: "center",
         },
+        topRow: {
+          flexDirection: "row",
+          justifyContent: "flex-end",
+          paddingHorizontal: commonTokens.spacing.sm,
+        },
+        settingsButton: {
+          minWidth: commonTokens.touchTarget.minimum,
+          minHeight: commonTokens.touchTarget.minimum,
+          alignItems: "center",
+          justifyContent: "center",
+        },
         greetingBlock: {
           alignItems: "center",
           marginBottom: commonTokens.spacing.md,
@@ -88,13 +89,18 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           textAlign: "center",
         },
         statsBtn: {
+          flexDirection: "row",
           alignItems: "center",
-          justifyContent: "center",
-          marginTop: 16,
-          paddingVertical: 12,
-          paddingHorizontal: 20,
-          borderRadius: 12,
+          marginTop: commonTokens.spacing.md,
+          marginBottom: commonTokens.spacing.md,
+          paddingVertical: commonTokens.spacing.md,
+          paddingHorizontal: commonTokens.spacing.md,
+          borderRadius: commonTokens.borderRadius.lg,
           backgroundColor: theme.colors.primaryLight,
+        },
+        statsText: {
+          flex: 1,
+          alignItems: "center",
         },
         statsBadge: {
           fontSize: 24,
@@ -109,44 +115,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       }),
     [theme],
   );
-
-  const HOME_ACTIONS: HomeAction[] = [
-    {
-      key: "explore",
-      icon: "earth",
-      label: t("explore"),
-      subtitle: t("homeExploreSubtitle"),
-      screen: "Explore",
-    },
-    {
-      key: "map",
-      icon: "map-outline",
-      label: t("map"),
-      subtitle: t("homeMapSubtitle"),
-      screen: "Map",
-    },
-    {
-      key: "quiz",
-      icon: "puzzle-outline",
-      label: t("quiz"),
-      subtitle: t("homeQuizSubtitle"),
-      screen: "Quiz",
-    },
-    {
-      key: "favorites",
-      icon: "heart-outline",
-      label: t("favorites"),
-      subtitle: t("homeFavoritesSubtitle"),
-      screen: "Favorites",
-    },
-    {
-      key: "settings",
-      icon: "cog-outline",
-      label: t("settings"),
-      subtitle: t("homeSettingsSubtitle"),
-      screen: "Settings",
-    },
-  ];
 
   const countriesRef = React.useRef<Country[]>([]);
   const screenActive = useScreenActive();
@@ -217,6 +185,17 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     <View style={[styles.screenRoot, { paddingTop: insets.top, paddingBottom: navBarInset }]}>
       <ScreenBackground gradient="home" />
       <ContentContainer>
+        <View style={localStyles.topRow}>
+          <TouchableOpacity
+            testID="home-settings-button"
+            onPress={() => navigation.navigate("Settings")}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11yOpenSettings")}
+            style={localStyles.settingsButton}
+          >
+            <MaterialCommunityIcons name="cog-outline" size={24} color={theme.colors.text} />
+          </TouchableOpacity>
+        </View>
         <ScrollView
           testID="home-scroll"
           style={styles.homeScroll}
@@ -261,58 +240,26 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             />
           )}
 
-          <View style={styles.homeQuickActions}>
-            <View style={styles.homeActionGrid}>
-              {HOME_ACTIONS.map((item) => (
-                <TouchableOpacity
-                  key={item.key}
-                  testID={`home-action-${item.key}`}
-                  style={[styles.homeActionCard, { borderColor: theme.accents[item.key].border }]}
-                  onPress={() => navigation.navigate(item.screen)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.label}. ${item.subtitle}`}
-                  activeOpacity={0.78}
-                >
-                  <View
-                    testID={`home-action-tint-${item.key}`}
-                    style={[
-                      styles.homeActionBody,
-                      { backgroundColor: theme.accents[item.key].tint },
-                    ]}
-                  >
-                    <View
-                      testID={`home-action-icon-${item.key}`}
-                      style={[
-                        styles.homeActionIcon,
-                        { backgroundColor: theme.accents[item.key].solid },
-                      ]}
-                    >
-                      <MaterialCommunityIcons
-                        name={item.icon as any}
-                        size={24}
-                        color={theme.colors.onAccent}
-                      />
-                    </View>
-                    <Text style={styles.homeActionTitle}>{item.label}</Text>
-                    <Text style={styles.homeActionSubtitle}>{item.subtitle}</Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
-            {stats.totalQuizzes > 0 && (
-              <TouchableOpacity
-                onPress={() => navigation.navigate("QuizStats")}
-                accessibilityRole="button"
-                accessibilityLabel={`${stats.totalQuizzes} ${t("quizzes")}`}
-                accessibilityHint={t("a11yViewQuizStats")}
-                style={localStyles.statsBtn}
-                testID="quiz-stats-btn"
-              >
+          {stats.totalQuizzes > 0 && (
+            <TouchableOpacity
+              onPress={() => navigation.navigate("QuizStats")}
+              accessibilityRole="button"
+              accessibilityLabel={`${stats.totalQuizzes} ${t("quizzes")}`}
+              accessibilityHint={t("a11yViewQuizStats")}
+              style={localStyles.statsBtn}
+              testID="quiz-stats-btn"
+            >
+              <View style={localStyles.statsText}>
                 <Text style={localStyles.statsBadge}>{stats.totalQuizzes}</Text>
                 <Text style={localStyles.statsLabel}>{t("quizzes")}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+              </View>
+              <MaterialCommunityIcons
+                name={I18nManager.isRTL ? "chevron-left" : "chevron-right"}
+                size={24}
+                color={theme.colors.buttonStrong}
+              />
+            </TouchableOpacity>
+          )}
         </ScrollView>
       </ContentContainer>
     </View>

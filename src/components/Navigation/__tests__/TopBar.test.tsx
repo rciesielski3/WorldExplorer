@@ -210,11 +210,14 @@ describe("TopBar Component", () => {
       expect(outer.props.style.paddingTop).toBeGreaterThanOrEqual(0);
     });
 
-    it("should render with a height derived from the safe area inset", async () => {
+    it("has a minimum height above the inset and never a fixed one", async () => {
       const { findByTestId } = renderTopBar(<TopBar testID="top-bar" />);
 
-      const outer = await findByTestId("top-bar");
-      expect(outer.props.style.height).toBeGreaterThanOrEqual(56);
+      const style = (await findByTestId("top-bar")).props.style;
+      expect(style.minHeight).toBe(56 + TEST_SAFE_AREA_METRICS.insets.top);
+      expect(style.height).toBeUndefined();
+      // A 48dp back button has to fit under the inset.
+      expect(style.minHeight - style.paddingTop - style.paddingBottom).toBeGreaterThanOrEqual(48);
     });
   });
 
