@@ -124,7 +124,12 @@ const styles = StyleSheet.create({
   },
   title: { ...typography.displaySm, marginBottom: spacing.sm },
   message: { ...typography.bodyLg, marginBottom: spacing.md },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, marginTop: spacing.sm },
+  actions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
   button: {
     minHeight: commonTokens.touchTarget.minimum,
     minWidth: commonTokens.touchTarget.minimum,
