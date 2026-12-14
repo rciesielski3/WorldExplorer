@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
 import { BannerAd, BannerAdSize, TestIds } from "react-native-google-mobile-ads";
 import { ADMOB_BANNER_ID } from "../../utils/adConfig";
 import { logger } from "../../utils/logger";
-import { commonTokens } from "../../theme/tokens";
+import { commonTokens, fixedColors } from "../../theme/tokens";
 import { usePremium } from "../../context/PremiumContext";
 import { useAdsConsent } from "../../context/AdsConsentContext";
 
@@ -40,6 +40,47 @@ export const getAdWidthBucket = (windowWidth: number) => {
   return Math.max(AD_WIDTH_BUCKET, Math.round(capped / AD_WIDTH_BUCKET) * AD_WIDTH_BUCKET);
 };
 
+interface AdSlotProps {
+  unitId: string;
+  bottomSpacing: number;
+}
+
+/**
+ * One ad request. The wrapper is clipped to zero height until an ad arrives, so
+ * the banner can load without leaving an empty strip. A failed refresh does not
+ * collapse it again: Android keeps showing the previous creative.
+ */
+const AdSlot = ({ unitId, bottomSpacing }: AdSlotProps) => {
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  const logLoadFailure = (error: Error) => {
+    logger.warn("Banner ad failed to load", {
+      context: "AdBanner",
+      timestamp: new Date().toISOString(),
+      metadata: { code: "code" in error ? error.code : undefined, message: error.message },
+    });
+  };
+
+  return (
+    <View
+      collapsable={false}
+      style={
+        isLoaded ? [styles.container, { marginBottom: bottomSpacing }] : styles.collapsedContainer
+      }
+    >
+      <BannerAd
+        unitId={unitId}
+        size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
+        requestOptions={{
+          requestNonPersonalizedAdsOnly: true,
+        }}
+        onAdLoaded={() => setIsLoaded(true)}
+        onAdFailedToLoad={logLoadFailure}
+      />
+    </View>
+  );
+};
+
 interface AdBannerProps {
   /** Clearance (dp) kept below the banner (default: the nav bar ad spacer). */
   bottomSpacing?: number;
@@ -63,27 +104,23 @@ const AdBanner = ({ bottomSpacing = commonTokens.navBar.adSpacer }: AdBannerProp
     return null;
   }
 
-  return (
-    <View style={[styles.container, { marginBottom: bottomSpacing }]}>
-      <BannerAd
-        key={widthBucket}
-        unitId={adUnitId}
-        size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-        requestOptions={{
-          requestNonPersonalizedAdsOnly: true,
-        }}
-      />
-    </View>
-  );
+  // Keyed so a new width bucket starts collapsed with a fresh request.
+  return <AdSlot key={widthBucket} unitId={adUnitId} bottomSpacing={bottomSpacing} />;
 };
 
 const styles = StyleSheet.create({
   container: {
     alignItems: "center",
-    backgroundColor: "rgba(189, 189, 189, 0.43)",
+    backgroundColor: fixedColors.adBannerBackground,
     minHeight: 64,
     justifyContent: "center",
     paddingVertical: 4,
+    width: "100%",
+  },
+  collapsedContainer: {
+    alignItems: "center",
+    height: 0,
+    overflow: "hidden",
     width: "100%",
   },
 });
