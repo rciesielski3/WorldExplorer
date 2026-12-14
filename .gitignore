@@ -63,7 +63,6 @@ yarn-error.*
 ios/
 android/.kotlin/
 files_worldExplorer/
-theme/
 
 # Local development
 .env.local
