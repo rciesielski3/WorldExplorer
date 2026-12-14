@@ -9,7 +9,8 @@ import { countries } from "../../utils/countries";
 import { logger } from "../../utils/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useReducedMotion } from "react-native-reanimated";
-import { motion } from "../../theme/tokens";
+import { lightTheme, motion } from "../../theme/tokens";
+import { parse, ratio } from "../../tests/contrast";
 import { CELEBRATED_KEY } from "../../utils/streak";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
@@ -458,6 +459,9 @@ describe("HomeScreen", () => {
       const style = StyleSheet.flatten(gear.props.style);
       expect(style.minWidth).toBeGreaterThanOrEqual(48);
       expect(style.minHeight).toBeGreaterThanOrEqual(48);
+      // A filled circle, so the gear reads as a button over the backdrop.
+      expect(style.borderRadius).toBeGreaterThanOrEqual((style.minWidth as number) / 2);
+      expect(style.backgroundColor).toBe(lightTheme.colors.primaryFill);
       expect(within(getByTestId("home-scroll")).queryByTestId("home-settings-button")).toBeNull();
       fireEvent.press(gear);
       expect(mockNavigate).toHaveBeenCalledTimes(1);
@@ -477,6 +481,29 @@ describe("HomeScreen", () => {
 
   describe("quiz stats card", () => {
     afterEach(() => jest.restoreAllMocks());
+
+    it("stands out from the backdrop: solid surface, border and readable text", async () => {
+      (useQuizHistory as jest.Mock).mockReturnValue({
+        getStats: () => ({ ...defaultStats, totalQuizzes: 3 }),
+        getSessions: () => [],
+        addQuizSession: jest.fn(),
+        clearHistory: jest.fn(),
+        isLoading: false,
+      });
+      const { getByTestId, getByText } = renderHomeScreen();
+      await act(async () => {});
+
+      const card = StyleSheet.flatten(getByTestId("quiz-stats-btn").props.style);
+      expect(card.backgroundColor).toBe(lightTheme.colors.surface);
+      expect(card.borderWidth).toBeGreaterThanOrEqual(1);
+      expect(card.borderColor).toBe(lightTheme.colors.primaryFill);
+      for (const text of ["3", "Quizzes completed"]) {
+        const { color } = StyleSheet.flatten(getByText(text).props.style);
+        expect(
+          ratio(parse(color as string), parse(card.backgroundColor as string)),
+        ).toBeGreaterThan(4.5);
+      }
+    });
 
     it.each([
       [false, "chevron-right"],

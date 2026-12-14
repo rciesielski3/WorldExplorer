@@ -64,6 +64,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         settingsButton: {
           minWidth: commonTokens.touchTarget.minimum,
           minHeight: commonTokens.touchTarget.minimum,
+          borderRadius: commonTokens.borderRadius.full,
+          backgroundColor: theme.colors.primaryFill,
           alignItems: "center",
           justifyContent: "center",
         },
@@ -92,7 +94,11 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           paddingVertical: commonTokens.spacing.md,
           paddingHorizontal: commonTokens.spacing.md,
           borderRadius: commonTokens.borderRadius.lg,
-          backgroundColor: theme.colors.primaryLight,
+          // A solid surface and outline: a translucent tint disappeared into the backdrop.
+          backgroundColor: theme.colors.surface,
+          borderWidth: 1,
+          borderColor: theme.colors.primaryFill,
+          ...commonTokens.shadows.sm,
         },
         statsText: {
           flex: 1,
@@ -106,7 +112,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         },
         statsLabel: {
           ...commonTokens.typography.button,
-          color: theme.colors.buttonStrong,
+          color: theme.colors.text,
+          textAlign: "center",
         },
       }),
     [theme],
@@ -189,7 +196,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             accessibilityLabel={t("a11yOpenSettings")}
             style={localStyles.settingsButton}
           >
-            <MaterialCommunityIcons name="cog-outline" size={24} color={theme.colors.text} />
+            <MaterialCommunityIcons name="cog-outline" size={24} color={theme.colors.onFill} />
           </TouchableOpacity>
         </View>
         <ScrollView
