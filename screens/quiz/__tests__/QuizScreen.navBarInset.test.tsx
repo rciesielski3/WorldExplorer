@@ -19,7 +19,7 @@ const practiceQuestions = [
   },
 ];
 
-const renderQuiz = async () => {
+const renderQuiz = async (params: object) => {
   const screen = render(
     <SafeAreaProvider
       initialMetrics={{
@@ -31,7 +31,7 @@ const renderQuiz = async () => {
         <NavigationContainer>
           <QuizScreen
             navigation={{ navigate: jest.fn() } as never}
-            route={{ key: "Quiz", name: "Quiz", params: { practiceQuestions } as never }}
+            route={{ key: "Quiz", name: "Quiz", params: params as never }}
           />
         </NavigationContainer>
       </ThemeProvider>
@@ -43,7 +43,8 @@ const renderQuiz = async () => {
 
 describe("QuizScreen nav bar clearance", () => {
   it("reserves the nav bar inset below the content and ad, which keeps the default ad spacer", async () => {
-    const { UNSAFE_getByType } = await renderQuiz();
+    // The difficulty selector: the bar shows there.
+    const { UNSAFE_getByType } = await renderQuiz({});
     const ad = UNSAFE_getByType("AdBanner" as never);
     // No caller override: the ad keeps AdBanner's default clearance above the bar.
     expect(ad.props.bottomSpacing).toBeUndefined();
@@ -62,5 +63,12 @@ describe("QuizScreen nav bar clearance", () => {
       node = node.parent;
     }
     expect(padded).toBe(inset);
+  });
+
+  it("drops the bar inset and ad spacer while a question is on screen", async () => {
+    const { UNSAFE_getByType, getByTestId } = await renderQuiz({ practiceQuestions });
+
+    expect(UNSAFE_getByType("AdBanner" as never).props.bottomSpacing).toBe(0);
+    expect(StyleSheet.flatten(getByTestId("quiz-layout").props.style).paddingBottom).toBe(34);
   });
 });

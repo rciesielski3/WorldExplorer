@@ -3,14 +3,12 @@ import { AppState } from "react-native";
 import { NavigationContext } from "@react-navigation/native";
 
 /**
- * True while the owning screen is focused and the app is in the foreground.
- * Loops and per-second timers use it to pause. Reads NavigationContext
- * directly so it also works (always focused) outside a navigator.
+ * True while the owning screen is focused. Reads NavigationContext directly so
+ * it also works (always focused) outside a navigator.
  */
-export function useScreenActive(): boolean {
+export function useScreenFocused(): boolean {
   const navigation = useContext(NavigationContext);
   const [focused, setFocused] = useState(() => navigation?.isFocused() ?? true);
-  const [foreground, setForeground] = useState(() => AppState.currentState !== "background");
 
   useEffect(() => {
     if (!navigation) return;
@@ -22,6 +20,17 @@ export function useScreenActive(): boolean {
       offBlur();
     };
   }, [navigation]);
+
+  return focused;
+}
+
+/**
+ * True while the owning screen is focused and the app is in the foreground.
+ * Loops and per-second timers use it to pause.
+ */
+export function useScreenActive(): boolean {
+  const focused = useScreenFocused();
+  const [foreground, setForeground] = useState(() => AppState.currentState !== "background");
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) =>
