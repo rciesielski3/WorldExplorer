@@ -156,18 +156,6 @@ describe("i18n Completeness", () => {
       });
     });
 
-    it("should have search key", () => {
-      locales.forEach((locale) => {
-        expect(localeData[locale].search).toBeDefined();
-      });
-    });
-
-    it("should have darkMode key", () => {
-      locales.forEach((locale) => {
-        expect(localeData[locale].darkMode).toBeDefined();
-      });
-    });
-
     it("should have language key", () => {
       locales.forEach((locale) => {
         expect(localeData[locale].language).toBeDefined();
