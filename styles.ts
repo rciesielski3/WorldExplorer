@@ -501,32 +501,6 @@ export const getStyles = (theme: Theme) =>
       fontSize: 16,
       marginTop: 8,
     },
-    countryFactCard: {
-      padding: 14,
-      borderRadius: 8,
-      backgroundColor: theme.colors.card,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      marginBottom: 14,
-    },
-    countryFactHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      marginBottom: 8,
-    },
-    countryFactLabel: {
-      color: theme.colors.text,
-      fontFamily: commonTokens.typography.displayMd.fontFamily,
-      fontSize: 12,
-      textTransform: "uppercase",
-    },
-    countryFactText: {
-      color: theme.colors.text,
-      fontFamily: commonTokens.typography.bodyMd.fontFamily,
-      fontSize: 14,
-      lineHeight: 20,
-    },
     tabContent: {
       marginBottom: 14,
     },
