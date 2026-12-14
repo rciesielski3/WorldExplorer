@@ -1,9 +1,9 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { logger } from '../../utils/logger';
-import { fixedColors } from '../../theme/tokens';
-import i18n from '../../i18n';
+import React from "react";
+import { View, Text, TouchableOpacity, ScrollView } from "react-native";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+import { logger } from "../../utils/logger";
+import { fixedColors } from "../../theme/tokens";
+import i18n from "../../i18n";
 
 interface Props {
   children: React.ReactNode;
@@ -30,8 +30,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    logger.error('ErrorBoundary caught an error', {
-      context: 'ErrorBoundary',
+    logger.error("ErrorBoundary caught an error", {
+      context: "ErrorBoundary",
       timestamp: new Date().toISOString(),
       metadata: {
         errorMessage: error?.message,
@@ -52,16 +52,16 @@ export class ErrorBoundary extends React.Component<Props, State> {
           style={{
             flex: 1,
             backgroundColor: fixedColors.errorBoundary.background,
-            justifyContent: 'center',
-            alignItems: 'center',
+            justifyContent: "center",
+            alignItems: "center",
             padding: 16,
           }}
         >
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={{
-              justifyContent: 'center',
-              alignItems: 'center',
+              justifyContent: "center",
+              alignItems: "center",
               paddingVertical: 32,
             }}
             showsVerticalScrollIndicator={false}
@@ -75,10 +75,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <Text
               style={{
                 fontSize: 24,
-                fontWeight: 'bold',
+                fontWeight: "bold",
                 color: fixedColors.errorBoundary.title,
                 marginBottom: 8,
-                textAlign: 'center',
+                textAlign: "center",
               }}
             >
               Something Went Wrong
@@ -88,12 +88,12 @@ export class ErrorBoundary extends React.Component<Props, State> {
                 fontSize: 14,
                 color: fixedColors.errorBoundary.body,
                 marginBottom: 24,
-                textAlign: 'center',
+                textAlign: "center",
                 lineHeight: 20,
               }}
             >
-              The app encountered an unexpected error. We're sorry for the inconvenience.
-              Please try again or restart the app.
+              The app encountered an unexpected error. We're sorry for the inconvenience. Please try
+              again or restart the app.
             </Text>
 
             {this.state.error && (
@@ -104,14 +104,14 @@ export class ErrorBoundary extends React.Component<Props, State> {
                   padding: 12,
                   marginBottom: 24,
                   maxHeight: 120,
-                  width: '100%',
+                  width: "100%",
                 }}
               >
                 <Text
                   style={{
                     fontSize: 12,
                     color: fixedColors.errorBoundary.detailText,
-                    fontFamily: 'monospace',
+                    fontFamily: "monospace",
                   }}
                   numberOfLines={6}
                 >
@@ -123,7 +123,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
             <TouchableOpacity
               onPress={this.handleReset}
               accessibilityRole="button"
-              accessibilityLabel={i18n.t('a11yTryAgain')}
+              accessibilityLabel={i18n.t("a11yTryAgain")}
               style={{
                 backgroundColor: fixedColors.errorBoundary.button,
                 paddingVertical: 12,
@@ -136,8 +136,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
                 style={{
                   color: fixedColors.errorBoundary.buttonText,
                   fontSize: 16,
-                  fontWeight: '600',
-                  textAlign: 'center',
+                  fontWeight: "600",
+                  textAlign: "center",
                 }}
               >
                 Try Again
@@ -148,13 +148,13 @@ export class ErrorBoundary extends React.Component<Props, State> {
               onPress={() => {
                 // This would require access to navigation, but at error boundary level
                 // we can only offer to try again or show error details
-                logger.info('User dismissed error boundary', {
-                  context: 'ErrorBoundary',
+                logger.info("User dismissed error boundary", {
+                  context: "ErrorBoundary",
                   timestamp: new Date().toISOString(),
                 });
               }}
               accessibilityRole="button"
-              accessibilityLabel={i18n.t('a11yDismiss')}
+              accessibilityLabel={i18n.t("a11yDismiss")}
               style={{
                 paddingVertical: 12,
                 paddingHorizontal: 32,
@@ -164,8 +164,8 @@ export class ErrorBoundary extends React.Component<Props, State> {
                 style={{
                   color: fixedColors.errorBoundary.dismissText,
                   fontSize: 14,
-                  textAlign: 'center',
-              }}
+                  textAlign: "center",
+                }}
               >
                 Dismiss
               </Text>
