@@ -3,6 +3,7 @@ import { Keyboard } from "react-native";
 import { StackActions } from "@react-navigation/native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import { AppNavBar } from "../AppNavBar";
+import { useMarkQuizInProgress } from "../../../../hooks/useQuizInProgress";
 import { ThemeProvider } from "../../../../context/ThemeContext";
 import { WithSafeArea } from "../../../../tests/safeAreaTestUtils";
 import { THEMES, parse, over, ratio } from "../../../../tests/contrast";
@@ -44,6 +45,45 @@ describe("AppNavBar", () => {
       expect(queryByTestId("app-nav-bar")).toBeNull();
     },
   );
+
+  describe("while a quiz is in progress", () => {
+    const Run = ({ active = true }: { active?: boolean }) => {
+      useMarkQuizInProgress(active);
+      return null;
+    };
+    const tree = (routeName: string, runs: React.ReactNode) => (
+      <WithSafeArea>
+        <ThemeProvider>
+          {runs}
+          <AppNavBar navigationRef={makeRef()} routeName={routeName} />
+        </ThemeProvider>
+      </WithSafeArea>
+    );
+
+    it("is hidden on Quiz and returns when the run ends", async () => {
+      const { queryByTestId, rerender } = render(tree("Quiz", <Run />));
+      await act(async () => {});
+      expect(queryByTestId("app-nav-bar")).toBeNull();
+
+      rerender(tree("Quiz", <Run active={false} />));
+      expect(queryByTestId("app-nav-bar")).toBeTruthy();
+    });
+
+    it.each(["Home", "Explore", "Map", "Settings"])("stays visible on %s", async (name) => {
+      const { queryByTestId } = render(tree(name, <Run />));
+      await act(async () => {});
+      expect(queryByTestId("app-nav-bar")).toBeTruthy();
+    });
+
+    it("stays hidden while another quiz screen is still running", async () => {
+      const both = (second: boolean) =>
+        tree("Quiz", [<Run key="first" />, second ? <Run key="second" /> : null]);
+      const { queryByTestId, rerender } = render(both(true));
+      await act(async () => {});
+      rerender(both(false));
+      expect(queryByTestId("app-nav-bar")).toBeNull();
+    });
+  });
 
   it("navigates with navigation.navigate when an item is pressed", async () => {
     const ref = makeRef();
