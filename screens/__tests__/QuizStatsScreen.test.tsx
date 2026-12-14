@@ -203,7 +203,9 @@ describe("QuizStatsScreen", () => {
   });
 
   it("does not leak an unhandled rejection when clearing history fails", async () => {
-    const spy = jest.spyOn(AsyncStorage, "removeItem").mockRejectedValue(new Error("disk"));
+    // A Once override, not spyOn + mockRestore: removeItem is already a jest.fn, and restoring
+    // it would drop the store-backed implementation for the tests that run afterwards.
+    (AsyncStorage.removeItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
     const unhandled = jest.fn();
     process.on("unhandledRejection", unhandled);
     try {
@@ -214,7 +216,6 @@ describe("QuizStatsScreen", () => {
       expect(unhandled).not.toHaveBeenCalled();
     } finally {
       process.off("unhandledRejection", unhandled);
-      spy.mockRestore();
     }
   });
 
