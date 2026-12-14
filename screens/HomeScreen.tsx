@@ -24,7 +24,7 @@ import { useStreakCelebration } from "../hooks/useStreakCelebration";
 import { getWeekActivity, nextMilestone } from "../utils/streak";
 import { DailyChallengeCard } from "../src/components/ui/DailyChallengeCard";
 import { countries } from "../utils/countries";
-import { commonTokens } from "../theme/tokens";
+import { commonTokens, type AccentKey } from "../theme/tokens";
 import type { Country } from "../utils/countries";
 import type { DailyChallengeData } from "../utils/dailyChallenge";
 import type { RootStackParamList } from "../types/navigation";
@@ -36,7 +36,7 @@ type HomeScreenProps = StackScreenProps<RootStackParamList, "Home">;
 type HomeActionScreen = "Explore" | "Map" | "Quiz" | "Favorites" | "Settings";
 
 interface HomeAction {
-  key: string;
+  key: AccentKey;
   icon: string;
   label: string;
   subtitle: string;
@@ -267,21 +267,36 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               {HOME_ACTIONS.map((item) => (
                 <TouchableOpacity
                   key={item.key}
-                  style={styles.homeActionCard}
+                  testID={`home-action-${item.key}`}
+                  style={[styles.homeActionCard, { borderColor: theme.accents[item.key].border }]}
                   onPress={() => navigation.navigate(item.screen)}
                   accessibilityRole="button"
                   accessibilityLabel={`${item.label}. ${item.subtitle}`}
                   activeOpacity={0.78}
                 >
-                  <View style={styles.homeActionIcon}>
-                    <MaterialCommunityIcons
-                      name={item.icon as any}
-                      size={24}
-                      color={theme.colors.onAccent}
-                    />
+                  <View
+                    testID={`home-action-tint-${item.key}`}
+                    style={[
+                      styles.homeActionBody,
+                      { backgroundColor: theme.accents[item.key].tint },
+                    ]}
+                  >
+                    <View
+                      testID={`home-action-icon-${item.key}`}
+                      style={[
+                        styles.homeActionIcon,
+                        { backgroundColor: theme.accents[item.key].solid },
+                      ]}
+                    >
+                      <MaterialCommunityIcons
+                        name={item.icon as any}
+                        size={24}
+                        color={theme.colors.onAccent}
+                      />
+                    </View>
+                    <Text style={styles.homeActionTitle}>{item.label}</Text>
+                    <Text style={styles.homeActionSubtitle}>{item.subtitle}</Text>
                   </View>
-                  <Text style={styles.homeActionTitle}>{item.label}</Text>
-                  <Text style={styles.homeActionSubtitle}>{item.subtitle}</Text>
                 </TouchableOpacity>
               ))}
             </View>

@@ -8,7 +8,7 @@ import { countries } from "../../utils/countries";
 import { logger } from "../../utils/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useReducedMotion } from "react-native-reanimated";
-import { motion } from "../../theme/tokens";
+import { lightTheme, motion } from "../../theme/tokens";
 import { CELEBRATED_KEY } from "../../utils/streak";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
@@ -419,6 +419,22 @@ describe("HomeScreen", () => {
       );
       expect(cards).toHaveLength(5);
     });
+  });
+
+  describe("accented action cards", () => {
+    it.each(["explore", "map", "quiz", "favorites", "settings"] as const)(
+      "draws the %s card with its own accent and readable text",
+      async (key) => {
+        const { getByTestId } = renderHomeScreen();
+        await act(async () => {});
+        const styleOf = (id: string) => StyleSheet.flatten(getByTestId(id).props.style);
+        const accent = lightTheme.accents[key];
+
+        expect(styleOf(`home-action-${key}`).borderColor).toBe(accent.border);
+        expect(styleOf(`home-action-tint-${key}`).backgroundColor).toBe(accent.tint);
+        expect(styleOf(`home-action-icon-${key}`).backgroundColor).toBe(accent.solid);
+      },
+    );
   });
 
   describe("local midnight while Home stays open", () => {

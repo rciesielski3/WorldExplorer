@@ -155,3 +155,32 @@ describe.each([
     },
   );
 });
+
+const ACCENTS = ["explore", "map", "quiz", "favorites", "settings"] as const;
+
+describe.each([
+  ["light", lightTheme],
+  ["dark", darkTheme],
+])("home card accents (%s)", (_name, theme) => {
+  const { colors, backdrop, accents } = theme;
+
+  it("gives every card its own colour", () => {
+    expect(new Set(ACCENTS.map((key) => accents[key].solid)).size).toBe(ACCENTS.length);
+  });
+
+  it.each(ACCENTS)("%s: white icon on the solid tile keeps 3:1", (key) => {
+    expect(ratio(parse(colors.onAccent), parse(accents[key].solid))).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(ACCENTS)("%s: text keeps 4.5:1 on the tinted card over the backdrop", (key) => {
+    const behind = [colors.background, backdrop.a, backdrop.b].map((c) =>
+      over(c, parse(colors.background)),
+    );
+    for (const surface of behind) {
+      const card = over(accents[key].tint, over(colors.card, surface));
+      for (const text of [colors.text, colors.textSubtle]) {
+        expect(ratio(over(text, card), card)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+});

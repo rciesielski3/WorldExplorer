@@ -5,6 +5,7 @@ interface Theme {
   isDarkMode: boolean;
   colors: {
     text: string;
+    textSubtle: string;
     button: string;
     buttonText: string;
     card: string;
@@ -69,10 +70,8 @@ export const getStyles = (theme: Theme) =>
     homeActionCard: {
       width: "48.5%",
       minHeight: 126,
-      padding: 14,
       borderRadius: 8,
       borderWidth: 1,
-      borderColor: theme.colors.border,
       backgroundColor: theme.colors.card,
       shadowColor: theme.colors.shadow,
       shadowOffset: { width: 0, height: 3 },
@@ -80,13 +79,18 @@ export const getStyles = (theme: Theme) =>
       shadowRadius: 6,
       elevation: 3,
     },
+    // Carries the accent tint over the card colour.
+    homeActionBody: {
+      flex: 1,
+      padding: 14,
+      borderRadius: 7,
+    },
     homeActionIcon: {
       width: 40,
       height: 40,
       borderRadius: 8,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: theme.colors.button,
       marginBottom: 12,
     },
     homeActionTitle: {
@@ -96,11 +100,10 @@ export const getStyles = (theme: Theme) =>
       lineHeight: 21,
     },
     homeActionSubtitle: {
-      color: theme.colors.text,
+      color: theme.colors.textSubtle,
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
       fontSize: 12,
       lineHeight: 17,
-      opacity: 0.72,
       marginTop: 4,
     },
     innerContainer: {

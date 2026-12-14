@@ -5,6 +5,7 @@ const createTestTheme = (isDarkMode: boolean) => ({
   isDarkMode,
   colors: {
     text: isDarkMode ? "#FFFFFF" : "#000000",
+    textSubtle: isDarkMode ? "#FFFFFF" : "#000000",
     button: "#1976D2",
     buttonText: "#FFFFFF",
     card: isDarkMode ? "#1E1E1E" : "#F5F5F5",
