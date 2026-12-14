@@ -121,24 +121,25 @@ export function FloatingNavBar({
           alignSelf: "stretch",
         }}
       >
-        {activeIndex >= 0 && itemWidth > 0 && (
-          <Animated.View
-            testID={`${testID}-pill`}
-            pointerEvents="none"
-            style={[
-              {
-                position: "absolute",
-                top: commonTokens.spacing.xs,
-                bottom: commonTokens.spacing.xs,
-                left: 0,
-                width: itemWidth,
-                borderRadius: (commonTokens.navBar.height - commonTokens.spacing.sm) / 2,
-                backgroundColor: colors.primaryLight,
-              },
-              pillStyle,
-            ]}
-          />
-        )}
+        {/* Always mounted, hidden until measured: a view mounted after the shared
+            value was set can keep its initial position. */}
+        <Animated.View
+          testID={`${testID}-pill`}
+          pointerEvents="none"
+          style={[
+            {
+              position: "absolute",
+              top: commonTokens.spacing.xs,
+              bottom: commonTokens.spacing.xs,
+              left: 0,
+              width: itemWidth,
+              opacity: activeIndex >= 0 && itemWidth > 0 ? 1 : 0,
+              borderRadius: (commonTokens.navBar.height - commonTokens.spacing.sm) / 2,
+              backgroundColor: colors.primaryLight,
+            },
+            pillStyle,
+          ]}
+        />
         {items.map((item) => (
           <NavBarIcon
             key={item.name}

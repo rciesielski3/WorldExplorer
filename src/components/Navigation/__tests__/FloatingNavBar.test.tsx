@@ -856,13 +856,23 @@ describe("FloatingNavBar Component", () => {
       expect(onNavigate).toHaveBeenLastCalledWith("quiz");
     });
 
-    it("renders the pill only when a route is selected", async () => {
-      const { queryByTestId, getByTestId } = renderBar("home");
-      await act(async () => {});
-      // The pill needs a measured width, so lay the row out first.
-      const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
+    const pillStyle = (bar: ReturnType<typeof renderBar>) =>
+      StyleSheet.flatten(bar.getByTestId("nav-bar-pill").props.style);
+    const layoutRow = (bar: ReturnType<typeof renderBar>) => {
+      const row = bar.getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
       fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
-      expect(queryByTestId("nav-bar-pill")).toBeTruthy();
+    };
+
+    // The bar remounts after a quiz. A pill mounted only once the row is measured
+    // misses the shared value on a device and stays under the first tab.
+    it("keeps a hidden pill mounted until the row is measured", async () => {
+      const bar = renderBar("quiz");
+      await act(async () => {});
+      expect(pillStyle(bar).opacity).toBe(0);
+
+      layoutRow(bar);
+      expect(pillStyle(bar).opacity).toBe(1);
+      expect(pillStyle(bar).width).toBe(250 / mockNavItems.length);
     });
 
     it("snaps the pill on first layout and slides only on later changes", async () => {
@@ -926,11 +936,10 @@ describe("FloatingNavBar Component", () => {
     });
 
     it("hides the pill when the route is not in the bar", async () => {
-      const { queryByTestId, getByTestId } = renderBar("details");
+      const bar = renderBar("details");
       await act(async () => {});
-      const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
-      fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
-      expect(queryByTestId("nav-bar-pill")).toBeNull();
+      layoutRow(bar);
+      expect(pillStyle(bar).opacity).toBe(0);
     });
 
     it("does not fire a haptic on change when haptics are turned off", async () => {
