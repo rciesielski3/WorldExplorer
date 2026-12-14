@@ -8,7 +8,6 @@ const NEW_KEYS = [
   "cancel",
   "resetConfirm",
   "ok",
-  "close",
   "error",
   "success",
   "resetDataSuccess",
