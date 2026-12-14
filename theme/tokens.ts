@@ -238,7 +238,7 @@ export const fixedColors = {
     body: "#9CA3AF",
     detailBackground: "#1F2937",
     detailText: "#F87171",
-    button: "#1E88E5",
+    button: "#0277BD",
     buttonText: "#FFFFFF",
     dismissText: "#9CA3AF",
   },

@@ -1,12 +1,12 @@
 import "react-native-gesture-handler/jestSetup";
 import React from "react";
 import { render, fireEvent, act } from "@testing-library/react-native";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FavoritesScreen } from "../FavoritesScreen";
-import { FavoritesProvider } from "../../context/FavoritesContext";
+import { FavoritesProvider, useFavorites } from "../../context/FavoritesContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside FavoritesScreen resolves real
@@ -215,5 +215,41 @@ describe("FavoritesScreen Explore call to action in a real stack", () => {
     });
 
     expect(ref.getRootState()?.routes.map((route) => route.name)).toEqual(end);
+  });
+});
+
+describe("FavoritesScreen search text", () => {
+  beforeEach(() => AsyncStorage.clear());
+
+  it("still shows the applied query after the list empties and fills again", async () => {
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(["US"]));
+    const Restore = () => {
+      const { toggleFavorite } = useFavorites();
+      return <Text onPress={() => toggleFavorite("US")}>restore</Text>;
+    };
+    const { getByTestId, getByText, queryByTestId } = render(
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>
+            <FavoritesProvider>
+              <FavoritesScreen navigation={{ navigate } as never} route={{} as never} />
+              <Restore />
+            </FavoritesProvider>
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
+    );
+    await act(async () => {});
+    fireEvent.changeText(getByTestId("search-input"), "United");
+
+    await act(async () => {
+      fireEvent.press(getByTestId("unfavorite-US"));
+    });
+    expect(queryByTestId("search-input")).toBeNull();
+
+    await act(async () => {
+      fireEvent.press(getByText("restore"));
+    });
+    expect(getByTestId("search-input").props.value).toBe("United");
   });
 });

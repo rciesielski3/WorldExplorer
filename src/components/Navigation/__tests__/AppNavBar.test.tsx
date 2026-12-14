@@ -189,18 +189,23 @@ describe("AppNavBar", () => {
   });
 });
 
-it.each(["en", "de", "es", "fr", "pl"] as const)(
-  "labels the Favorites item with the %s favorites string",
-  async (lng) => {
-    await i18n.changeLanguage(lng);
-    const { getByTestId, queryByTestId } = renderBar("Favorites");
-    await act(async () => {});
-    const copy = jest.requireActual(`../../../../locales/${lng}.json`) as Record<string, string>;
-    expect(getByTestId("app-nav-bar-item-Favorites").props.accessibilityLabel).toBe(copy.favorites);
-    expect(queryByTestId("app-nav-bar-item-Settings")).toBeNull();
-    await i18n.changeLanguage("en");
-  },
-);
+describe("AppNavBar Favorites label", () => {
+  afterEach(() => i18n.changeLanguage("en"));
+
+  it.each(["en", "de", "es", "fr", "pl"] as const)(
+    "labels the Favorites item with the %s favorites string",
+    async (lng) => {
+      await i18n.changeLanguage(lng);
+      const { getByTestId, queryByTestId } = renderBar("Favorites");
+      await act(async () => {});
+      const copy = jest.requireActual(`../../../../locales/${lng}.json`) as Record<string, string>;
+      expect(getByTestId("app-nav-bar-item-Favorites").props.accessibilityLabel).toBe(
+        copy.favorites,
+      );
+      expect(queryByTestId("app-nav-bar-item-Settings")).toBeNull();
+    },
+  );
+});
 
 describe.each(THEMES)("AppNavBar contrast (%s theme)", (_name, theme) => {
   const { colors } = theme;

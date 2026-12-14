@@ -926,34 +926,50 @@ describe("CountryDetailsScreen interaction gaps", () => {
     expect(text(reduced)).toBe(withMotion);
   });
 
-  it.each([
-    ["light", lightTheme],
-    ["dark", darkTheme],
-  ])("keeps filled button labels at 4.5:1 (%s)", async (mode, theme) => {
-    await AsyncStorage.setItem("app_theme_preference", mode);
-    const { getByRole, getAllByRole, getByText } = renderScreen(germanyFixture);
-    await act(async () => {});
-    const colorOf = (node: { props: { style?: unknown } }) =>
-      StyleSheet.flatten(node.props.style as never) as {
-        color?: string;
-        backgroundColor?: string;
-        opacity?: number;
-      };
+  describe("filled button contrast", () => {
+    afterEach(() => AsyncStorage.removeItem("app_theme_preference"));
 
-    const selectedTab = getAllByRole("tab").find((tab) => tab.props.accessibilityState?.selected)!;
-    for (const [element, label] of [
-      [getByRole("button", { name: i18n.t("testKnowledge") }), i18n.t("testKnowledge")],
-      [getByRole("button", { name: i18n.t("showOnMap") }), i18n.t("showOnMap")],
-      [selectedTab, selectedTab.props.accessibilityLabel as string],
-    ] as const) {
-      const button = colorOf(element);
-      const text = colorOf(getByText(label));
-      // A translucent fill would wash the label out against the page.
-      expect(button.opacity ?? 1).toBe(1);
-      expect(ratio(parse(text.color!), parse(button.backgroundColor!))).toBeGreaterThanOrEqual(4.5);
-      expect(button.backgroundColor).toBe(theme.colors.primaryFill);
-    }
-    await AsyncStorage.removeItem("app_theme_preference");
+    it.each([
+      ["light", lightTheme],
+      ["dark", darkTheme],
+    ])("keeps filled button labels at 4.5:1 (%s)", async (mode, theme) => {
+      await AsyncStorage.setItem("app_theme_preference", mode);
+      const { getByRole, getAllByRole, getByText } = renderScreen(germanyFixture);
+      await act(async () => {});
+      const colorOf = (node: { props: { style?: unknown } }) =>
+        StyleSheet.flatten(node.props.style as never) as {
+          color?: string;
+          backgroundColor?: string;
+          opacity?: number;
+        };
+
+      const selectedTab = getAllByRole("tab").find(
+        (tab) => tab.props.accessibilityState?.selected,
+      )!;
+      for (const [element, label] of [
+        [getByRole("button", { name: i18n.t("testKnowledge") }), i18n.t("testKnowledge")],
+        [getByRole("button", { name: i18n.t("showOnMap") }), i18n.t("showOnMap")],
+        [selectedTab, selectedTab.props.accessibilityLabel as string],
+      ] as const) {
+        const button = colorOf(element);
+        const text = colorOf(getByText(label));
+        // A translucent fill would wash the label out against the page.
+        expect(button.opacity ?? 1).toBe(1);
+        expect(ratio(parse(text.color!), parse(button.backgroundColor!))).toBeGreaterThanOrEqual(
+          4.5,
+        );
+        expect(button.backgroundColor).toBe(theme.colors.primaryFill);
+      }
+    });
+  });
+
+  it("goes back when the Back word itself is pressed, not only the arrow", async () => {
+    const { getByText } = renderScreen(germanyFixture);
+    await act(async () => {});
+    mockGoBack.mockClear();
+
+    fireEvent.press(getByText("Back"));
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
 
   it("gives the call-to-action buttons no fixed height so they grow with the font", () => {

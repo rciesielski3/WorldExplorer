@@ -91,6 +91,8 @@ describe("HomeScreen", () => {
 
     const style = StyleSheet.flatten(getByTestId("home-scroll").props.contentContainerStyle);
     expect(style.justifyContent ?? "flex-start").toBe("flex-start");
+    // The gear row above already spaces the greeting from the status bar.
+    expect(style.paddingTop).toBeLessThanOrEqual(8);
   });
 
   describe("HomeScreen - Streak and Daily Challenge", () => {

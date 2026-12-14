@@ -146,6 +146,8 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
         {header}
         <SearchBar
           onSearch={setSearchQuery}
+          // The bar unmounts with an empty list, while the query keeps filtering.
+          initialValue={searchQuery}
           placeholder={t("searchCountries")}
           style={localStyles.searchBar}
         />

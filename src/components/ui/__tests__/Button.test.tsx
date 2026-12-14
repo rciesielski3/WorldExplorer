@@ -235,29 +235,6 @@ describe("Button Component", () => {
   // ─── Accessibility Tests ──────────────────────────────────────────────────
 
   describe("Accessibility", () => {
-    it("should have minimum 48dp touch target height", async () => {
-      const { getByRole } = render(
-        <ThemeProvider>
-          <Button label="Test" onPress={jest.fn()} />
-        </ThemeProvider>,
-      );
-      await act(async () => {});
-      const button = getByRole("button");
-      expect(button).toBeTruthy();
-      // Height: 48 is set in component
-    });
-
-    it("should maintain spacing and padding for touch targets", async () => {
-      const { getByRole } = render(
-        <ThemeProvider>
-          <Button label="Touch Target" onPress={jest.fn()} />
-        </ThemeProvider>,
-      );
-      await act(async () => {});
-      const button = getByRole("button");
-      expect(button).toBeTruthy();
-    });
-
     it("should support custom accessibility label", async () => {
       const { getByLabelText } = render(
         <ThemeProvider>

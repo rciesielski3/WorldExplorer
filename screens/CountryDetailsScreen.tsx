@@ -29,6 +29,7 @@ import { useMotion } from "../hooks/useMotion";
 import { useScreenActive } from "../hooks/useScreenActive";
 import { getStyles } from "../styles";
 import { ScreenBackground } from "../src/components/ScreenBackground";
+import { BackButton } from "../src/components/ui/BackButton";
 import { ContentContainer } from "../src/components/ContentContainer";
 import AdBanner from "../src/components/AdBanner";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
@@ -352,16 +353,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
           contentContainerStyle={styles.countryDetailsContent}
         >
           <View style={[styles.countryBackRow, styles.countryTopBar]}>
-            <TouchableOpacity
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel={t("a11yGoBack")}
-              activeOpacity={0.6}
-              style={styles.countryTopBarButton}
-            >
-              <MaterialCommunityIcons name="arrow-left" size={24} color={theme.colors.text} />
-            </TouchableOpacity>
-            <Text style={styles.countryBackText}>{t("back")}</Text>
+            <BackButton onPress={() => navigation.goBack()} />
             <View style={styles.countryTopBarSpacer} />
             <TouchableOpacity
               onPress={handleNavigateToSettings}

@@ -46,7 +46,7 @@ export const getStyles = (theme: Theme) =>
     },
     homeScrollContent: {
       padding: 16,
-      paddingTop: 28,
+      paddingTop: commonTokens.spacing.sm,
       paddingBottom: 32,
     },
     homeTitle: {
@@ -348,11 +348,6 @@ export const getStyles = (theme: Theme) =>
       paddingVertical: 8,
       paddingRight: 12,
       marginBottom: 8,
-    },
-    countryBackText: {
-      color: theme.colors.text,
-      fontFamily: commonTokens.typography.displayMd.fontFamily,
-      fontSize: 15,
     },
     countryHeroCard: {
       width: "100%",
