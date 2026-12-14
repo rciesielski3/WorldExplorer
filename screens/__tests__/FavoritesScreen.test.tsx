@@ -1,6 +1,9 @@
+import "react-native-gesture-handler/jestSetup";
 import React from "react";
 import { render, fireEvent, act } from "@testing-library/react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import { View } from "react-native";
+import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
+import { createStackNavigator } from "@react-navigation/stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FavoritesScreen } from "../FavoritesScreen";
 import { FavoritesProvider } from "../../context/FavoritesContext";
@@ -165,5 +168,52 @@ describe("FavoritesScreen", () => {
     const control = getByTestId("unfavorite-FR");
     expect(control.props.accessibilityRole).toBe("button");
     expect(control.props.accessibilityLabel).toContain("France");
+  });
+});
+
+describe("FavoritesScreen Explore call to action in a real stack", () => {
+  const Stack = createStackNavigator();
+  const Stub = () => <View />;
+
+  beforeEach(() => AsyncStorage.clear());
+
+  it.each([
+    [
+      "pops back to Explore when it is already below",
+      ["Home", "Explore", "Favorites"],
+      ["Home", "Explore"],
+    ],
+    [
+      "pushes Explore when it is not in the stack",
+      ["Home", "Favorites"],
+      ["Home", "Favorites", "Explore"],
+    ],
+  ])("%s", async (_name, start, end) => {
+    const ref = createNavigationContainerRef();
+    const { getByText } = render(
+      <WithSafeArea>
+        <NavigationContainer
+          ref={ref}
+          initialState={{ index: start.length - 1, routes: start.map((name) => ({ name })) }}
+        >
+          <ThemeProvider>
+            <FavoritesProvider>
+              <Stack.Navigator screenOptions={{ headerShown: false, animation: "none" }}>
+                <Stack.Screen name="Home" component={Stub} />
+                <Stack.Screen name="Explore" component={Stub} />
+                <Stack.Screen name="Favorites" component={FavoritesScreen as never} />
+              </Stack.Navigator>
+            </FavoritesProvider>
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
+    );
+    await act(async () => {});
+
+    await act(async () => {
+      fireEvent.press(getByText("Explore countries"));
+    });
+
+    expect(ref.getRootState()?.routes.map((route) => route.name)).toEqual(end);
   });
 });

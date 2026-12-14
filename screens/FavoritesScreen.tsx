@@ -56,6 +56,13 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
     return favoriteCountries.filter((c) => getSearchableCountryText(c).includes(query));
   }, [favoriteCountries, searchQuery]);
 
+  // Like the nav bar: return to an Explore already in the stack, do not push a second one.
+  const openExplore = () => {
+    const inStack = navigation.getState?.().routes.some((route) => route.name === "Explore");
+    if (inStack) navigation.popTo("Explore");
+    else navigation.navigate("Explore");
+  };
+
   const renderCountryCard = ({ item }: { item: Country }) => (
     <TouchableOpacity
       style={[styles.countryCard, localStyles.favCard]}
@@ -124,7 +131,7 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
               title={t("noFavorites")}
               subtitle={t("addFavoritesPrompt")}
               actionLabel={t("favoritesExploreCta")}
-              onAction={() => navigation.navigate("Explore")}
+              onAction={openExplore}
             />
           </View>
         </ContentContainer>
