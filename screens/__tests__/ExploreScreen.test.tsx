@@ -3,7 +3,7 @@ import { FlatList, StyleSheet } from "react-native";
 import { render, fireEvent, act, waitFor } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import ExploreScreen from "../ExploreScreen";
-import { commonTokens } from "../../theme/tokens";
+import { commonTokens, lightTheme } from "../../theme/tokens";
 import { ThemeProvider } from "../../context/ThemeContext";
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside ExploreScreen resolves real
@@ -61,21 +61,39 @@ describe("ExploreScreen", () => {
     jest.restoreAllMocks();
   });
 
-  it("has a compact header: the title and the search field, no subtitle", async () => {
-    const { getByText, queryByText } = renderExploreScreen();
+  it("shows no title card, only the search field, and still names the screen", async () => {
+    const { queryByText, getByRole, getByPlaceholderText } = renderExploreScreen();
     await act(async () => {});
 
-    expect(getByText("Explore countries")).toBeTruthy();
+    expect(queryByText("Explore countries")).toBeNull();
     expect(queryByText(/Discover countries/)).toBeNull();
+    expect(getByRole("header", { name: "Explore countries" })).toBeTruthy();
+    expect(getByPlaceholderText("Search country or capital...")).toBeTruthy();
   });
 
-  it("keeps the title clear of the header card's edge", async () => {
-    const { getByText } = renderExploreScreen();
+  it("uses the same search box as Favorites, on the same 16dp inset", async () => {
+    const { getByTestId } = renderExploreScreen();
     await act(async () => {});
 
-    let card = getByText("Explore countries").parent;
-    while (card && !StyleSheet.flatten(card.props.style)?.borderWidth) card = card.parent;
-    expect(StyleSheet.flatten(card?.props.style).padding).toBe(commonTokens.spacing.md);
+    const box = getByTestId("search-container");
+    const style = StyleSheet.flatten(box.props.style);
+    expect(style.backgroundColor).toBe(lightTheme.colors.surface);
+    expect(style.borderColor).toBe(lightTheme.colors.borderStrong);
+    expect(style.marginTop).toBe(commonTokens.spacing.xs);
+    expect(style.marginBottom).toBe(commonTokens.spacing.sm);
+    // The list container already pads 16dp, so the box adds no margin of its own,
+    // and no card around it adds a second frame.
+    expect(style.marginHorizontal).toBeUndefined();
+    let parent = box.parent;
+    while (parent) {
+      // The host view's composite wrapper carries the box's own border.
+      if (parent.props.testID === "search-container") {
+        parent = parent.parent;
+        continue;
+      }
+      expect(StyleSheet.flatten(parent.props.style)?.borderWidth).toBeUndefined();
+      parent = parent.parent;
+    }
   });
 
   it("preselects the region from the route, again on each new request, and All still works", async () => {

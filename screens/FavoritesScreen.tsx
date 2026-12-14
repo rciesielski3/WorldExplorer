@@ -17,7 +17,7 @@ import {
 import { FLAG_ASSETS } from "../utils/flagAssets";
 import { normalizeSearchText } from "../utils/normalize";
 import { SkeletonList } from "../src/components/ui/SkeletonList";
-import { SearchBar } from "../src/components/ui/SearchBar";
+import { ScreenSearchBar } from "../src/components/ui/SearchBar";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { ContentContainer } from "../src/components/ContentContainer";
 import { ScreenBackground } from "../src/components/ScreenBackground";
@@ -144,13 +144,12 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
       <ScreenBackground gradient="explore" />
       <ContentContainer>
         {header}
-        <SearchBar
+        <ScreenSearchBar
           onSearch={setSearchQuery}
           // The bar unmounts with an empty list, while the query keeps filtering.
           initialValue={searchQuery}
           placeholder={t("searchCountries")}
-          style={localStyles.searchBar}
-          filled
+          style={localStyles.searchInset}
         />
         <FlatList
           data={filteredCountries}
@@ -188,10 +187,8 @@ const localStyles = StyleSheet.create({
   backRow: {
     paddingHorizontal: commonTokens.spacing.sm,
   },
-  searchBar: {
+  searchInset: {
     marginHorizontal: commonTokens.spacing.md,
-    marginTop: commonTokens.spacing.xs,
-    marginBottom: commonTokens.spacing.sm,
   },
   listContainer: {
     paddingHorizontal: commonTokens.spacing.md,

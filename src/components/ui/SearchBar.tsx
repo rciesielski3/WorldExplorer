@@ -89,7 +89,19 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   );
 };
 
+/**
+ * The search field of a list screen (Explore, Favorites): the filled box with
+ * one shared spacing. The screen adds only its own horizontal inset.
+ */
+export const ScreenSearchBar: React.FC<Omit<SearchBarProps, "filled">> = ({ style, ...props }) => (
+  <SearchBar {...props} filled style={{ ...styles.screen, ...style }} />
+);
+
 const styles = StyleSheet.create({
+  screen: {
+    marginTop: commonTokens.spacing.xs,
+    marginBottom: commonTokens.spacing.sm,
+  },
   container: {
     flexDirection: "row",
     alignItems: "center",

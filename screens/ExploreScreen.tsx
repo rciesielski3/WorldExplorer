@@ -22,10 +22,11 @@ import { useFavorites } from "../context/FavoritesContext";
 import { useMotion } from "../hooks/useMotion";
 import { useNavBarInset } from "../hooks/useNavBarInset";
 import AdBanner from "../src/components/AdBanner";
-import { SearchBar } from "../src/components/ui/SearchBar";
+import { ScreenSearchBar } from "../src/components/ui/SearchBar";
 import { CountryCard, COUNTRY_CARD_MIN_HEIGHT } from "../src/components/ui/CountryCard";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { Skeleton } from "../src/components/ui/Skeleton";
+import { ScreenReaderHeader } from "../src/components/ui/ScreenReaderHeader";
 import { BackButton, goBackOrHome } from "../src/components/ui/BackButton";
 import { fetchCountries, getSearchableCountryText, type Country } from "../utils/countries";
 import { normalizeSearchText } from "../utils/normalize";
@@ -290,18 +291,13 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation, route }) => {
   // across re-renders, both pinned and as the list header.
   const header = (
     <>
-      <View style={styles.exploreHeaderCard}>
-        <Text style={styles.exploreTitle} accessibilityRole="header">
-          {t("exploreCountries")}
-        </Text>
-        <SearchBar
-          onSearch={setSearchQuery}
-          initialValue={searchQuery}
-          value={searchQuery}
-          placeholder={t("searchCountryCapital")}
-          style={styles.searchInputWrap}
-        />
-      </View>
+      <ScreenReaderHeader label={t("exploreCountries")} />
+      <ScreenSearchBar
+        onSearch={setSearchQuery}
+        initialValue={searchQuery}
+        value={searchQuery}
+        placeholder={t("searchCountryCapital")}
+      />
 
       <RegionChips selectedRegion={selectedRegion} onSelect={setSelectedRegion} styles={styles} />
 

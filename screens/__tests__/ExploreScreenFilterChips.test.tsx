@@ -22,11 +22,11 @@ jest.mock("../../src/components/ui/SearchBar", () => {
   const ReactActual = jest.requireActual("react");
   const actual = jest.requireActual("../../src/components/ui/SearchBar");
   return {
-    SearchBar: (props: object) => {
+    ScreenSearchBar: (props: object) => {
       ReactActual.useEffect(() => {
         mockSearchBarMounted();
       }, []);
-      return ReactActual.createElement(actual.SearchBar, props);
+      return ReactActual.createElement(actual.ScreenSearchBar, props);
     },
   };
 });
