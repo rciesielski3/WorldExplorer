@@ -14,6 +14,8 @@ export function PremiumCard() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [notice, setNotice] = React.useState<Notice | null>(null);
+  // A second press can land before `isRestoring` disables the button.
+  const restoring = React.useRef(false);
   const {
     error,
     isConfigured,
@@ -36,7 +38,11 @@ export function PremiumCard() {
   const restoreLabel = isRestoring ? t("loading") : t("restorePurchases");
 
   const handleRestore = async () => {
-    const result = await restorePurchases();
+    if (restoring.current) return;
+    restoring.current = true;
+    const result = await restorePurchases().finally(() => {
+      restoring.current = false;
+    });
     const messageKey =
       result === "restored"
         ? "restorePurchasesSuccess"
