@@ -51,7 +51,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         style,
         {
           borderWidth: commonTokens.focusRingWidth,
-          borderColor: focused ? colors.primary : filled ? colors.border : "transparent",
+          borderColor: focused ? colors.primary : filled ? colors.borderStrong : "transparent",
         },
         filled && { backgroundColor: colors.surface },
       ]}

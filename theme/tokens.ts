@@ -352,6 +352,8 @@ export type ThemeColors = {
   buttonStrong: string;
   buttonText: string;
   border: string;
+  /** Outline that marks out a control: 3:1 against cards and the screen backdrop */
+  borderStrong: string;
 };
 
 export type ThemeGradients = {
@@ -491,6 +493,7 @@ export const lightTheme = {
     buttonStrong: palette.skyBlue700,
     buttonText: "#FFFFFF",
     border: palette.lightBorder,
+    borderStrong: "#6B7280",
   } satisfies ThemeColors,
   spacing: commonTokens.spacing,
   typography: {
@@ -593,6 +596,7 @@ export const darkTheme = {
     buttonStrong: palette.skyBlue300,
     buttonText: "#FFFFFF",
     border: palette.cardBorderDark,
+    borderStrong: "#7A8294",
   } satisfies ThemeColors,
   spacing: commonTokens.spacing,
   typography: {
