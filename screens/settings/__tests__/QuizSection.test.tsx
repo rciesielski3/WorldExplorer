@@ -22,10 +22,6 @@ jest.mock("../../../src/components/NotificationService", () => ({
   loadNotificationSettings: (...a: unknown[]) => mockLoad(...a),
   updateNotificationSettings: (...a: unknown[]) => mockUpdate(...a),
 }));
-jest.mock("../../../utils/dailyCountry", () => ({
-  getDailyCountry: jest.fn(() => ({ translations: { en: { name: "Japan" } } })),
-}));
-
 describe("QuizSection", () => {
   let alertSpy: jest.SpyInstance;
   beforeEach(() => {
@@ -64,6 +60,14 @@ describe("QuizSection", () => {
       fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
     });
     expect(view.queryByText(en.notificationSettingsFailed)).toBeNull();
+  });
+
+  it("schedules with the settings only: the reminder text does not name a country", async () => {
+    const view = await renderSection(<QuizSection onOpenQuizStats={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(view.getByTestId("notification-toggle"));
+    });
+    expect(mockUpdate).toHaveBeenCalledWith(true, "09:00");
   });
 
   it("shows each piece of copy once, whatever the toggle state", async () => {

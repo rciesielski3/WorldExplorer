@@ -102,6 +102,8 @@
   "hapticFeedback": "Retroalimentación Táctil",
   "notifications": "Notificaciones",
   "dailyChallengeReminder": "Recordatorio del país del día",
+  "dailyReminderTitle": "País del día",
+  "dailyReminderBody": "Tu país del día te está esperando.",
   "remindMeAt": "Recordarme a las",
   "dataPrivacy": "Datos y Privacidad",
   "privacyOptions": "Opciones de privacidad",

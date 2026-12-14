@@ -102,6 +102,8 @@
   "hapticFeedback": "Sprzężenie Zwrotne Haptyczne",
   "notifications": "Powiadomienia",
   "dailyChallengeReminder": "Przypomnienie o kraju dnia",
+  "dailyReminderTitle": "Kraj dnia",
+  "dailyReminderBody": "Twój kraj dnia już czeka.",
   "remindMeAt": "Przypomnienie o",
   "dataPrivacy": "Dane i Prywatność",
   "privacyOptions": "Opcje prywatności",

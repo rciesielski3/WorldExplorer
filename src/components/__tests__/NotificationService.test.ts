@@ -2,11 +2,15 @@ import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   initializeNotifications,
+  refreshDailyReminder,
+  updateNotificationSettings,
   scheduleNotification,
   cancelNotifications,
   loadNotificationSettings,
   saveNotificationSettings,
 } from "../NotificationService";
+import { Platform } from "react-native";
+import i18n from "../../../i18n";
 
 // NOTE: A bare `jest.mock('expo-notifications')` (Jest automock) requires
 // loading the real module first to introspect its shape. expo-notifications
@@ -18,8 +22,10 @@ jest.mock("expo-notifications", () => ({
   scheduleNotificationAsync: jest.fn(),
   cancelAllScheduledNotificationsAsync: jest.fn(),
   setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(),
+  AndroidImportance: { DEFAULT: 5 },
   SchedulableTriggerInputTypes: {
-    TIME_INTERVAL: "timeInterval",
+    DAILY: "daily",
   },
 }));
 jest.mock("@react-native-async-storage/async-storage");
@@ -67,23 +73,124 @@ describe("NotificationService", () => {
     });
   });
 
+  const schedule = Notifications.scheduleNotificationAsync as jest.Mock;
+  const cancelAll = Notifications.cancelAllScheduledNotificationsAsync as jest.Mock;
+  const request = () => schedule.mock.calls[0][0];
+
   describe("scheduleNotification", () => {
-    it("schedules notification for specified time", async () => {
-      const mockNotificationId = "test-id";
-      (Notifications.scheduleNotificationAsync as jest.Mock).mockResolvedValue(mockNotificationId);
+    beforeEach(() => schedule.mockResolvedValue("test-id"));
+    afterEach(() => jest.restoreAllMocks());
 
-      await scheduleNotification("09:00", "Test message");
+    it.each([
+      ["09:00", 9, 0],
+      ["23:30", 23, 30],
+    ])("repeats once a day at %s, whenever it is scheduled", async (time, hour, minute) => {
+      await scheduleNotification(time);
 
-      expect(Notifications.scheduleNotificationAsync).toHaveBeenCalled();
+      expect(request().trigger).toEqual({ type: "daily", hour, minute });
+    });
+
+    it("posts to its own channel on Android", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+
+      await scheduleNotification("09:00");
+
+      expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledWith("daily-reminder", {
+        name: "Country of the day reminder",
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
+      expect(request().trigger.channelId).toBe("daily-reminder");
+    });
+
+    it.each(["en", "de", "es", "fr", "pl"] as const)(
+      "uses generic %s copy that stays true every day",
+      async (lng) => {
+        await i18n.changeLanguage(lng);
+        try {
+          await scheduleNotification("09:00");
+          const copy = jest.requireActual(`../../../locales/${lng}.json`);
+          expect(request().content.title).toBe(copy.dailyReminderTitle);
+          expect(request().content.body).toBe(copy.dailyReminderBody);
+        } finally {
+          await i18n.changeLanguage("en");
+        }
+      },
+    );
+
+    it("stores the notification ID", async () => {
+      await scheduleNotification("14:00");
+
+      expect(AsyncStorage.setItem).toHaveBeenCalledWith("worldexplorer_notification_id", "test-id");
     });
 
     it("handles scheduling errors gracefully", async () => {
-      (Notifications.scheduleNotificationAsync as jest.Mock).mockRejectedValue(
-        new Error("Scheduling failed"),
-      );
+      schedule.mockRejectedValue(new Error("Scheduling failed"));
 
-      // Should not throw
-      await expect(scheduleNotification("09:00", "Test")).resolves.not.toThrow();
+      await expect(scheduleNotification("09:00")).resolves.not.toThrow();
+    });
+  });
+
+  describe("replacing a scheduled reminder", () => {
+    let stored: string | null;
+    let scheduled: number;
+
+    beforeEach(() => {
+      stored = null;
+      scheduled = 0;
+      (AsyncStorage.getItem as jest.Mock).mockImplementation(async () => stored);
+      (AsyncStorage.setItem as jest.Mock).mockImplementation(async (key, value) => {
+        if (key === "worldexplorer_notifications_enabled") stored = value;
+      });
+      cancelAll.mockImplementation(async () => {
+        scheduled = 0;
+      });
+      schedule.mockImplementation(async () => `id-${++scheduled}`);
+    });
+
+    it("cancels before scheduling when the settings change", async () => {
+      await updateNotificationSettings(true, "09:00");
+
+      expect(cancelAll.mock.invocationCallOrder[0]).toBeLessThan(
+        schedule.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("only cancels when the reminder is turned off", async () => {
+      await updateNotificationSettings(false, "09:00");
+
+      expect(cancelAll).toHaveBeenCalled();
+      expect(schedule).not.toHaveBeenCalled();
+    });
+
+    it("replaces the old hourly reminder of an enabled user", async () => {
+      stored = JSON.stringify({ enabled: true, time: "09:00" });
+      scheduled = 1;
+
+      await refreshDailyReminder();
+
+      expect(cancelAll).toHaveBeenCalled();
+      expect(request().trigger).toEqual({ type: "daily", hour: 9, minute: 0 });
+      expect(scheduled).toBe(1);
+    });
+
+    it.each([null, JSON.stringify({ enabled: false, time: "09:00" })])(
+      "leaves notifications alone when the reminder is off (%s)",
+      async (value) => {
+        stored = value;
+
+        await refreshDailyReminder();
+
+        expect(cancelAll).not.toHaveBeenCalled();
+        expect(schedule).not.toHaveBeenCalled();
+      },
+    );
+
+    it("does not revive a reminder turned off while it is being refreshed", async () => {
+      stored = JSON.stringify({ enabled: true, time: "09:00" });
+
+      await Promise.all([refreshDailyReminder(), updateNotificationSettings(false, "09:00")]);
+
+      expect(scheduled).toBe(0);
     });
   });
 
@@ -126,65 +233,6 @@ describe("NotificationService", () => {
 
       // Should not throw
       await expect(initializeNotifications()).resolves.not.toThrow();
-    });
-  });
-
-  describe("scheduleNotification - Edge Cases", () => {
-    it("schedules for tomorrow if time has already passed today", async () => {
-      const mockNotificationId = "test-id-2";
-      (Notifications.scheduleNotificationAsync as jest.Mock).mockResolvedValue(mockNotificationId);
-
-      // Mock a time in the past (e.g., 01:00 AM)
-      const pastTime = "01:00";
-      await scheduleNotification(pastTime, "Morning challenge");
-
-      expect(Notifications.scheduleNotificationAsync).toHaveBeenCalled();
-      const call = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls[0];
-      expect(call[0].trigger.seconds).toBeGreaterThan(0);
-    });
-
-    it("stores notification ID in AsyncStorage", async () => {
-      const mockNotificationId = "stored-id-123";
-      (Notifications.scheduleNotificationAsync as jest.Mock).mockResolvedValue(mockNotificationId);
-      (AsyncStorage.setItem as jest.Mock).mockResolvedValue(undefined);
-
-      await scheduleNotification("14:00", "Afternoon challenge");
-
-      expect(AsyncStorage.setItem).toHaveBeenCalledWith(
-        "worldexplorer_notification_id",
-        mockNotificationId,
-      );
-    });
-
-    it("includes country name in notification message", async () => {
-      const mockNotificationId = "test-id-3";
-      (Notifications.scheduleNotificationAsync as jest.Mock).mockResolvedValue(mockNotificationId);
-
-      const testMessage = "🌍 Today's country: Brazil — Ready to learn?";
-      await scheduleNotification("09:00", testMessage);
-
-      const call = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls[0];
-      expect(call[0].content.body).toBe(testMessage);
-    });
-
-    it("sets notification title to World Explorer", async () => {
-      const mockNotificationId = "test-id-4";
-      (Notifications.scheduleNotificationAsync as jest.Mock).mockResolvedValue(mockNotificationId);
-
-      await scheduleNotification("09:00", "Test message");
-
-      const call = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls[0];
-      expect(call[0].content.title).toBe("🌍 World Explorer");
-    });
-
-    it("configures daily repeat", async () => {
-      const mockNotificationId = "test-id-5";
-      (Notifications.scheduleNotificationAsync as jest.Mock).mockResolvedValue(mockNotificationId);
-
-      await scheduleNotification("09:00", "Daily challenge");
-
-      const call = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls[0];
-      expect(call[0].trigger.repeats).toBe(true);
     });
   });
 

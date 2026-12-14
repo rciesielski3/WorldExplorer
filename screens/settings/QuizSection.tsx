@@ -11,8 +11,6 @@ import {
 } from "../../src/components/NotificationService";
 import { commonTokens } from "../../theme/tokens";
 import { logger } from "../../utils/logger";
-import { countries } from "../../utils/countries";
-import { getDailyCountry } from "../../utils/dailyCountry";
 import { triggerLightHaptic } from "../../utils/haptics";
 import { NoticeDialog, Notice, SectionHeader, ToggleRow, SettingsCard } from "./SettingsParts";
 
@@ -54,15 +52,10 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
     };
   }, []);
 
-  // Persists a notification settings change via NotificationService, naming the
-  // country of the day (the one on Home) in the scheduled reminder.
+  // Persists a notification settings change and reschedules the reminder.
   const persistNotificationSettings = async (settings: NotificationSettings) => {
     try {
-      await updateNotificationSettings(
-        settings.enabled,
-        settings.time,
-        getDailyCountry(countries)?.translations.en.name,
-      );
+      await updateNotificationSettings(settings.enabled, settings.time);
     } catch (error) {
       logger.error("Failed to persist notification settings", {
         context: "SettingsScreen",

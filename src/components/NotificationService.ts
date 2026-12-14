@@ -1,6 +1,8 @@
+import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { logger } from "../../utils/logger";
+import i18n from "../../i18n";
 
 export interface NotificationSettings {
   enabled: boolean;
@@ -9,6 +11,17 @@ export interface NotificationSettings {
 
 const SETTINGS_KEY = "worldexplorer_notifications_enabled";
 const NOTIFICATION_ID_KEY = "worldexplorer_notification_id";
+const CHANNEL_ID = "daily-reminder";
+
+// Changes run one after another, so two of them cannot interleave their
+// cancel and schedule steps and leave a stale or duplicated reminder.
+let pendingChange: Promise<void> = Promise.resolve();
+
+function enqueue(change: () => Promise<void>): Promise<void> {
+  const result = pendingChange.then(change);
+  pendingChange = result.catch(() => undefined);
+  return result;
+}
 
 /**
  * Configure notification handler behavior
@@ -84,35 +97,32 @@ export async function saveNotificationSettings(settings: NotificationSettings): 
 }
 
 /**
- * Schedule a daily notification at the specified time (HH:MM format)
+ * Schedule a notification repeating every day at the specified time (HH:MM format).
+ * The same text is shown each day, so it must not name anything date-dependent.
  */
-export async function scheduleNotification(time: string, message: string): Promise<void> {
+export async function scheduleNotification(time: string): Promise<void> {
   try {
-    // Parse time (HH:MM)
-    const [hours, minutes] = time.split(":").map(Number);
+    const [hour, minute] = time.split(":").map(Number);
+    const isAndroid = Platform.OS === "android";
 
-    // Calculate seconds until next occurrence of this time
-    const now = new Date();
-    const scheduledTime = new Date();
-    scheduledTime.setHours(hours, minutes, 0, 0);
-
-    // If time has passed today, schedule for tomorrow
-    if (scheduledTime < now) {
-      scheduledTime.setDate(scheduledTime.getDate() + 1);
+    if (isAndroid) {
+      await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+        name: i18n.t("dailyChallengeReminder"),
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
     }
-
-    const secondsUntilNotification = Math.floor((scheduledTime.getTime() - now.getTime()) / 1000);
 
     const notificationId = await Notifications.scheduleNotificationAsync({
       content: {
-        title: "🌍 World Explorer",
-        body: message,
+        title: i18n.t("dailyReminderTitle"),
+        body: i18n.t("dailyReminderBody"),
         sound: "default",
       },
       trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        seconds: secondsUntilNotification,
-        repeats: true, // Repeat daily
+        type: Notifications.SchedulableTriggerInputTypes.DAILY,
+        hour,
+        minute,
+        ...(isAndroid && { channelId: CHANNEL_ID }),
       },
     });
 
@@ -159,24 +169,30 @@ export async function cancelNotifications(): Promise<void> {
   }
 }
 
+async function replaceReminder({ enabled, time }: NotificationSettings): Promise<void> {
+  await cancelNotifications();
+  if (enabled) {
+    await scheduleNotification(time);
+  }
+}
+
 /**
  * Update notification settings and reschedule if needed
  */
-export async function updateNotificationSettings(
-  enabled: boolean,
-  time: string,
-  countryName?: string,
-): Promise<void> {
-  // Save settings
-  const settings: NotificationSettings = { enabled, time };
-  await saveNotificationSettings(settings);
+export function updateNotificationSettings(enabled: boolean, time: string): Promise<void> {
+  return enqueue(async () => {
+    const settings: NotificationSettings = { enabled, time };
+    await saveNotificationSettings(settings);
+    await replaceReminder(settings);
+  });
+}
 
-  // Cancel existing notifications
-  await cancelNotifications();
-
-  // Schedule new notification if enabled
-  if (enabled && countryName) {
-    const message = `🌍 Today's country: ${countryName} — Ready to learn?`;
-    await scheduleNotification(time, message);
-  }
+/** Schedules an enabled reminder again, with the current trigger and language. */
+export function refreshDailyReminder(): Promise<void> {
+  return enqueue(async () => {
+    const settings = await loadNotificationSettings();
+    if (settings.enabled) {
+      await replaceReminder(settings);
+    }
+  });
 }

@@ -67,12 +67,6 @@ jest.mock("../../src/components/NotificationService", () => ({
   updateNotificationSettings: (...args: unknown[]) => mockUpdateNotificationSettings(...args),
 }));
 
-// The reminder names the country of the day; a fixed one keeps the notification
-// tests independent of today's date and of the countries dataset.
-jest.mock("../../utils/dailyCountry", () => ({
-  getDailyCountry: jest.fn(() => ({ translations: { en: { name: "Japan" } } })),
-}));
-
 const mockUseAdsConsent = jest.fn(() => ({
   canRequestAds: false,
   privacyOptionsRequired: false,
@@ -354,8 +348,8 @@ describe("SettingsScreen - Notifications", () => {
 
     // Toggling on reveals the time picker immediately (optimistic local state)...
     expect(getByTestId("reminder-time-picker")).toBeTruthy();
-    // ...and persists via NotificationService with today's challenge country.
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:00", "Japan");
+    // ...and persists via NotificationService with the settings only.
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:00");
   });
 
   it("turns reminders off when the toggle is pressed while enabled", async () => {
@@ -371,7 +365,7 @@ describe("SettingsScreen - Notifications", () => {
     });
 
     expect(queryByTestId("reminder-time-picker")).toBeNull();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(false, "09:00", "Japan");
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(false, "09:00");
   });
 
   it("advances the reminder time when the time picker is pressed", async () => {
@@ -387,7 +381,7 @@ describe("SettingsScreen - Notifications", () => {
     });
 
     expect(getByText("09:30")).toBeTruthy();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:30", "Japan");
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:30");
   });
 
   it("wraps the reminder time back to 00:00 after 23:30", async () => {
@@ -443,7 +437,6 @@ describe("SettingsScreen - Notifications", () => {
     expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(
       expect.any(Boolean),
       expect.any(String),
-      "Japan",
     );
   });
 
@@ -505,18 +498,6 @@ describe("SettingsScreen - Notifications", () => {
     expect(mockUpdateNotificationSettings).toHaveBeenCalledTimes(2);
   });
 
-  it("includes today's challenge country name in notification message", async () => {
-    const { getByTestId } = renderSettingsScreen();
-    await act(async () => {});
-
-    await act(async () => {
-      fireEvent.press(getByTestId("notification-toggle"));
-    });
-
-    // Should call updateNotificationSettings with Japan (mocked challenge)
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:00", "Japan");
-  });
-
   it("toggles through multiple time values with persistence", async () => {
     mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "23:00" });
 
@@ -528,14 +509,14 @@ describe("SettingsScreen - Notifications", () => {
       fireEvent.press(getByTestId("reminder-time-picker"));
     });
     expect(getByText("23:30")).toBeTruthy();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "23:30", "Japan");
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "23:30");
 
     // 23:30 -> 00:00 (midnight wrap)
     await act(async () => {
       fireEvent.press(getByTestId("reminder-time-picker"));
     });
     expect(getByText("00:00")).toBeTruthy();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "00:00", "Japan");
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "00:00");
   });
 
   it("unmounts cleanly without memory leaks", async () => {

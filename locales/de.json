@@ -102,6 +102,8 @@
   "hapticFeedback": "Haptisches Feedback",
   "notifications": "Benachrichtigungen",
   "dailyChallengeReminder": "Erinnerung an das Land des Tages",
+  "dailyReminderTitle": "Land des Tages",
+  "dailyReminderBody": "Dein Land des Tages wartet auf dich.",
   "remindMeAt": "Erinnern Sie mich um",
   "dataPrivacy": "Daten und Datenschutz",
   "privacyOptions": "Datenschutzoptionen",
