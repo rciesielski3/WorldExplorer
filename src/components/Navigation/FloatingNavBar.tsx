@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { I18nManager, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { useTheme } from "../../../context/ThemeContext";
@@ -44,7 +44,9 @@ export function FloatingNavBar({
   // The pill slides to the selected item; with reduced motion it jumps.
   React.useEffect(() => {
     if (activeIndex < 0 || itemWidth === 0) return;
-    const target = activeIndex * itemWidth;
+    // In RTL (a right-to-left device language) the row is mirrored and `left: 0`
+    // anchors the pill at the right, but translateX is not mirrored.
+    const target = (I18nManager.isRTL ? -1 : 1) * activeIndex * itemWidth;
     // First placement (including a remount) snaps; only later changes slide.
     pillX.value = reduced || !hasLaidOut.current ? target : withSpring(target, motion.spring.soft);
     hasLaidOut.current = true;

@@ -1,7 +1,7 @@
 import React from "react";
 import * as Haptics from "expo-haptics";
 import { withSpring } from "react-native-reanimated";
-import { PixelRatio, StyleSheet, Text } from "react-native";
+import { I18nManager, PixelRatio, StyleSheet, Text } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FloatingNavBar } from "../FloatingNavBar";
@@ -889,6 +889,40 @@ describe("FloatingNavBar Component", () => {
       rerender(tree("map"));
       await act(async () => {});
       expect(withSpring).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["right", false, 1],
+      ["left", true, -1],
+    ])("slides the pill %swards (RTL: %s)", async (_side, isRTL, sign) => {
+      const rtl = jest.replaceProperty(I18nManager, "isRTL", isRTL);
+      try {
+        (withSpring as jest.Mock).mockClear();
+        const tree = (route: string) => (
+          <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
+            <ThemeProvider>
+              <FloatingNavBar
+                currentRoute={route}
+                onNavigate={jest.fn()}
+                items={mockNavItems}
+                testID="nav-bar"
+              />
+            </ThemeProvider>
+          </SafeAreaProvider>
+        );
+        const { getByTestId, rerender } = render(tree("home"));
+        await act(async () => {});
+        const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
+        fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
+        rerender(tree("map"));
+        await act(async () => {});
+
+        const index = mockNavItems.findIndex((item) => item.name === "map");
+        const target = sign * index * (250 / mockNavItems.length);
+        expect(withSpring).toHaveBeenLastCalledWith(target, expect.anything());
+      } finally {
+        rtl.restore();
+      }
     });
 
     it("hides the pill when the route is not in the bar", async () => {
