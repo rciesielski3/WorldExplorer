@@ -5,7 +5,6 @@ interface Theme {
   isDarkMode: boolean;
   colors: {
     text: string;
-    textSubtle: string;
     button: string;
     buttonText: string;
     card: string;
@@ -212,12 +211,6 @@ export const getStyles = (theme: Theme) =>
       color: theme.colors.text,
       fontFamily: commonTokens.typography.displayMd.fontFamily,
     },
-    subtitle2: {
-      fontSize: 18,
-      color: theme.colors.text,
-      fontFamily: commonTokens.typography.bodyMd.fontFamily,
-      marginBottom: 20,
-    },
     card: {
       flexDirection: "row",
       alignItems: "center",
@@ -241,15 +234,6 @@ export const getStyles = (theme: Theme) =>
       flex: 1,
       color: theme.colors.text,
       backgroundColor: "transparent",
-    },
-    searchInputWrap: {
-      flexDirection: "row",
-      alignItems: "center",
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: 8,
-      paddingHorizontal: 12,
-      backgroundColor: theme.isDarkMode ? "rgba(255, 255, 255, 0.06)" : "rgba(255, 255, 255, 0.82)",
     },
     exploreHeaderRow: {
       marginBottom: 4,
@@ -609,14 +593,6 @@ export const getStyles = (theme: Theme) =>
     cardContent: {
       flex: 1,
     },
-    compareButton: {
-      padding: 8,
-      marginRight: 4,
-      minWidth: 44,
-      minHeight: 44,
-      alignItems: "center",
-      justifyContent: "center",
-    },
     countryCard: {
       flexDirection: "row",
       alignItems: "center",
@@ -837,25 +813,6 @@ export const getStyles = (theme: Theme) =>
       justifyContent: "center",
       alignItems: "center",
       marginTop: 20,
-    },
-    exploreHeaderCard: {
-      padding: commonTokens.spacing.md,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      backgroundColor: theme.colors.card,
-      marginTop: commonTokens.spacing.xs,
-      marginBottom: 0,
-      shadowColor: theme.colors.shadow,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 4,
-      elevation: 3,
-    },
-    exploreTitle: {
-      ...commonTokens.typography.displaySm,
-      color: theme.colors.text,
-      marginBottom: commonTokens.spacing.sm,
     },
     exploreListContent: {
       paddingBottom: 160,

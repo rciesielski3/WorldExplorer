@@ -5,7 +5,6 @@ const createTestTheme = (isDarkMode: boolean) => ({
   isDarkMode,
   colors: {
     text: isDarkMode ? "#FFFFFF" : "#000000",
-    textSubtle: isDarkMode ? "#FFFFFF" : "#000000",
     button: "#1976D2",
     buttonText: "#FFFFFF",
     card: isDarkMode ? "#1E1E1E" : "#F5F5F5",
@@ -39,13 +38,6 @@ describe("Styles - v2.0.8 UI/UX Improvements", () => {
       const styles = getStyles(lightTheme);
       expect(styles.subtitle.fontFamily).toBeDefined();
       expect(typeof styles.subtitle.fontFamily).toBe("string");
-    });
-
-    it("should use Inter font via design tokens for subtitle2", () => {
-      const lightTheme = createTestTheme(false);
-      const styles = getStyles(lightTheme);
-      expect(styles.subtitle2.fontFamily).toBeDefined();
-      expect(typeof styles.subtitle2.fontFamily).toBe("string");
     });
   });
 

@@ -20,8 +20,8 @@ An Android app for exploring countries, capitals, flags and geography, built wit
 - **Explore**: searchable country list with locally bundled flags, capitals and country details; filtering and sorting.
 - **Map**: interactive world map (`react-native-maps`).
 - **Quiz**: quiz sessions with difficulty levels, results and quiz statistics history.
-- **Daily challenge**: a country of the day.
-- **Favorites and comparison**: save countries and compare them side by side.
+- **Country of the day**: a daily country with its capital's local time and a short quiz.
+- **Favorites and comparison**: save countries and compare two of them side by side.
 - **Settings**: light/dark theme, language (English, German, Spanish, French, Polish), notification settings.
 - **Monetization**: AdMob banner ads and an optional premium entitlement via RevenueCat.
 
