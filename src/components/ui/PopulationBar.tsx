@@ -89,7 +89,7 @@ export function PopulationBar({ population, worldPopulation }: PopulationBarProp
     >
       <View style={styles.header}>
         <View style={styles.title}>
-          <MaterialCommunityIcons name="account-group" size={16} color={colors.textSubtle} />
+          <MaterialCommunityIcons name="account-group" size={22} color={colors.textSubtle} />
           <Text style={[styles.label, { color: colors.textSubtle }]}>{t("population")}</Text>
         </View>
         <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
@@ -109,7 +109,7 @@ export function PopulationBar({ population, worldPopulation }: PopulationBarProp
 }
 
 const styles = StyleSheet.create({
-  card: { padding: commonTokens.spacing.sm },
+  card: { padding: commonTokens.spacing.md },
   header: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -118,8 +118,8 @@ const styles = StyleSheet.create({
     gap: commonTokens.spacing.xs,
   },
   title: { flexDirection: "row", alignItems: "center", gap: commonTokens.spacing.xs },
-  label: { ...commonTokens.typography.bodySm },
-  value: { ...commonTokens.typography.titleMd },
+  label: { ...commonTokens.typography.bodyMd },
+  value: { ...commonTokens.typography.titleLg },
   track: {
     height: BAR_HEIGHT,
     borderRadius: commonTokens.borderRadius.full,
@@ -127,5 +127,5 @@ const styles = StyleSheet.create({
     marginTop: commonTokens.spacing.sm,
   },
   fill: { height: BAR_HEIGHT, borderRadius: commonTokens.borderRadius.full },
-  share: { ...commonTokens.typography.bodySm, marginTop: commonTokens.spacing.xs },
+  share: { ...commonTokens.typography.bodyMd, marginTop: commonTokens.spacing.xs },
 });

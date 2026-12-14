@@ -19,6 +19,8 @@ interface Theme {
     countryAction: string;
     primaryFill: string;
     onFill: string;
+    surfaceVariant: string;
+    borderStrong: string;
   };
 }
 
@@ -390,26 +392,29 @@ export const getStyles = (theme: Theme) =>
       marginTop: 4,
       opacity: 0.92,
     },
+    // A pill-shaped switcher, so the tabs do not read as more information boxes.
     countryTabRow: {
       flexDirection: "row",
       flexWrap: "wrap",
-      gap: 8,
+      gap: 4,
+      padding: 4,
       marginBottom: 14,
+      borderRadius: commonTokens.borderRadius.xl,
+      borderWidth: 1,
+      borderColor: theme.colors.borderStrong,
+      backgroundColor: theme.colors.surfaceVariant,
     },
     countryTab: {
       flexGrow: 1,
       flexBasis: 72,
       minHeight: commonTokens.touchTarget.minimum,
-      borderRadius: 8,
+      borderRadius: commonTokens.borderRadius.full,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: theme.colors.card,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
     },
     countryTabActive: {
       backgroundColor: theme.colors.primaryFill,
-      borderColor: theme.colors.primaryFill,
+      elevation: 2,
     },
     countryTabText: {
       ...commonTokens.typography.buttonSmall,
@@ -417,22 +422,6 @@ export const getStyles = (theme: Theme) =>
     },
     countryTabTextActive: {
       color: theme.colors.onFill,
-    },
-    countryStatGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: 10,
-      marginBottom: 14,
-    },
-    countryStatCard: {
-      width: "48%",
-      minHeight: 88,
-      padding: 12,
-      borderRadius: 8,
-      backgroundColor: theme.colors.card,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      justifyContent: "space-between",
     },
     countryStatLabel: {
       color: theme.colors.text,
@@ -551,12 +540,6 @@ export const getStyles = (theme: Theme) =>
       color: theme.colors.buttonText,
       fontFamily: commonTokens.typography.displayMd.fontFamily,
       fontSize: 12,
-    },
-    countryStatGridContainer: {
-      marginBottom: 14,
-    },
-    countryStatCardContent: {
-      flex: 1,
     },
     countryInfoSection: {
       gap: 10,

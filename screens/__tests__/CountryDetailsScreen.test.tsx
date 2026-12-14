@@ -469,6 +469,26 @@ describe("CountryDetailsScreen info tab", () => {
     expect(queryByText(/undefined|null|NaN/)).toBeNull();
   });
 
+  it("shows the statistics as the same tiles as the info tab", async () => {
+    const { getByRole, getByLabelText } = renderScreen(germanyFixture);
+    await act(async () => {});
+
+    fireEvent.press(getByRole("tab", { name: "Stats" }));
+
+    expect(getByLabelText(`Region: ${germanyFixture.region}`)).toBeTruthy();
+    expect(getByLabelText(/^Time ?zones: /i)).toBeTruthy();
+  });
+
+  it("says there is no data instead of a blank borders tile for an island", async () => {
+    const island = { ...germanyFixture, borders: [] } as unknown as Country;
+    const { getByRole, getByLabelText } = renderScreen(island);
+    await act(async () => {});
+
+    fireEvent.press(getByRole("tab", { name: "Stats" }));
+
+    expect(getByLabelText(/^Borders: .+/)).toBeTruthy();
+  });
+
   it.each([0, undefined])("hides the population bar when population is %s", async (population) => {
     const country = { ...germanyFixture, population } as unknown as Country;
     const { queryByTestId } = renderScreen(country);

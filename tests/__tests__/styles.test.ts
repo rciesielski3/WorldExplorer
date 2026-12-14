@@ -19,6 +19,8 @@ const createTestTheme = (isDarkMode: boolean) => ({
     countryAction: "#6200EE",
     primaryFill: "#1565C0",
     onFill: "#FFFFFF",
+    surfaceVariant: "#FFFFFF",
+    borderStrong: "#FFFFFF",
   },
 });
 

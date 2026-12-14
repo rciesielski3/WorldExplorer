@@ -59,6 +59,7 @@ interface Coordinates {
 }
 
 interface Stat {
+  icon: string;
   label: string;
   value: string;
 }
@@ -245,6 +246,7 @@ const detailStyles = StyleSheet.create({
     gap: commonTokens.spacing.sm,
   },
   hidden: { display: "none" },
+  statsTiles: { marginBottom: commonTokens.spacing.md },
   block: { marginTop: commonTokens.spacing.sm },
   didYouKnowHeader: {
     flexDirection: "row",
@@ -312,19 +314,23 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   const favorite = isFavorited(country.code);
 
   const extendedStats: Stat[] = [
-    { label: t("region"), value: country.region ?? t("noData") },
-    { label: t("subregion"), value: country.subregion ?? t("noData") },
+    { icon: "earth", label: t("region"), value: country.region ?? t("noData") },
+    { icon: "map-marker-radius", label: t("subregion"), value: country.subregion ?? t("noData") },
     {
+      icon: "vector-square",
       label: t("area"),
       value: country.area ? `${formatNumber(country.area)} km²` : t("noData"),
     },
     {
+      icon: "clock-outline",
       label: t("timezones"),
       value: country.timezones?.join(", ") ?? t("noData"),
     },
     {
+      icon: "map-outline",
       label: t("borders"),
-      value: country.borders?.join(", ") ?? t("noData"),
+      // An island has an empty list, which would leave the tile blank.
+      value: country.borders?.length ? country.borders.join(", ") : t("noData"),
     },
   ];
 
@@ -338,17 +344,10 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   };
 
   const renderStatGrid = (items: Stat[]): React.JSX.Element => (
-    <View style={styles.countryStatGridContainer}>
-      <View style={styles.countryStatGrid}>
-        {items.map((item) => (
-          <View key={item.label} style={styles.countryStatCard}>
-            <View style={styles.countryStatCardContent}>
-              <Text style={styles.countryStatLabel}>{item.label}</Text>
-              <Text style={styles.countryStatValue}>{item.value}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
+    <View testID="stats-tab" style={[detailStyles.tiles, detailStyles.statsTiles]}>
+      {items.map((item) => (
+        <FactTile key={item.label} icon={item.icon} label={item.label} value={item.value} />
+      ))}
     </View>
   );
 

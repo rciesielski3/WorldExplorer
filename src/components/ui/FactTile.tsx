@@ -9,6 +9,10 @@ import { Card } from "./Card";
 /** Below this width a tile moves to its own row (320 dp phones, large fonts). */
 export const FACT_TILE_MIN_WIDTH = 132;
 
+const ICON_SIZE = 22;
+/** Keeps short tiles roomy; content still grows past it at large font scales. */
+export const FACT_TILE_MIN_HEIGHT = 96;
+
 export interface FactTileProps {
   /** MaterialCommunityIcons glyph name. */
   icon: string;
@@ -34,7 +38,7 @@ function FactTileBase({ icon, label, value }: FactTileProps) {
         style={styles.tile}
       >
         <View style={styles.labelRow}>
-          <MaterialCommunityIcons name={icon} size={16} color={colors.textSubtle} />
+          <MaterialCommunityIcons name={icon} size={ICON_SIZE} color={colors.textSubtle} />
           <Text style={[styles.label, { color: colors.textSubtle }]}>{label}</Text>
         </View>
         <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
@@ -48,8 +52,13 @@ export const FactTile = memo(FactTileBase);
 const styles = StyleSheet.create({
   // Two per row on a phone; wraps to one per row when the text needs the width.
   cell: { flexGrow: 1, flexBasis: "45%", minWidth: FACT_TILE_MIN_WIDTH },
-  tile: { padding: commonTokens.spacing.sm },
+  tile: {
+    flexGrow: 1,
+    minHeight: FACT_TILE_MIN_HEIGHT,
+    justifyContent: "center",
+    padding: commonTokens.spacing.md,
+  },
   labelRow: { flexDirection: "row", alignItems: "center", gap: commonTokens.spacing.xs },
-  label: { ...commonTokens.typography.bodySm, flexShrink: 1 },
-  value: { ...commonTokens.typography.titleMd, marginTop: commonTokens.spacing.xs },
+  label: { ...commonTokens.typography.bodyMd, flexShrink: 1 },
+  value: { ...commonTokens.typography.titleLg, marginTop: commonTokens.spacing.sm },
 });
