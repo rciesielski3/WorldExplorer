@@ -853,7 +853,7 @@ export const getStyles = (theme: Theme) =>
       marginTop: 20,
     },
     exploreHeaderCard: {
-      padding: commonTokens.spacing.sm,
+      padding: commonTokens.spacing.md,
       borderRadius: 8,
       borderWidth: 1,
       borderColor: theme.colors.border,

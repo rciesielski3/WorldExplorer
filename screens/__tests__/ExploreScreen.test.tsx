@@ -3,6 +3,7 @@ import { FlatList, StyleSheet } from "react-native";
 import { render, fireEvent, act, waitFor } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import ExploreScreen from "../ExploreScreen";
+import { commonTokens } from "../../theme/tokens";
 import { ThemeProvider } from "../../context/ThemeContext";
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside ExploreScreen resolves real
@@ -66,6 +67,15 @@ describe("ExploreScreen", () => {
 
     expect(getByText("Explore countries")).toBeTruthy();
     expect(queryByText(/Discover countries/)).toBeNull();
+  });
+
+  it("keeps the title clear of the header card's edge", async () => {
+    const { getByText } = renderExploreScreen();
+    await act(async () => {});
+
+    let card = getByText("Explore countries").parent;
+    while (card && !StyleSheet.flatten(card.props.style)?.borderWidth) card = card.parent;
+    expect(StyleSheet.flatten(card?.props.style).padding).toBe(commonTokens.spacing.md);
   });
 
   it("preselects the region from the route, again on each new request, and All still works", async () => {
