@@ -300,7 +300,8 @@ describe("ComparisonScreen", () => {
   });
 
   it("keeps every control at least 48dp", async () => {
-    const { getByTestId } = await renderComparison();
+    // One country: the only state that shows chip, add and clear controls at once.
+    const { getByTestId } = await renderComparison(TWO.slice(0, 1));
     const size = (id: string) => {
       const style = StyleSheet.flatten(getByTestId(id).props.style) ?? {};
       return [style.minWidth, style.minHeight];
