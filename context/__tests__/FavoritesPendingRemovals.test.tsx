@@ -13,13 +13,11 @@ const PENDING = "worldexplorer_favorites_pending_removals";
 const netInfo = useNetInfo as jest.Mock;
 const setOnline = (isConnected: boolean) => netInfo.mockReturnValue({ isConnected });
 const getItem = AsyncStorage.getItem as jest.Mock;
-const setItem = AsyncStorage.setItem as jest.Mock;
-const realGetItem = getItem.getMockImplementation() as (key: string) => Promise<string | null>;
-const realSetItem = setItem.getMockImplementation() as (
-  key: string,
-  value: string,
+const multiSet = AsyncStorage.multiSet as jest.Mock;
+const realMultiSet = multiSet.getMockImplementation() as (
+  pairs: Array<[string, string]>,
 ) => Promise<void>;
-
+const realGetItem = getItem.getMockImplementation() as (key: string) => Promise<string | null>;
 const Probe = () => {
   const { toggleFavorite, getFavorites } = useFavorites();
   return (
@@ -102,7 +100,7 @@ beforeEach(async () => {
 afterEach(() => {
   setOnline(true);
   getItem.mockImplementation(realGetItem);
-  setItem.mockImplementation(realSetItem);
+  multiSet.mockImplementation(realMultiSet);
   (doc as jest.Mock).mockReset();
   jest.restoreAllMocks();
 });
@@ -334,13 +332,9 @@ describe("remove and add again while a delete is in flight", () => {
     await store(KEY, ["US"]);
     const slow = deferred<void>();
     const { press } = await mount();
-    let held = false;
-    setItem.mockImplementation(async (key: string, value: string) => {
-      if (key === PENDING && !held) {
-        held = true;
-        await slow.promise;
-      }
-      return realSetItem(key, value);
+    multiSet.mockImplementationOnce(async (pairs: Array<[string, string]>) => {
+      await slow.promise;
+      return realMultiSet(pairs);
     });
     await press("US");
     await press("US");
@@ -365,5 +359,100 @@ describe("retried read of the favorites", () => {
 
     expect(getByTestId("list").props.children).toBe("PL");
     expect(await realGetItem(KEY)).toBe(JSON.stringify(["PL"]));
+  });
+});
+
+describe("stale pending entries", () => {
+  it("deletes a pending code the snapshot lacks, so it cannot delete a later favorite", async () => {
+    await store(PENDING, ["US"]);
+    (getDocs as jest.Mock).mockResolvedValue(remote());
+    const first = await mount();
+    expect(deleted()).toEqual(["US"]);
+    expect(await pendingList()).toEqual([]);
+    first.unmount();
+
+    (deleteDoc as jest.Mock).mockClear();
+    (getDocs as jest.Mock).mockResolvedValue(remote("US"));
+    await mount();
+    expect(deleteDoc).not.toHaveBeenCalled();
+  });
+
+  it("drops loaded favorites from the pending list on load and saves it", async () => {
+    await store(KEY, ["US"]);
+    await store(PENDING, ["US", "FR"]);
+    setOnline(false);
+    await mount();
+
+    expect(await pendingList()).toEqual(["FR"]);
+  });
+
+  it("does not delete a current favorite merged from a late read of the pending list", async () => {
+    await store(KEY, ["US"]);
+    await store(PENDING, ["US"]);
+    failReads(PENDING, 1);
+    setOnline(false);
+    const { press, connect } = await mount();
+    await press("PL");
+    await connect(true);
+
+    expect(deleteDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe("the two keys are written together", () => {
+  it("saves a removal and the favorites in one call", async () => {
+    await store(KEY, ["US"]);
+    setOnline(false);
+    const { press } = await mount();
+    multiSet.mockClear();
+    await press("US");
+
+    expect(multiSet.mock.calls).toEqual([
+      [
+        [
+          [KEY, "[]"],
+          [PENDING, '["US"]'],
+        ],
+      ],
+    ]);
+  });
+
+  it("saves only the removal while the favorites cannot be read", async () => {
+    await store(KEY, ["US"]);
+    failReads(KEY, 99);
+    setOnline(false);
+    const { press } = await mount();
+    await press("PL");
+    await press("PL");
+
+    expect(await realGetItem(KEY)).toBe('["US"]');
+    expect(await pendingList()).toEqual(["PL"]);
+  });
+
+  it("saves the favorites while the removals cannot be read", async () => {
+    await store(KEY, ["PL"]);
+    await store(PENDING, ["US"]);
+    failReads(PENDING, 99);
+    setOnline(false);
+    const { press } = await mount();
+    await press("PL");
+
+    expect(await realGetItem(KEY)).toBe("[]");
+    expect(await pendingList()).toEqual(["US"]);
+  });
+
+  it("writes the latest favorites when a save waited for the removals to be read", async () => {
+    failReads(PENDING, 1);
+    setOnline(false);
+    const { press } = await mount();
+    const slow = deferred<string | null>();
+    getItem.mockImplementationOnce(() => slow.promise);
+    await press("US");
+    await press("PL");
+    await act(async () => {
+      slow.release(null);
+    });
+
+    expect(JSON.parse((await realGetItem(KEY)) as string).sort()).toEqual(["PL", "US"]);
   });
 });

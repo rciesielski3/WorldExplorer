@@ -342,19 +342,21 @@ describe("CountryDetailsScreen header", () => {
       const { getByTestId } = renderScreen();
       await act(async () => {});
 
-      const setItem = jest.spyOn(AsyncStorage, "setItem");
+      const multiSet = AsyncStorage.multiSet as jest.Mock;
+      multiSet.mockClear();
       await act(async () => {
         fireEvent.press(getByTestId("favorite-btn"));
         fireEvent.press(getByTestId("favorite-btn"));
       });
 
       expect(getByTestId("favorite-btn").props.accessibilityLabel).toBe("Add to favorites");
-      const writes = setItem.mock.calls.filter(([key]) => key === "worldexplorer_favorites");
+      const writes = multiSet.mock.calls
+        .flatMap(([pairs]) => pairs as Array<[string, string]>)
+        .filter(([key]) => key === "worldexplorer_favorites");
       expect(writes.map(([, value]) => value)).toEqual([
         JSON.stringify([mockCountry.code]),
         JSON.stringify([]),
       ]);
-      setItem.mockRestore();
     });
   });
 

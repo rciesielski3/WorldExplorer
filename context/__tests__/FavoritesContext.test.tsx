@@ -340,7 +340,7 @@ describe("FavoritesContext", () => {
       getItem.mockImplementation((key: string) =>
         key === KEY && failures-- > 0 ? Promise.reject(new Error("disk")) : read(key),
       );
-      (AsyncStorage.setItem as jest.Mock).mockClear();
+      (AsyncStorage.multiSet as jest.Mock).mockClear();
       const { getByTestId } = render(
         <FavoritesProvider>
           <Toggle code="PL" />
@@ -349,7 +349,7 @@ describe("FavoritesContext", () => {
       await act(async () => {});
       await press(getByTestId as never);
 
-      expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+      expect(AsyncStorage.multiSet).not.toHaveBeenCalled();
       getItem.mockImplementation(read);
       expect(await AsyncStorage.getItem(KEY)).toBe(JSON.stringify(["US"]));
       expect(getByTestId("list").props.children).toBe("PL");
