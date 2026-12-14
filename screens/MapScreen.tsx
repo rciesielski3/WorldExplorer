@@ -407,6 +407,8 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
         ref={mapRef}
         style={styles.mapView}
         customMapStyle={theme.isDarkMode && Platform.OS === "android" ? DARK_MAP_STYLE : undefined}
+        // iOS only (Apple Maps). Always explicit, so the map does not follow the OS instead.
+        userInterfaceStyle={theme.isDarkMode ? "dark" : "light"}
         initialRegion={initialRegion}
         onRegionChangeComplete={(newRegion) => {
           regionRef.current = newRegion;

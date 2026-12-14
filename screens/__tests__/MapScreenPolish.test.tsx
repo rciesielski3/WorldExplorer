@@ -185,6 +185,16 @@ describe("MapScreen polish", () => {
       await renderMap({ mode: "dark" });
       expect(mockMapProps.customMapStyle).toBeUndefined();
     });
+
+    // Apple Maps ignores customMapStyle; an explicit value stops it following the OS.
+    it.each(["light", "dark"] as const)(
+      "makes the iOS map follow the %s app theme",
+      async (mode) => {
+        setOS("ios");
+        await renderMap({ mode });
+        expect(mockMapProps.userInterfaceStyle).toBe(mode);
+      },
+    );
   });
 
   describe("marker", () => {
