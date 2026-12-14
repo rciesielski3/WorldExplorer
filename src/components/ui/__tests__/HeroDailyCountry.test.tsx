@@ -12,6 +12,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { PreferencesProvider } from "../../../../context/PreferencesContext";
 import { HeroDailyCountry } from "../HeroDailyCountry";
+import { FlightPath } from "../FlightPath";
 import { getCountryByCode } from "../../../../utils/countries";
 import { MODES, renderWithTheme, themeFor } from "./renderWithTheme";
 import { over, parse, ratio } from "../../../../tests/contrast";
@@ -74,6 +75,28 @@ describe("HeroDailyCountry", () => {
     });
     expect(await findByTestId("flight-path", { includeHiddenElements: true })).toBeTruthy();
     expect(await findByTestId("flight-ping", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("flies a route one third of the arc to (28, 70), from the same origin", async () => {
+    const view = await renderWithTheme(<HeroDailyCountry country={japan} onPress={jest.fn()} />);
+    act(() => {
+      fireEvent(view.getByTestId("hero-daily-country"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 300 } },
+      });
+    });
+    const { path, origin } = view.UNSAFE_getByType(FlightPath).props;
+    // Full arc at width 320: (256,100) (300,24) (160,-10) (28,70).
+    expect(origin).toEqual({ x: 256, y: 100 });
+    expect(path[0]).toEqual(origin);
+    const expected = [
+      [256 + 44 / 3, 100 - 76 / 3],
+      [256 - 96 / 3, 100 - 110 / 3],
+      [180, 90],
+    ];
+    expected.forEach(([x, y], index) => {
+      expect(path[index + 1].x).toBeCloseTo(x);
+      expect(path[index + 1].y).toBeCloseTo(y);
+    });
   });
 
   it("renders no FlightPath (plane or ping ring) under reduced motion, content still usable", async () => {

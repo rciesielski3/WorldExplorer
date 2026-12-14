@@ -22,6 +22,8 @@ import { ComboBadge } from "../../src/components/ui/ComboBadge";
 import { Button } from "../../src/components/ui/Button";
 import { Skeleton } from "../../src/components/ui/Skeleton";
 import { useNavBarInset } from "../../hooks/useNavBarInset";
+import { useMarkQuizInProgress } from "../../hooks/useQuizInProgress";
+import { useScreenFocused } from "../../hooks/useScreenActive";
 import { ScreenBackground } from "../../src/components/ScreenBackground";
 import { ContentContainer } from "../../src/components/ContentContainer";
 import AdBanner from "../../src/components/AdBanner";
@@ -71,7 +73,6 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
   /** Correct answers in a row, reset by a wrong answer and by every new run. */
   const [combo, setCombo] = React.useState(0);
   const { theme } = useTheme();
-  const navBarInset = useNavBarInset();
   const { t, i18n } = useTranslation();
   const {
     startQuiz,
@@ -266,6 +267,13 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
     setCurrentQuestion((prev) => prev + 1);
   };
 
+  // A question is on screen: not the selector, the error state or the score.
+  const isAnswering = !hasFailed && currentQuestion < questions.length;
+  const isFocused = useScreenFocused();
+  useMarkQuizInProgress(isAnswering && isFocused);
+  // The nav bar is hidden meanwhile, so nothing is reserved for it.
+  const navBarInset = useNavBarInset(isAnswering);
+
   const answeredQuestion = questions[currentQuestion];
   /** Flag options are country codes, which must not be shown or read out. */
   const getOptionLabel = (option: string) =>
@@ -299,7 +307,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenBackground gradient="map" />
-      <View style={{ flex: 1, paddingBottom: navBarInset }}>
+      <View testID="quiz-layout" style={{ flex: 1, paddingBottom: navBarInset }}>
         {/* Top Bar */}
         <TopBar title={t("quiz")} showBack onBackPress={() => goBackOrHome(navigation)} />
 
@@ -404,7 +412,6 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
               // leave the `flex: 1` answer buttons with zero width for their labels.
               contentContainerStyle={{
                 padding: commonTokens.spacing.lg,
-                paddingBottom: 100, // Space for floating nav
                 flexGrow: 1,
                 justifyContent: "center",
               }}
@@ -687,8 +694,8 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
           )}
         </ContentContainer>
 
-        {/* Ad Banner: sits above the app-level nav bar with a clear spacer */}
-        <AdBanner />
+        {/* Ad Banner: keeps a clear spacer above the nav bar while it shows */}
+        <AdBanner bottomSpacing={isAnswering ? 0 : undefined} />
       </View>
     </View>
   );

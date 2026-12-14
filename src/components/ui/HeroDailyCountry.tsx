@@ -42,6 +42,8 @@ const SHIMMER_PERIOD_MS = 3200;
 const SHIMMER_WIDTH = 56;
 const FLAG_WIDTH = 72;
 const FLAG_HEIGHT = 54;
+/** The route is the full take-off arc scaled about its origin by this factor. */
+const FLIGHT_SCALE = 1 / 3;
 
 const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse);
 
@@ -227,11 +229,15 @@ export function HeroDailyCountry({
   const flight = useMemo(() => {
     const w = size.width;
     const origin = { x: w - 64, y: 100 };
+    const scaled = (x: number, y: number) => ({
+      x: origin.x + (x - origin.x) * FLIGHT_SCALE,
+      y: origin.y + (y - origin.y) * FLIGHT_SCALE,
+    });
     const path: [typeof origin, typeof origin, typeof origin, typeof origin] = [
       origin,
-      { x: w - 20, y: 24 },
-      { x: w * 0.5, y: -10 },
-      { x: 28, y: 70 },
+      scaled(w - 20, 24),
+      scaled(w * 0.5, -10),
+      scaled(28, 70),
     ];
     return { origin, path };
   }, [size.width]);

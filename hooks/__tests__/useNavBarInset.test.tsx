@@ -12,6 +12,11 @@ describe("useNavBarInset", () => {
     expect(result.current).toBe(106);
   });
 
+  it("keeps only the safe-area inset while the bar is hidden", () => {
+    const { result } = renderHook(() => useNavBarInset(true), { wrapper: WithSafeArea });
+    expect(result.current).toBe(34);
+  });
+
   it("falls back to zero inset without a provider", () => {
     const { result } = renderHook(() => useNavBarInset());
     expect(result.current).toBe(commonTokens.navBar.height + commonTokens.navBar.gap);
