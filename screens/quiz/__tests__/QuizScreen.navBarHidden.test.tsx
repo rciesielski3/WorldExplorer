@@ -131,15 +131,17 @@ describe("QuizScreen nav bar while answering", () => {
     expect(app.barShown()).toBe(false);
   });
 
-  it("pads the question list with a normal margin, not room for the bar", async () => {
+  it("ends the question list with a gap above the ad, not room for the bar", async () => {
     const app = await renderApp();
     await app.openQuiz({ practiceQuestions });
 
     let node = app.screen.getByTestId("question-progress").parent;
     while (node && !node.props.contentContainerStyle) node = node.parent;
     const style = StyleSheet.flatten(node?.props.contentContainerStyle);
-    expect(style.padding).toBe(commonTokens.spacing.lg);
-    expect(style.paddingBottom).toBeUndefined();
+    const bottom = style.paddingBottom ?? style.paddingVertical ?? style.padding;
+    // Scrolled to the end, the Next button must not touch the banner.
+    expect(bottom).toBeGreaterThanOrEqual(commonTokens.navBar.adSpacer);
+    expect(bottom).toBeLessThan(commonTokens.navBar.height);
   });
 
   it("brings the bar back on the score view, hides it again on Try again", async () => {
@@ -157,10 +159,12 @@ describe("QuizScreen nav bar while answering", () => {
     expect(app.barShown()).toBe(false);
   });
 
-  it("clears the flag on the way to the results", async () => {
+  it("has lowered the flag by the score view, and opens the results without it", async () => {
     const app = await renderApp();
     await app.openQuiz({ practiceQuestions });
     await app.finish();
+    expect(app.inProgress()).toBe(false);
+
     await app.press("View answers");
 
     expect(app.ref.getCurrentRoute()?.name).toBe("QuizResults");
