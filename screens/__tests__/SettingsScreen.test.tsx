@@ -67,16 +67,10 @@ jest.mock("../../src/components/NotificationService", () => ({
   updateNotificationSettings: (...args: unknown[]) => mockUpdateNotificationSettings(...args),
 }));
 
-// getTodayChallenge reads/writes AsyncStorage and picks a random country;
-// SettingsScreen only needs the resolved country name to build the
-// notification message, so a fixed resolved value keeps notification tests
-// deterministic without depending on the full countries dataset.
-jest.mock("../../utils/dailyChallenge", () => ({
-  getTodayChallenge: jest.fn().mockResolvedValue({
-    countryCode: "JP",
-    dateKey: "2026-07-14",
-    countryName: "Japan",
-  }),
+// The reminder names the country of the day; a fixed one keeps the notification
+// tests independent of today's date and of the countries dataset.
+jest.mock("../../utils/dailyCountry", () => ({
+  getDailyCountry: jest.fn(() => ({ translations: { en: { name: "Japan" } } })),
 }));
 
 const mockUseAdsConsent = jest.fn(() => ({
@@ -317,7 +311,7 @@ describe("SettingsScreen - Notifications", () => {
     await act(async () => {});
 
     expect(getByText("Notifications")).toBeTruthy();
-    expect(getByText("Daily Challenge Reminder")).toBeTruthy();
+    expect(getByText("Country of the day reminder")).toBeTruthy();
     expect(getByTestId("notification-toggle")).toBeTruthy();
   });
 
@@ -414,7 +408,7 @@ describe("SettingsScreen - Notifications", () => {
     await act(async () => {});
 
     expect(getByTestId("notification-toggle").props.accessibilityLabel).toBe(
-      "Daily Challenge Reminder",
+      "Country of the day reminder",
     );
   });
 

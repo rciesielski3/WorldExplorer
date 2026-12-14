@@ -14,7 +14,6 @@ import { getDailyCountry } from "../utils/dailyCountry";
 import { fetchCountries } from "../utils/countries";
 import { useQuizHistory } from "../context/QuizHistoryContext";
 import { logger } from "../utils/logger";
-import { getTodayChallenge, toLocalDateKey } from "../utils/dailyChallenge";
 import { HeroDailyCountry } from "../src/components/ui/HeroDailyCountry";
 import { Skeleton } from "../src/components/ui/Skeleton";
 import { useScreenActive } from "../hooks/useScreenActive";
@@ -22,11 +21,9 @@ import { useGreeting } from "../hooks/useGreeting";
 import { StreakCard } from "../src/components/ui/StreakCard";
 import { useStreakCelebration } from "../hooks/useStreakCelebration";
 import { getWeekActivity, nextMilestone } from "../utils/streak";
-import { DailyChallengeCard } from "../src/components/ui/DailyChallengeCard";
-import { countries } from "../utils/countries";
+import { ContinentPicker } from "../src/components/ui/ContinentPicker";
 import { commonTokens } from "../theme/tokens";
 import type { Country } from "../utils/countries";
-import type { DailyChallengeData } from "../utils/dailyChallenge";
 import type { RootStackParamList } from "../types/navigation";
 
 const HERO_SKELETON_HEIGHT = 280;
@@ -50,8 +47,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const milestone = nextMilestone(streak);
   // The milestone celebration is the single climax on Home while it plays.
   const celebrating = useStreakCelebration(streak);
-
-  const [todayChallenge, setTodayChallenge] = React.useState<DailyChallengeData | null>(null);
 
   const localStyles = React.useMemo(
     () =>
@@ -154,38 +149,11 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       .finally(() => setIsDailyCountryLoading(false));
   }, []);
 
-  // Home stays mounted, so the challenge is reloaded when the local day changes
-  // (`useGreeting` re-renders the screen at midnight).
-  const todayKey = toLocalDateKey(Date.now());
-
-  React.useEffect(() => {
-    const loadChallenge = async () => {
-      try {
-        const challenge = await getTodayChallenge(countries);
-        setTodayChallenge(challenge);
-      } catch (error) {
-        logger.warn("Failed to load daily challenge", {
-          context: "HomeScreen",
-          timestamp: new Date().toISOString(),
-          metadata: {
-            error: error instanceof Error ? error.message : String(error),
-          },
-        });
-      }
-    };
-    loadChallenge();
-  }, [todayKey]);
-
-  const handleDailyChallengePress = () => {
-    // Open the country-of-the-day details first; the quiz is started from
-    // there. Streak completion is derived from quiz history, so it does not
-    // depend on how the quiz is reached.
-    const country = todayChallenge
-      ? countries.find((c) => c.code === todayChallenge.countryCode)
-      : undefined;
-    if (country) {
-      navigation.navigate("CountryDetails", { country, fromDailyChallenge: true });
-    }
+  // Like the nav bar: return to an Explore already in the stack, do not push a second one.
+  const openContinent = (region: string) => {
+    const inStack = navigation.getState?.().routes.some((route) => route.name === "Explore");
+    if (inStack) navigation.popTo("Explore", { region });
+    else navigation.navigate("Explore", { region });
   };
 
   return (
@@ -200,7 +168,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         >
           <View style={localStyles.greetingBlock}>
             <Text style={localStyles.greeting}>{t(greeting)}</Text>
-            <Text style={styles.homeTitle}>{t("welcome")} World Explorer</Text>
+            <Text style={styles.homeTitle}>{t("homeHeadline")}</Text>
           </View>
 
           {isDailyCountryLoading ? (
@@ -210,7 +178,13 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               country={dailyCountry}
               paused={celebrating !== null}
               onExpire={refreshDailyCountry}
-              onPress={() => navigation.navigate("CountryDetails", { country: dailyCountry })}
+              // The hero is the daily challenge: its quiz is about this country.
+              onPress={() =>
+                navigation.navigate("CountryDetails", {
+                  country: dailyCountry,
+                  fromDailyChallenge: true,
+                })
+              }
             />
           ) : (
             <Text style={localStyles.unavailable}>{t("dailyCountryUnavailable")}</Text>
@@ -228,13 +202,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             </View>
           )}
 
-          {todayChallenge && (
-            <DailyChallengeCard
-              country={countries.find((c) => c.code === todayChallenge.countryCode)!}
-              onPress={handleDailyChallengePress}
-              testID="daily-challenge-card"
-            />
-          )}
+          <ContinentPicker onSelect={openContinent} />
 
           {stats.totalQuizzes > 0 && (
             <TouchableOpacity

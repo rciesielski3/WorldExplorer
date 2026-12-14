@@ -69,11 +69,20 @@ describe("HomeScreen", () => {
     });
   });
 
-  it("renders without crashing and shows the welcome header", async () => {
-    const { getAllByText } = renderHomeScreen();
-    await act(async () => {});
+  it.each([
+    ["en", "Where to today?"],
+    ["pl", "Dokąd dziś?"],
+  ])("headlines with a question under the greeting (%s)", async (lng, headline) => {
+    await i18n.changeLanguage(lng);
+    try {
+      const { getByText, queryByText } = renderHomeScreen();
+      await act(async () => {});
 
-    expect(getAllByText(/World Explorer/).length).toBeGreaterThan(0);
+      expect(getByText(headline)).toBeTruthy();
+      expect(queryByText(/World Explorer/)).toBeNull();
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   it("shows the country-of-the-day hero with a time-of-day greeting", async () => {
@@ -96,7 +105,7 @@ describe("HomeScreen", () => {
     expect(style.paddingTop).toBe(commonTokens.touchTarget.minimum);
   });
 
-  describe("HomeScreen - Streak and Daily Challenge", () => {
+  describe("HomeScreen - streak and daily country", () => {
     it("renders StreakBadge if streak > 0", async () => {
       const mockUseQuizHistory = useQuizHistory as jest.Mock;
       mockUseQuizHistory.mockReturnValue({
@@ -235,41 +244,65 @@ describe("HomeScreen", () => {
       expect(queryByTestId("streak-badge")).toBeNull();
     });
 
-    it("renders DailyChallengeCard with today's country", async () => {
-      const { getByTestId, getByText } = renderHomeScreen();
-      await act(async () => {});
-
-      expect(getByTestId("daily-challenge-card")).toBeTruthy();
-      expect(getByText("Today's Challenge")).toBeTruthy();
-    });
-
-    it("opens the country details screen (not the quiz) when the daily challenge card is pressed", async () => {
+    it("opens the country of the day as the daily challenge, so its quiz is about it", async () => {
       const { getByTestId } = renderHomeScreen();
-
       await act(async () => {});
 
-      fireEvent.press(getByTestId("daily-challenge-card-button"));
-
-      expect(mockNavigate).toHaveBeenCalledTimes(1);
-      expect(mockNavigate).toHaveBeenCalledWith(
-        "CountryDetails",
-        expect.objectContaining({
-          country: expect.objectContaining({ code: expect.any(String) }),
-        }),
-      );
-      expect(mockNavigate).not.toHaveBeenCalledWith("Quiz", expect.anything());
-      expect(mockNavigate.mock.calls[0][1].fromDailyChallenge).toBe(true);
-    });
-
-    it("does not mark the country of the day as a daily challenge", async () => {
-      const { getByLabelText } = renderHomeScreen();
-      await act(async () => {});
-
-      fireEvent.press(getByLabelText(/View country/));
+      fireEvent.press(getByTestId("hero-daily-country-cta"));
 
       expect(mockNavigate).toHaveBeenCalledWith("CountryDetails", {
         country: expect.objectContaining({ code: expect.any(String) }),
+        fromDailyChallenge: true,
       });
+    });
+  });
+
+  describe("continents", () => {
+    const REGIONS = ["Europe", "Asia", "Americas", "Africa", "Oceania"];
+
+    it("offers five 48dp continent tiles instead of the challenge card", async () => {
+      const { getByTestId, queryByTestId, queryByText } = renderHomeScreen();
+      await act(async () => {});
+
+      for (const region of REGIONS) {
+        const tile = getByTestId(`continent-${region}`);
+        expect(tile.props.accessibilityRole).toBe("button");
+        expect(tile.props.accessibilityLabel).toBe(region);
+        const style = StyleSheet.flatten(tile.props.style);
+        expect(style.minHeight).toBeGreaterThanOrEqual(48);
+      }
+      expect(queryByTestId("daily-challenge-card")).toBeNull();
+      expect(queryByText("Today's Challenge")).toBeNull();
+    });
+
+    it.each(REGIONS)("opens Explore with %s preselected", async (region) => {
+      const { getByTestId } = renderHomeScreen();
+      await act(async () => {});
+
+      fireEvent.press(getByTestId(`continent-${region}`));
+
+      expect(mockNavigate).toHaveBeenCalledWith("Explore", { region });
+    });
+
+    it("returns to an Explore already in the stack instead of pushing a second one", async () => {
+      const popTo = jest.fn();
+      const getState = () => ({ routes: [{ name: "Explore" }, { name: "Home" }] });
+      const { getByTestId } = render(
+        <WithSafeArea>
+          <ThemeProvider>
+            <HomeScreen
+              navigation={{ navigate: mockNavigate, popTo, getState } as any}
+              route={{} as any}
+            />
+          </ThemeProvider>
+        </WithSafeArea>,
+      );
+      await act(async () => {});
+
+      fireEvent.press(getByTestId("continent-Asia"));
+
+      expect(popTo).toHaveBeenCalledWith("Explore", { region: "Asia" });
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
   });
 
@@ -287,13 +320,19 @@ describe("HomeScreen", () => {
       const { getByTestId } = renderHomeScreen();
       await act(async () => {});
       fireEvent.press(getByTestId("hero-daily-country-cta"));
-      expect(mockNavigate).toHaveBeenLastCalledWith("CountryDetails", { country: first });
+      expect(mockNavigate).toHaveBeenLastCalledWith("CountryDetails", {
+        country: first,
+        fromDailyChallenge: true,
+      });
 
       await act(async () => {
         jest.advanceTimersByTime(4000);
       });
       fireEvent.press(getByTestId("hero-daily-country-cta"));
-      expect(mockNavigate).toHaveBeenLastCalledWith("CountryDetails", { country: second });
+      expect(mockNavigate).toHaveBeenLastCalledWith("CountryDetails", {
+        country: second,
+        fromDailyChallenge: true,
+      });
     });
   });
 
@@ -373,7 +412,10 @@ describe("HomeScreen", () => {
       fireEvent.press(getByTestId("hero-daily-country-cta"));
 
       expect(mockNavigate).toHaveBeenCalledTimes(1);
-      expect(mockNavigate).toHaveBeenCalledWith("CountryDetails", { country: expected });
+      expect(mockNavigate).toHaveBeenCalledWith("CountryDetails", {
+        country: expected,
+        fromDailyChallenge: true,
+      });
       expect(getByText(expected!.translations.en.name, { exact: false })).toBeTruthy();
     });
   });
@@ -381,7 +423,7 @@ describe("HomeScreen", () => {
   describe("local midnight while Home stays open", () => {
     afterEach(() => jest.useRealTimers());
 
-    it("rolls over the week row and picks a new daily challenge", async () => {
+    it("rolls over the week row", async () => {
       await AsyncStorage.clear();
       // Sunday, the last day of the Monday-first week.
       const sunday = new Date(2026, 11, 13, 12, 0, 0).getTime();
@@ -398,9 +440,6 @@ describe("HomeScreen", () => {
       jest.useFakeTimers().setSystemTime(new Date(2026, 11, 13, 23, 59, 58));
       const { getByTestId } = renderHomeScreen();
       await act(async () => {});
-      const storedDate = async () =>
-        JSON.parse((await AsyncStorage.getItem("worldexplorer_daily_challenge"))!).dateKey;
-      expect(await storedDate()).toBe("2026-12-13");
       const streakLabel = () => getByTestId("streak-badge").props.accessibilityLabel;
       const week = (count: number) => i18n.t("streakWeekActive", { count });
       expect(streakLabel()).toContain(week(1));
@@ -410,7 +449,6 @@ describe("HomeScreen", () => {
       });
 
       expect(streakLabel()).toContain(week(0));
-      expect(await storedDate()).toBe("2026-12-14");
     });
   });
 
@@ -431,13 +469,13 @@ describe("HomeScreen", () => {
   });
 
   describe("first run", () => {
-    it("shows greeting, hero and daily challenge, with no streak, stats card or action tiles", async () => {
+    it("shows greeting, hero and continents, with no streak, stats card or action tiles", async () => {
       const { getByTestId, getByText, queryByTestId, getAllByRole } = renderHomeScreen();
       await act(async () => {});
 
       expect(getByText(/Good (night|morning|afternoon|evening)/)).toBeTruthy();
       expect(getByTestId("hero-daily-country")).toBeTruthy();
-      expect(getByTestId("daily-challenge-card")).toBeTruthy();
+      expect(getByTestId("continent-picker")).toBeTruthy();
       expect(queryByTestId("streak-badge")).toBeNull();
       expect(queryByTestId("quiz-stats-btn")).toBeNull();
       const labels = getAllByRole("button").map((b) => String(b.props.accessibilityLabel));

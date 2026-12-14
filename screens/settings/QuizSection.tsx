@@ -12,7 +12,7 @@ import {
 import { commonTokens } from "../../theme/tokens";
 import { logger } from "../../utils/logger";
 import { countries } from "../../utils/countries";
-import { getTodayChallenge } from "../../utils/dailyChallenge";
+import { getDailyCountry } from "../../utils/dailyCountry";
 import { triggerLightHaptic } from "../../utils/haptics";
 import { NoticeDialog, Notice, SectionHeader, ToggleRow, SettingsCard } from "./SettingsParts";
 
@@ -30,7 +30,7 @@ function advanceReminderTime(time: string): string {
   return `${String(nextHours).padStart(2, "0")}:${String(nextMinutes).padStart(2, "0")}`;
 }
 
-/** Daily-challenge reminder and the link to quiz statistics. */
+/** Country-of-the-day reminder and the link to quiz statistics. */
 export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -54,12 +54,15 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
     };
   }, []);
 
-  // Persists a notification settings change via NotificationService, resolving
-  // today's daily-challenge country so the scheduled reminder can name it.
+  // Persists a notification settings change via NotificationService, naming the
+  // country of the day (the one on Home) in the scheduled reminder.
   const persistNotificationSettings = async (settings: NotificationSettings) => {
     try {
-      const challenge = await getTodayChallenge(countries);
-      await updateNotificationSettings(settings.enabled, settings.time, challenge.countryName);
+      await updateNotificationSettings(
+        settings.enabled,
+        settings.time,
+        getDailyCountry(countries)?.translations.en.name,
+      );
     } catch (error) {
       logger.error("Failed to persist notification settings", {
         context: "SettingsScreen",

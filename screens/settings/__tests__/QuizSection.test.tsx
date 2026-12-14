@@ -22,8 +22,8 @@ jest.mock("../../../src/components/NotificationService", () => ({
   loadNotificationSettings: (...a: unknown[]) => mockLoad(...a),
   updateNotificationSettings: (...a: unknown[]) => mockUpdate(...a),
 }));
-jest.mock("../../../utils/dailyChallenge", () => ({
-  getTodayChallenge: jest.fn().mockResolvedValue({ countryName: "Japan" }),
+jest.mock("../../../utils/dailyCountry", () => ({
+  getDailyCountry: jest.fn(() => ({ translations: { en: { name: "Japan" } } })),
 }));
 
 describe("QuizSection", () => {

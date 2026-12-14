@@ -4,8 +4,6 @@ import { render, fireEvent, act } from "@testing-library/react-native";
 import { ThemeProvider } from "../../../../context/ThemeContext";
 import { SearchBar } from "../SearchBar";
 import { Card } from "../Card";
-import { DailyChallengeCard } from "../DailyChallengeCard";
-import { getCountryByCode } from "../../../../utils/countries";
 // Side effect: initializes the shared i18next instance (default "en").
 import "../../../../i18n";
 
@@ -46,20 +44,5 @@ describe("Accessibility labels", () => {
     fireEvent.press(card);
     expect(onPress).toHaveBeenCalled();
     expect(getByTestId("static-card").props.accessibilityRole).toBeUndefined();
-  });
-
-  it("DailyChallengeCard button label is the visible text and hint names the country", async () => {
-    const onPress = jest.fn();
-    const { getByLabelText } = render(
-      <ThemeProvider>
-        <DailyChallengeCard country={getCountryByCode("JP")!} onPress={onPress} />
-      </ThemeProvider>,
-    );
-    await act(async () => {});
-
-    const button = getByLabelText("Learn & Quiz");
-    expect(button.props.accessibilityHint).toBe("Start daily challenge: Japan");
-    fireEvent.press(button);
-    expect(onPress).toHaveBeenCalled();
   });
 });

@@ -86,6 +86,8 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
   const placedFor = React.useRef<string | null>(null);
   const [placed, setPlaced] = React.useState(false);
 
+  const scrollRef = React.useRef<ScrollView>(null);
+
   const activeKey = (REGION_FILTERS.find((f) => f.value === selectedRegion) ?? REGION_FILTERS[0])
     .key;
   const target = layouts[activeKey];
@@ -103,6 +105,10 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
     }
     placedFor.current = activeKey;
     setPlaced(true);
+    scrollRef.current?.scrollTo?.({
+      x: Math.max(target.x - commonTokens.spacing.xl, 0),
+      animated: !reduced,
+    });
   }, [activeKey, target, reduced, indicatorX, indicatorWidth]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
@@ -123,6 +129,7 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
 
   return (
     <ScrollView
+      ref={scrollRef}
       testID="region-filter-row"
       horizontal
       showsHorizontalScrollIndicator={false}
@@ -191,10 +198,12 @@ const SkeletonGrid: React.FC = () => (
   </View>
 );
 
-const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
+const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation, route }) => {
   const [countries, setCountries] = React.useState<Country[]>([]);
   const [searchQuery, setSearchQuery] = React.useState<string>("");
-  const [selectedRegion, setSelectedRegion] = React.useState<string | null>(null);
+  const [selectedRegion, setSelectedRegion] = React.useState<string | null>(
+    route.params?.region ?? null,
+  );
   const [loading, setLoading] = React.useState<boolean>(true);
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -222,6 +231,14 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  // Every request from Home brings a new params object, so the same continent
+  // applies again after the chips were changed. A visit without one keeps the filter.
+  React.useEffect(() => {
+    if (!route.params?.region) return;
+    setSelectedRegion(route.params.region);
+    setSearchQuery("");
+  }, [route.params]);
 
   const filteredCountries = React.useMemo(() => {
     const normalizedQuery = normalizeSearchText(searchQuery.trim());

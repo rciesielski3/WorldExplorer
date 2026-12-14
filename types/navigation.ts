@@ -19,7 +19,8 @@ export interface QuizResultsParams {
 
 export type RootStackParamList = {
   Home: undefined;
-  Explore: undefined;
+  /** `region` preselects that filter chip (set by the Home continent tiles). */
+  Explore: { region?: string } | undefined;
   Map:
     | {
         latitude: number;
@@ -34,7 +35,7 @@ export type RootStackParamList = {
    * a difficulty (`country` is not read).
    */
   Quiz: { countryQuiz?: string; practiceQuestions?: QuizQuestion[]; country?: Country } | undefined;
-  /** Only the daily challenge card sets `fromDailyChallenge`. */
+  /** Only the Home daily country hero sets `fromDailyChallenge`. */
   CountryDetails: { country: Country; fromDailyChallenge?: boolean };
   Settings: undefined;
   QuizResults: QuizResultsParams;

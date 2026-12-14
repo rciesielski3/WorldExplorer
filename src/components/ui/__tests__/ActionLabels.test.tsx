@@ -3,7 +3,6 @@ import { StyleSheet, TextStyle, ViewStyle } from "react-native";
 import { Button } from "../Button";
 import { BackButton } from "../BackButton";
 import { ConfirmDialog } from "../ConfirmDialog";
-import { DailyChallengeCard } from "../DailyChallengeCard";
 import EmptyStateCard from "../EmptyStateCard";
 import ErrorCard from "../ErrorCard";
 import { HeroDailyCountry } from "../HeroDailyCountry";
@@ -99,15 +98,9 @@ describe("other actions", () => {
     expectLabel(screen.getByText("Explore"), button);
   });
 
-  it("hero and daily challenge calls to action", async () => {
-    const screen = await renderWithTheme(
-      <>
-        <HeroDailyCountry country={japan} onPress={jest.fn()} />
-        <DailyChallengeCard country={japan} onPress={jest.fn()} />
-      </>,
-    );
+  it("hero call to action", async () => {
+    const screen = await renderWithTheme(<HeroDailyCountry country={japan} onPress={jest.fn()} />);
     expectLabel(screen.getByText("View country"), button);
-    expectLabel(screen.getByText("Learn & Quiz"), button);
   });
 
   it("back button", async () => {

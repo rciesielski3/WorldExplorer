@@ -68,6 +68,40 @@ describe("ExploreScreen", () => {
     expect(queryByText(/Discover countries/)).toBeNull();
   });
 
+  it("preselects the region from the route, again on each new request, and All still works", async () => {
+    const element = (params?: { region?: string }) => (
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>
+            <ExploreScreen
+              navigation={{ navigate } as any}
+              route={{ key: "Explore", name: "Explore", params } as any}
+            />
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>
+    );
+    const view = render(element({ region: "Asia" }));
+    await act(async () => {});
+    const selected = (key: string) =>
+      view.getByTestId(`region-chip-${key}`).props.accessibilityState.selected;
+    expect(selected("asia")).toBe(true);
+
+    fireEvent.press(view.getByTestId("region-chip-all"));
+    expect(selected("all")).toBe(true);
+    expect(textOf(view.getByTestId("explore-result-count"))).toContain(String(countries.length));
+
+    // The same continent tapped on Home again arrives as a new params object.
+    fireEvent.changeText(view.getByTestId("search-input"), "pol");
+    view.rerender(element({ region: "Asia" }));
+    expect(selected("asia")).toBe(true);
+    expect(view.getByTestId("search-input").props.value).toBe("");
+
+    // Coming back through the nav bar carries no region and keeps the filter.
+    view.rerender(element(undefined));
+    expect(selected("asia")).toBe(true);
+  });
+
   it("filters the country list by name or capital as the user types", async () => {
     const { getByTestId, queryByText } = renderExploreScreen();
 
