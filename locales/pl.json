@@ -32,7 +32,7 @@
   "greetingMorning": "Dzień dobry",
   "greetingAfternoon": "Dzień dobry",
   "greetingEvening": "Dobry wieczór",
-  "heroNextCountryIn": "Nowy kraj za",
+  "heroLocalTime": "Czas lokalny {{time}}",
   "dailyChallenge": "Wyzwanie Dnia",
   "learnAndQuiz": "Naucz się i Quiz",
   "streakDays": "{{count}}-dniowa passa",

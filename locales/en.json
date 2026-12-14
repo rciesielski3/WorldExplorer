@@ -32,7 +32,7 @@
   "greetingMorning": "Good morning",
   "greetingAfternoon": "Good afternoon",
   "greetingEvening": "Good evening",
-  "heroNextCountryIn": "New country in",
+  "heroLocalTime": "Local time {{time}}",
   "dailyChallenge": "Today's Challenge",
   "learnAndQuiz": "Learn & Quiz",
   "streakDays": "{{count}} day streak",

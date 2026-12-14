@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet } from "react-native";
+import { AppState, StyleSheet } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
@@ -45,7 +45,7 @@ describe("HeroDailyCountry", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the ticking seconds out of every accessibility label", async () => {
+  it("puts no ticking seconds in the accessibility labels", async () => {
     const { findByTestId, toJSON } = await renderWithTheme(
       <HeroDailyCountry country={japan} onPress={jest.fn()} />,
     );
@@ -61,7 +61,7 @@ describe("HeroDailyCountry", () => {
     const tree = toJSON();
     (Array.isArray(tree) ? tree : [tree]).forEach(walk);
     expect(labels.length).toBeGreaterThan(0);
-    labels.forEach((label) => expect(label).not.toMatch(/\d{1,2}:\d{2}/));
+    labels.forEach((label) => expect(label).not.toMatch(/\d{1,2}:\d{2}:\d{2}/));
   });
 
   it("renders the flight path and ping ring when motion is allowed", async () => {
@@ -209,21 +209,62 @@ describe("HeroDailyCountry", () => {
     });
   });
 
-  describe("midnight rollover", () => {
+  describe("local time and midnight rollover", () => {
     afterEach(() => jest.useRealTimers());
 
-    it("calls onExpire at UTC midnight and restarts the countdown for the next day", async () => {
-      jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2026, 11, 9, 23, 59, 58)));
+    const advance = (ms: number) =>
+      act(() => {
+        jest.advanceTimersByTime(ms);
+      });
+
+    it("shows the current time in the capital and updates it on the minute", async () => {
+      jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2026, 11, 9, 12, 0, 40)));
+      const { getByText, queryByText } = await renderWithTheme(
+        <HeroDailyCountry country={japan} onPress={jest.fn()} />,
+      );
+      expect(getByText(/Local time 9:00\sPM/)).toBeTruthy();
+      advance(19_000);
+      expect(getByText(/Local time 9:00\sPM/)).toBeTruthy();
+      advance(1_000);
+      expect(getByText(/Local time 9:01\sPM/)).toBeTruthy();
+      advance(60_000);
+      expect(getByText(/Local time 9:02\sPM/)).toBeTruthy();
+      expect(queryByText(/New country in/)).toBeNull();
+    });
+
+    it("calls onExpire once at UTC midnight", async () => {
+      jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2026, 11, 9, 23, 59, 30)));
       const onExpire = jest.fn();
-      const { getByText } = await renderWithTheme(
+      await renderWithTheme(
         <HeroDailyCountry country={japan} onPress={jest.fn()} onExpire={onExpire} />,
       );
-      expect(getByText(/00:00:02/)).toBeTruthy();
-      act(() => {
-        jest.advanceTimersByTime(3000);
-      });
+      advance(29_000);
+      expect(onExpire).not.toHaveBeenCalled();
+      advance(1_000);
       expect(onExpire).toHaveBeenCalledTimes(1);
-      expect(getByText(/23:59:5\d/)).toBeTruthy();
+      advance(120_000);
+      expect(onExpire).toHaveBeenCalledTimes(1);
+    });
+
+    it("catches up when the app returns after midnight", async () => {
+      const listeners: Array<(state: string) => void> = [];
+      const spy = jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+        listeners.push(handler as (state: string) => void);
+        return { remove: jest.fn() } as never;
+      });
+      const change = (state: string) => listeners.forEach((listener) => listener(state));
+      jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2026, 11, 9, 23, 0, 0)));
+      const onExpire = jest.fn();
+      await renderWithTheme(
+        <HeroDailyCountry country={japan} onPress={jest.fn()} onExpire={onExpire} />,
+      );
+      act(() => change("background"));
+      jest.setSystemTime(new Date(Date.UTC(2026, 11, 10, 7, 0, 0)));
+      advance(120_000);
+      expect(onExpire).not.toHaveBeenCalled();
+      act(() => change("active"));
+      expect(onExpire).toHaveBeenCalledTimes(1);
+      spy.mockRestore();
     });
   });
 
@@ -298,39 +339,15 @@ describe("HeroDailyCountry", () => {
   describe("loop lifecycle", () => {
     afterEach(() => jest.useRealTimers());
 
-    it("cancels the animations and clears every interval it started on unmount", async () => {
+    it("cancels the animations and leaves no timer behind on unmount", async () => {
       jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2026, 11, 9, 12, 0, 0)));
-      const setSpy = jest.spyOn(global, "setInterval");
-      const clearSpy = jest.spyOn(global, "clearInterval");
       const view = await renderWithTheme(<HeroDailyCountry country={japan} onPress={jest.fn()} />);
-      const started = setSpy.mock.results.map((r) => r.value);
-      expect(started.length).toBeGreaterThan(0); // the countdown interval
+      const running = jest.getTimerCount();
+      expect(running).toBeGreaterThan(0); // the minute tick
       (cancelAnimation as jest.Mock).mockClear();
       view.unmount();
-      const cleared = clearSpy.mock.calls.map(([id]) => id);
-      started.forEach((id) => expect(cleared).toContain(id));
-      setSpy.mockRestore();
-      clearSpy.mockRestore();
+      expect(jest.getTimerCount()).toBe(running - 1);
       expect(cancelAnimation).toHaveBeenCalled();
-    });
-
-    it("does not need an onExpire handler to roll over", async () => {
-      jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2026, 11, 9, 23, 59, 59)));
-      const { getByText } = await renderWithTheme(
-        <HeroDailyCountry country={japan} onPress={jest.fn()} />,
-      );
-      act(() => {
-        jest.advanceTimersByTime(2000);
-      });
-      expect(getByText(/23:59:5\d/)).toBeTruthy();
-    });
-
-    it("counts down to the next UTC midnight regardless of the time of day", async () => {
-      jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2026, 11, 9, 0, 0, 0)));
-      const { getByText } = await renderWithTheme(
-        <HeroDailyCountry country={japan} onPress={jest.fn()} />,
-      );
-      expect(getByText(/24:00:00/)).toBeTruthy();
     });
   });
 
@@ -385,7 +402,7 @@ describe("HeroDailyCountry", () => {
       expect(await findByText(japan.code)).toBeTruthy();
     });
 
-    it("labels the call to action with name, subtitle and action, without the countdown", async () => {
+    it("labels the call to action with name, subtitle and action, without the clock", async () => {
       const { findByRole } = await renderWithTheme(
         <HeroDailyCountry country={japan} onPress={jest.fn()} />,
       );
@@ -393,14 +410,6 @@ describe("HeroDailyCountry", () => {
       expect(cta.props.accessibilityLabel).toBe(
         `Japan. Today: ${japan.capital} and more quick facts.. View country`,
       );
-    });
-
-    it("exposes the countdown pill label without the ticking digits", async () => {
-      const { findByLabelText } = await renderWithTheme(
-        <HeroDailyCountry country={japan} onPress={jest.fn()} />,
-      );
-      const pill = await findByLabelText("Country of the day");
-      expect(pill.props.accessibilityLabel).not.toMatch(/\d/);
     });
 
     it("keeps the call to action at least 48dp tall (touch target)", async () => {
