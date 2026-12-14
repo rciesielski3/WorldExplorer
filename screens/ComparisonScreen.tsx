@@ -30,11 +30,12 @@ import type { RootStackParamList } from "../types/navigation";
 
 type ComparisonScreenProps = StackScreenProps<RootStackParamList, "Comparison">;
 
-const MAX_COMPARISON_COUNTRIES = 3;
+// Two fit side by side on a 320dp screen without horizontal scrolling.
+const MAX_COMPARISON_COUNTRIES = 2;
 
 export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route, navigation }) => {
   const [selectedCountries, setSelectedCountries] = useState<Country[]>(
-    route.params?.initialCountries || [],
+    (route.params?.initialCountries || []).slice(0, MAX_COMPARISON_COUNTRIES),
   );
   const [showPicker, setShowPicker] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");

@@ -183,19 +183,39 @@ describe("ComparisonScreen", () => {
       expect(queryByText("Capital")).toBeNull();
     });
 
-    it("hides the add control at three countries and brings it back after a removal", async () => {
-      const { getByTestId, queryByTestId } = await renderComparison(THREE);
+    it("offers no third country and brings the add control back after a removal", async () => {
+      const { getByTestId, queryByTestId } = await renderComparison();
       expect(queryByTestId("add-country-btn")).toBeNull();
-      fireEvent.press(getByTestId("remove-country-DE"));
+      fireEvent.press(getByTestId("remove-country-FR"));
       expect(getByTestId("add-country-btn")).toBeTruthy();
     });
 
+    it("keeps only the first two of three preselected countries", async () => {
+      const { queryByTestId } = await renderComparison(THREE);
+      expect(queryByTestId("remove-country-DE")).toBeNull();
+      expect(queryByTestId("add-country-btn")).toBeNull();
+    });
+
+    it("fits two columns with no horizontal scrolling", async () => {
+      const { getByTestId } = await renderComparison();
+      const table = getByTestId("comparison-table");
+      const horizontal = [table, ...table.findAll(() => true)].filter((n) => n.props.horizontal);
+      expect(horizontal).toHaveLength(0);
+      const columns = ["comparison-column-US", "comparison-column-FR"].map((id) =>
+        StyleSheet.flatten(getByTestId(id).props.style),
+      );
+      for (const column of columns) {
+        expect(column.flex).toBe(1);
+        expect(column.width).toBeUndefined();
+        expect(column.minWidth).toBeUndefined();
+      }
+    });
+
     it("removes exactly the pressed chip", async () => {
-      const { getByTestId, queryByTestId } = await renderComparison(THREE);
+      const { getByTestId, queryByTestId } = await renderComparison();
       fireEvent.press(getByTestId("remove-country-FR"));
       expect(queryByTestId("remove-country-FR")).toBeNull();
       expect(getByTestId("remove-country-US")).toBeTruthy();
-      expect(getByTestId("remove-country-DE")).toBeTruthy();
     });
 
     it("the picker does not offer a country that is already selected", async () => {
@@ -209,12 +229,12 @@ describe("ComparisonScreen", () => {
     });
 
     it("every chip remove label names its own country", async () => {
-      const { getByTestId } = await renderComparison(THREE);
+      const { getByTestId } = await renderComparison();
       expect(getByTestId("remove-country-US").props.accessibilityLabel).toBe(
         "Remove United States from comparison",
       );
-      expect(getByTestId("remove-country-DE").props.accessibilityLabel).toBe(
-        "Remove Germany from comparison",
+      expect(getByTestId("remove-country-FR").props.accessibilityLabel).toBe(
+        "Remove France from comparison",
       );
     });
 
@@ -275,7 +295,7 @@ describe("ComparisonScreen", () => {
 
       expect(view.queryByTestId("picker-search")).toBeNull();
       expect(view.queryByText(HINT)).toBeNull();
-      expect(view.getByText("Statistic")).toBeTruthy();
+      expect(view.getByTestId("comparison-table")).toBeTruthy();
     });
   });
 
