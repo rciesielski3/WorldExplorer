@@ -401,6 +401,14 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
                     </TouchableOpacity>
                   );
                 })}
+                {getStats().totalQuizzes > 0 && (
+                  <Button
+                    label={t("quizStatistics")}
+                    accessibilityHint={t("a11yViewQuizStats")}
+                    variant="outlined"
+                    onPress={() => navigation.navigate("QuizStats")}
+                  />
+                )}
               </View>
             </ScrollView>
           )}

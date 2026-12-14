@@ -346,8 +346,7 @@ export type ThemeColors = {
   countryAction: string;
   /**
    * Higher-contrast variant of `button`, for text/icons drawn directly on
-   * a `primaryLight`-tinted background (e.g. HomeScreen's quiz stats
-   * badge). `button` alone fails WCAG AA (~3:1) against that tint in
+   * a `primaryLight`-tinted background. `button` alone fails WCAG AA (~3:1) against that tint in
    * light mode; this token is tuned to clear 4.5:1 in both themes.
    */
   buttonStrong: string;

@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, I18nManager } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavBarInset } from "../hooks/useNavBarInset";
 import { useTranslation } from "react-i18next";
@@ -83,35 +83,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         unavailable: {
           ...commonTokens.typography.bodyMd,
           color: theme.colors.textSubtle,
-          textAlign: "center",
-        },
-        statsBtn: {
-          flexDirection: "row",
-          alignItems: "center",
-          marginTop: commonTokens.spacing.md,
-          marginBottom: commonTokens.spacing.md,
-          paddingVertical: commonTokens.spacing.md,
-          paddingHorizontal: commonTokens.spacing.md,
-          borderRadius: commonTokens.borderRadius.lg,
-          // A solid surface and outline: a translucent tint disappeared into the backdrop.
-          backgroundColor: theme.colors.surface,
-          borderWidth: 1,
-          borderColor: theme.colors.primaryFill,
-          ...commonTokens.shadows.sm,
-        },
-        statsText: {
-          flex: 1,
-          alignItems: "center",
-        },
-        statsBadge: {
-          fontSize: 24,
-          fontWeight: "700",
-          color: theme.colors.buttonStrong,
-          marginBottom: 4,
-        },
-        statsLabel: {
-          ...commonTokens.typography.button,
-          color: theme.colors.text,
           textAlign: "center",
         },
       }),
@@ -203,27 +174,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           )}
 
           <ContinentPicker onSelect={openContinent} />
-
-          {stats.totalQuizzes > 0 && (
-            <TouchableOpacity
-              onPress={() => navigation.navigate("QuizStats")}
-              accessibilityRole="button"
-              accessibilityLabel={`${stats.totalQuizzes} ${t("quizzes")}`}
-              accessibilityHint={t("a11yViewQuizStats")}
-              style={localStyles.statsBtn}
-              testID="quiz-stats-btn"
-            >
-              <View style={localStyles.statsText}>
-                <Text style={localStyles.statsBadge}>{stats.totalQuizzes}</Text>
-                <Text style={localStyles.statsLabel}>{t("quizzes")}</Text>
-              </View>
-              <MaterialCommunityIcons
-                name={I18nManager.isRTL ? "chevron-left" : "chevron-right"}
-                size={24}
-                color={theme.colors.buttonStrong}
-              />
-            </TouchableOpacity>
-          )}
         </ScrollView>
         <View style={localStyles.topRow}>
           <TouchableOpacity

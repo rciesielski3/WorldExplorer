@@ -1,6 +1,5 @@
 import React from "react";
-import { I18nManager, StyleSheet } from "react-native";
-import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+import { StyleSheet } from "react-native";
 import { render, fireEvent, act, within } from "@testing-library/react-native";
 import HomeScreen from "../HomeScreen";
 import { getDailyCountry } from "../../utils/dailyCountry";
@@ -10,7 +9,6 @@ import { logger } from "../../utils/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useReducedMotion } from "react-native-reanimated";
 import { commonTokens, lightTheme, motion } from "../../theme/tokens";
-import { parse, ratio } from "../../tests/contrast";
 import { CELEBRATED_KEY } from "../../utils/streak";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
@@ -517,51 +515,18 @@ describe("HomeScreen", () => {
     });
   });
 
-  describe("quiz stats card", () => {
-    afterEach(() => jest.restoreAllMocks());
-
-    it("stands out from the backdrop: solid surface, border and readable text", async () => {
-      (useQuizHistory as jest.Mock).mockReturnValue({
-        getStats: () => ({ ...defaultStats, totalQuizzes: 3 }),
-        getSessions: () => [],
-        addQuizSession: jest.fn(),
-        clearHistory: jest.fn(),
-        isLoading: false,
-      });
-      const { getByTestId, getByText } = renderHomeScreen();
-      await act(async () => {});
-
-      const card = StyleSheet.flatten(getByTestId("quiz-stats-btn").props.style);
-      expect(card.backgroundColor).toBe(lightTheme.colors.surface);
-      expect(card.borderWidth).toBeGreaterThanOrEqual(1);
-      expect(card.borderColor).toBe(lightTheme.colors.primaryFill);
-      for (const text of ["3", "Quizzes completed"]) {
-        const { color } = StyleSheet.flatten(getByText(text).props.style);
-        expect(
-          ratio(parse(color as string), parse(card.backgroundColor as string)),
-        ).toBeGreaterThan(4.5);
-      }
+  it("shows no quiz statistics card, even after quizzes were completed", async () => {
+    (useQuizHistory as jest.Mock).mockReturnValue({
+      getStats: () => ({ ...defaultStats, totalQuizzes: 3 }),
+      getSessions: () => [],
+      addQuizSession: jest.fn(),
+      clearHistory: jest.fn(),
+      isLoading: false,
     });
+    const { queryByTestId, queryByText } = renderHomeScreen();
+    await act(async () => {});
 
-    it.each([
-      [false, "chevron-right"],
-      [true, "chevron-left"],
-    ])("reads as tappable with a chevron (RTL %s: %s)", async (isRTL, chevron) => {
-      jest.replaceProperty(I18nManager, "isRTL", isRTL);
-      (useQuizHistory as jest.Mock).mockReturnValue({
-        getStats: () => ({ ...defaultStats, totalQuizzes: 3 }),
-        getSessions: () => [],
-        addQuizSession: jest.fn(),
-        clearHistory: jest.fn(),
-        isLoading: false,
-      });
-      const { getByTestId, UNSAFE_getAllByType } = renderHomeScreen();
-      await act(async () => {});
-
-      const names = UNSAFE_getAllByType(MaterialCommunityIcons).map((icon) => icon.props.name);
-      expect(names).toContain(chevron);
-      fireEvent.press(getByTestId("quiz-stats-btn"));
-      expect(mockNavigate).toHaveBeenCalledWith("QuizStats");
-    });
+    expect(queryByTestId("quiz-stats-btn")).toBeNull();
+    expect(queryByText("Quizzes completed")).toBeNull();
   });
 });
