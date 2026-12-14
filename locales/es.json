@@ -221,5 +221,21 @@
   "comparisonEmptyHint": "Añade dos o tres países para verlos lado a lado.",
   "quizStatsEmptyTitle": "Aún no hay cuestionarios",
   "quizStatsEmptyHint": "Termina un cuestionario y tus resultados aparecerán aquí.",
-  "pickerEmptyHint": "Prueba con otro nombre."
+  "pickerEmptyHint": "Prueba con otro nombre.",
+  "compareCountries": "Comparar países",
+  "comparisonStat": "Dato",
+  "selectCountry": "Elige un país",
+  "searchCountries": "Buscar países",
+  "quizzes": "Cuestionarios completados",
+  "quizComplete": "¡Cuestionario completado!",
+  "quizCorrect": "Correctas",
+  "quizIncorrect": "Incorrectas",
+  "quizSkipped": "Omitidas",
+  "quizBreakdown": "Desglose",
+  "quizQuestions": "Preguntas",
+  "quizYouGot": "¡Has acertado el {{score}} %!",
+  "quizPlayAgain": "Jugar de nuevo",
+  "quizShareScore": "Compartir puntuación",
+  "quizShareTitle": "Mi puntuación",
+  "quizShareMessage": "¡He conseguido un {{score}} % en el cuestionario de World Explorer!"
 }

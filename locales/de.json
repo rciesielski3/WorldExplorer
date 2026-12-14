@@ -221,5 +221,21 @@
   "comparisonEmptyHint": "Füge zwei oder drei Länder hinzu, um sie nebeneinander zu sehen.",
   "quizStatsEmptyTitle": "Noch keine Quizze",
   "quizStatsEmptyHint": "Schließe ein Quiz ab, dann erscheinen deine Ergebnisse hier.",
-  "pickerEmptyHint": "Versuche einen anderen Namen."
+  "pickerEmptyHint": "Versuche einen anderen Namen.",
+  "compareCountries": "Länder vergleichen",
+  "comparisonStat": "Merkmal",
+  "selectCountry": "Land auswählen",
+  "searchCountries": "Länder suchen",
+  "quizzes": "Abgeschlossene Quiz",
+  "quizComplete": "Quiz abgeschlossen!",
+  "quizCorrect": "Richtig",
+  "quizIncorrect": "Falsch",
+  "quizSkipped": "Übersprungen",
+  "quizBreakdown": "Auswertung",
+  "quizQuestions": "Fragen",
+  "quizYouGot": "Du hattest {{score}} % richtig!",
+  "quizPlayAgain": "Nochmal spielen",
+  "quizShareScore": "Ergebnis teilen",
+  "quizShareTitle": "Mein Quiz-Ergebnis",
+  "quizShareMessage": "Ich habe {{score}} % im World-Explorer-Quiz erreicht!"
 }

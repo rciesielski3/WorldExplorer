@@ -200,7 +200,10 @@ export function QuizResultsScreen() {
             {/* Performance Message */}
             <Animated.View entering={entering(1)} style={styles.performanceSection}>
               <Text style={styles.performanceTitle}>
-                {t("quizYouGot", { defaultValue: `You got ${scorePercentage}% correct!` })}
+                {t("quizYouGot", {
+                  score: scorePercentage,
+                  defaultValue: `You got ${scorePercentage}% correct!`,
+                })}
               </Text>
               <View style={styles.progressBarContainer}>
                 <View style={styles.progressBarBackground}>
