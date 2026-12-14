@@ -49,10 +49,10 @@ const palette = {
 
   // Dark mode backgrounds
   dark900: "#0D1117",
-  dark800: "#161B22",
+  dark800: "#222E48",
   dark700: "#1C2128",
-  cardBgDark: "rgba(30, 30, 35, 0.95)",
-  cardBorderDark: "rgba(255,255,255,0.08)",
+  cardBgDark: "rgba(34, 46, 72, 0.96)",
+  cardBorderDark: "rgba(255,255,255,0.14)",
 
   // Dark mode text
   textDark: "#F0F6FC",
@@ -103,7 +103,7 @@ const palette = {
 
   // Glass card fill: `surface` at 78 % alpha (no blur dependency) and the dim behind dialogs
   glassLight: "rgba(255,255,255,0.78)",
-  glassDark: "rgba(22,27,34,0.78)",
+  glassDark: "rgba(34,46,72,0.78)",
   modalScrimLight: "rgba(8,20,40,0.5)",
   modalScrimDark: "rgba(0,0,0,0.6)",
 } as const;
@@ -558,7 +558,7 @@ export const darkTheme = {
     modalScrim: palette.modalScrimDark,
     shadow: "#000000",
     switchThumb: "#FFFFFF",
-    switchTrackOff: "#6B7280",
+    switchTrackOff: "#7A8294",
     textMuted: "#666666",
     successStrong: "#1B7F4C",
     errorStrong: "#B42318",

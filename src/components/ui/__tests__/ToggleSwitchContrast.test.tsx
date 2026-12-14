@@ -28,6 +28,11 @@ describe.each(THEMES)("ToggleSwitch non-text contrast (%s theme)", (_name, theme
     expect(ratio(draw(value).track, card)).toBeGreaterThanOrEqual(3);
   });
 
+  it("off track also stands out from a solid card", () => {
+    const solid = over(parse(colors.card), parse(colors.background));
+    expect(ratio(draw(false).track, solid)).toBeGreaterThanOrEqual(3);
+  });
+
   it.each([true, false])("thumb stands out from the track (value=%s)", (value) => {
     const { thumb, track } = draw(value);
     expect(ratio(thumb, track)).toBeGreaterThanOrEqual(3);

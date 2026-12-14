@@ -168,8 +168,8 @@ describe("Design Tokens", () => {
       expect(darkTheme.colors.warning).toBeDefined();
     });
 
-    it("should have card background with high opacity (0.95)", () => {
-      expect(darkTheme.colors.card).toBe("rgba(30, 30, 35, 0.95)");
+    it("should have card background with high opacity (0.96)", () => {
+      expect(darkTheme.colors.card).toBe("rgba(34, 46, 72, 0.96)");
     });
 
     it("should have WCAG AA compliant text-on-card colors", () => {
