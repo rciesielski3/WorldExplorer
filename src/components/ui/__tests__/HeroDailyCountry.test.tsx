@@ -9,6 +9,7 @@ import {
   useSharedValue,
   withRepeat,
 } from "react-native-reanimated";
+import { commonTokens } from "../../../../theme/tokens";
 import { LinearGradient } from "expo-linear-gradient";
 import { PreferencesProvider } from "../../../../context/PreferencesContext";
 import { HeroDailyCountry } from "../HeroDailyCountry";
@@ -409,6 +410,19 @@ describe("HeroDailyCountry", () => {
       const cta = await findByTestId("hero-daily-country-cta");
       expect(StyleSheet.flatten(cta.props.style).minHeight).toBeGreaterThanOrEqual(48);
     });
+  });
+
+  // A fixed lineHeight stops matching the glyphs under Android's non-linear font
+  // scaling and cuts descenders, so the name uses the font's own line metrics.
+  it("lets a long country name set its own line height", async () => {
+    const view = await renderWithTheme(
+      <HeroDailyCountry country={japan} onPress={jest.fn()} />,
+      "light",
+    );
+    const style = StyleSheet.flatten((await view.findByText("Japan")).props.style);
+    expect(style.fontSize).toBe(commonTokens.typography.displayLg.fontSize);
+    expect(style.lineHeight).toBeUndefined();
+    expect(style.height).toBeUndefined();
   });
 
   describe.each(MODES)("theming (%s)", (mode) => {

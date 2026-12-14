@@ -115,17 +115,24 @@ describe("other actions", () => {
     expectLabel(screen.getByText("Back"), button);
   });
 
-  it("segments use the small token and are not cut to one line", async () => {
+  it("segments use the small token on one line that shrinks to fit", async () => {
+    const labels = ["System", "Systemowy", "Système"];
     const screen = await renderWithTheme(
       <SegmentedControl<string>
-        options={[{ key: "a", label: "System" }]}
-        value="a"
+        options={labels.map((label) => ({ key: label, label }))}
+        value="System"
         onChange={jest.fn()}
         accessibilityLabel="Theme"
       />,
     );
-    const label = screen.getByText("System");
-    expectLabel(label, buttonSmall);
-    expect(label.props.numberOfLines).toBeUndefined();
+    for (const text of labels) {
+      const label = screen.getByText(text);
+      expectLabel(label, buttonSmall);
+      expect(label.props.numberOfLines).toBe(1);
+      expect(label.props.adjustsFontSizeToFit).toBe(true);
+      expect(label.props.minimumFontScale).toBe(0.5);
+      // Without a bounded width there is nothing to fit to.
+      expect(StyleSheet.flatten(label.props.style).alignSelf).toBe("stretch");
+    }
   });
 });

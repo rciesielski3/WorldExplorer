@@ -99,6 +99,10 @@ export function SegmentedControl<T extends string>({
             style={styles.segment}
           >
             <Text
+              // One line that shrinks, so large fonts never break a word in half.
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.5}
               style={[
                 styles.label,
                 { color: selected ? theme.colors.onFill : theme.colors.textSubtle },
@@ -131,7 +135,7 @@ const styles = StyleSheet.create({
     minHeight: commonTokens.touchTarget.minimum,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.xs,
   },
-  label: { ...typography.buttonSmall, textAlign: "center" },
+  label: { ...typography.buttonSmall, alignSelf: "stretch", textAlign: "center" },
 });

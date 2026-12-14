@@ -340,7 +340,12 @@ const styles = StyleSheet.create({
     marginTop: commonTokens.spacing.sm,
     borderRadius: commonTokens.borderRadius.sm,
   },
-  name: { ...commonTokens.typography.displayLg, marginTop: commonTokens.spacing.xs },
+  // No lineHeight: the font's own metrics scale with the text and keep descenders whole.
+  name: {
+    fontFamily: commonTokens.typography.displayLg.fontFamily,
+    fontSize: commonTokens.typography.displayLg.fontSize,
+    marginTop: commonTokens.spacing.xs,
+  },
   meta: { ...commonTokens.typography.bodyMd },
   cta: {
     flexDirection: "row",
