@@ -457,6 +457,23 @@ describe("the two keys are written together", () => {
   });
 });
 
+describe("a save that fails", () => {
+  it("keeps the change, still syncs it, and is made up by the next save", async () => {
+    await store(KEY, ["US"]);
+    const { press, getByTestId } = await mount();
+    multiSet.mockImplementationOnce(() => Promise.reject(new Error("disk full")));
+    await press("PL");
+
+    expect(logger.error).toHaveBeenCalledWith("Failed to save favorites", expect.anything());
+    expect(getByTestId("list").props.children).toBe("PL,US");
+    expect(added()).toEqual(["PL"]);
+    expect(await realGetItem(KEY)).toBe('["US"]');
+
+    await press("US");
+    expect(await realGetItem(KEY)).toBe('["PL"]');
+  });
+});
+
 describe("deletes while the favorites cannot be read", () => {
   it("deletes nothing, keeping a pending code that may be a stored favorite", async () => {
     await store(KEY, ["US"]);
