@@ -134,14 +134,16 @@ describe("QuizStats loading transitions", () => {
 
 describe("Comparison picker empty results", () => {
   const comparison = () => (
-    <NavigationContainer>
-      <ThemeProvider>
-        <ComparisonScreen
-          route={{ params: {} } as never}
-          navigation={{ setOptions: jest.fn() } as never}
-        />
-      </ThemeProvider>
-    </NavigationContainer>
+    <WithSafeArea>
+      <NavigationContainer>
+        <ThemeProvider>
+          <ComparisonScreen
+            route={{ params: {} } as never}
+            navigation={{ setOptions: jest.fn() } as never}
+          />
+        </ThemeProvider>
+      </NavigationContainer>
+    </WithSafeArea>
   );
 
   it("shows a second empty card with the picker hint for a query with no match, and clears it", async () => {

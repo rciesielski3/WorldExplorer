@@ -139,14 +139,16 @@ describe("QuizStatsScreen states", () => {
 describe("ComparisonScreen empty state", () => {
   it("shows the shared empty card; the add button still opens the picker", async () => {
     const { getByTestId, queryByTestId } = render(
-      <NavigationContainer>
-        <ThemeProvider>
-          <ComparisonScreen
-            route={{ params: {} } as never}
-            navigation={{ setOptions: jest.fn() } as never}
-          />
-        </ThemeProvider>
-      </NavigationContainer>,
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>
+            <ComparisonScreen
+              route={{ params: {} } as never}
+              navigation={{ setOptions: jest.fn() } as never}
+            />
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
     );
     await act(async () => {});
     expect(getByTestId("empty-state-card")).toBeTruthy();
@@ -155,24 +157,27 @@ describe("ComparisonScreen empty state", () => {
     expect(getByTestId("picker-search")).toBeTruthy();
   });
 
-  it("has no empty card once a country is selected", async () => {
+  it("has no empty card once two countries are selected", async () => {
     const { queryByTestId } = render(
-      <NavigationContainer>
-        <ThemeProvider>
-          <ComparisonScreen
-            route={
-              {
-                params: {
-                  initialCountries: [
-                    { code: "US", translations: { en: { name: "United States" } } },
-                  ],
-                },
-              } as never
-            }
-            navigation={{ setOptions: jest.fn() } as never}
-          />
-        </ThemeProvider>
-      </NavigationContainer>,
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>
+            <ComparisonScreen
+              route={
+                {
+                  params: {
+                    initialCountries: [
+                      { code: "US", translations: { en: { name: "United States" } } },
+                      { code: "FR", translations: { en: { name: "France" } } },
+                    ],
+                  },
+                } as never
+              }
+              navigation={{ setOptions: jest.fn() } as never}
+            />
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
     );
     await act(async () => {});
     expect(queryByTestId("empty-state-card")).toBeNull();

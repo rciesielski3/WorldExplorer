@@ -237,5 +237,7 @@
   "quizPlayAgain": "Nochmal spielen",
   "quizShareScore": "Ergebnis teilen",
   "quizShareTitle": "Mein Quiz-Ergebnis",
-  "quizShareMessage": "Ich habe {{score}} % im World-Explorer-Quiz erreicht!"
+  "quizShareMessage": "Ich habe {{score}} % im World-Explorer-Quiz erreicht!",
+  "comparisonAddOneTitle": "Noch ein Land hinzufügen",
+  "comparisonAddOneHint": "Wähle ein zweites Land, um beide nebeneinander zu vergleichen."
 }

@@ -237,5 +237,7 @@
   "quizPlayAgain": "Zagraj ponownie",
   "quizShareScore": "Udostępnij wynik",
   "quizShareTitle": "Mój wynik w quizie",
-  "quizShareMessage": "Mój wynik w quizie World Explorer: {{score}}%!"
+  "quizShareMessage": "Mój wynik w quizie World Explorer: {{score}}%!",
+  "comparisonAddOneTitle": "Dodaj jeszcze jeden kraj",
+  "comparisonAddOneHint": "Wybierz drugi kraj, aby porównać je obok siebie."
 }

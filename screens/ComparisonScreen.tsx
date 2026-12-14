@@ -1,5 +1,14 @@
 import React, { useRef, useState } from "react";
-import { View, Text, TouchableOpacity, FlatList, StyleSheet, Modal, TextInput } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  FlatList,
+  StyleSheet,
+  Modal,
+  TextInput,
+  ScrollView,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StackScreenProps } from "@react-navigation/stack";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
@@ -13,6 +22,8 @@ import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { ConfirmDialog } from "../src/components/ui/ConfirmDialog";
 import { ContentContainer } from "../src/components/ContentContainer";
 import { ScreenBackground } from "../src/components/ScreenBackground";
+import { TopBar } from "../src/components/Navigation/TopBar";
+import { goBackOrHome } from "../src/components/ui/BackButton";
 import { triggerMediumHaptic } from "../utils/haptics";
 import { commonTokens } from "../theme/tokens";
 import type { RootStackParamList } from "../types/navigation";
@@ -21,7 +32,7 @@ type ComparisonScreenProps = StackScreenProps<RootStackParamList, "Comparison">;
 
 const MAX_COMPARISON_COUNTRIES = 3;
 
-export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => {
+export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route, navigation }) => {
   const [selectedCountries, setSelectedCountries] = useState<Country[]>(
     route.params?.initialCountries || [],
   );
@@ -52,6 +63,7 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
     if (canAddMore) {
       setSelectedCountries([...selectedCountries, country]);
       setSearchQuery("");
+      setShowPicker(false);
     }
   };
 
@@ -75,81 +87,96 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route }) => 
   return (
     <View style={localStyles.root}>
       <ScreenBackground gradient="explore" />
-      <SafeAreaView style={localStyles.safeArea}>
+      <TopBar title={t("compareCountries")} showBack onBackPress={() => goBackOrHome(navigation)} />
+      {/* The top bar already covers the top inset. */}
+      <SafeAreaView style={localStyles.safeArea} edges={["left", "right", "bottom"]}>
         <ContentContainer>
-          {selectedCountries.length === 0 && (
-            <View style={localStyles.emptyContainer}>
-              <EmptyStateCard
-                icon="scale-balance"
-                title={t("comparisonEmptyTitle")}
-                subtitle={t("comparisonEmptyHint")}
-              />
-            </View>
-          )}
-
-          {/* Selected countries chips */}
-          <View style={localStyles.selectedContainer}>
-            {selectedCountries.map((country) => (
-              <View
-                key={country.code}
-                style={[localStyles.chip, { backgroundColor: colors.primaryFill }]}
-              >
-                <Text style={[localStyles.chipText, { color: colors.onFill }]}>
-                  {getLocalizedCountryName(country, i18n.language)}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => handleRemoveCountry(country.code)}
-                  style={localStyles.chipRemove}
-                  testID={`remove-country-${country.code}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("a11yRemoveComparisonCountry", {
-                    name: getLocalizedCountryName(country, i18n.language),
-                  })}
-                >
-                  <MaterialCommunityIcons name="close" size={16} color={colors.onFill} />
-                </TouchableOpacity>
+          <ScrollView contentContainerStyle={localStyles.scrollContent}>
+            {selectedCountries.length === 0 && (
+              <View style={localStyles.emptyContainer}>
+                <EmptyStateCard
+                  icon="scale-balance"
+                  title={t("comparisonEmptyTitle")}
+                  subtitle={t("comparisonEmptyHint")}
+                />
               </View>
-            ))}
-          </View>
-
-          {/* Add more / clear all */}
-          <View style={localStyles.actions}>
-            {canAddMore && (
-              <TouchableOpacity
-                style={[localStyles.addButton, { backgroundColor: colors.primaryFill }]}
-                onPress={() => setShowPicker(true)}
-                testID="add-country-btn"
-                accessibilityRole="button"
-                accessibilityLabel={t("addCountry")}
-              >
-                <MaterialCommunityIcons name="plus" size={20} color={colors.onFill} />
-                <Text style={[localStyles.addButtonText, { color: colors.onFill }]}>
-                  {t("addCountry")}
-                </Text>
-              </TouchableOpacity>
             )}
-            {selectedCountries.length > 0 && (
-              <TouchableOpacity
-                style={[localStyles.addButton, { backgroundColor: colors.errorFill }]}
-                onPress={handleClearPress}
-                testID="clear-comparison-btn"
-                accessibilityRole="button"
-                accessibilityLabel={t("clearComparison")}
-              >
-                <MaterialCommunityIcons name="delete-outline" size={20} color={colors.onFill} />
-                <Text style={[localStyles.addButtonText, { color: colors.onFill }]}>
-                  {t("clearComparison")}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
 
-          {/* Comparison table */}
-          {selectedCountries.length >= 2 && (
-            <View style={localStyles.tableContainer}>
-              <ComparisonTable countries={selectedCountries} />
+            {/* Selected countries chips */}
+            <View style={localStyles.selectedContainer}>
+              {selectedCountries.map((country) => (
+                <View
+                  key={country.code}
+                  style={[localStyles.chip, { backgroundColor: colors.primaryFill }]}
+                >
+                  <Text style={[localStyles.chipText, { color: colors.onFill }]}>
+                    {getLocalizedCountryName(country, i18n.language)}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => handleRemoveCountry(country.code)}
+                    style={localStyles.chipRemove}
+                    testID={`remove-country-${country.code}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("a11yRemoveComparisonCountry", {
+                      name: getLocalizedCountryName(country, i18n.language),
+                    })}
+                  >
+                    <MaterialCommunityIcons name="close" size={16} color={colors.onFill} />
+                  </TouchableOpacity>
+                </View>
+              ))}
             </View>
-          )}
+
+            {/* Add more / clear all */}
+            <View style={localStyles.actions}>
+              {canAddMore && (
+                <TouchableOpacity
+                  style={[localStyles.addButton, { backgroundColor: colors.primaryFill }]}
+                  onPress={() => setShowPicker(true)}
+                  testID="add-country-btn"
+                  accessibilityRole="button"
+                  accessibilityLabel={t("addCountry")}
+                >
+                  <MaterialCommunityIcons name="plus" size={20} color={colors.onFill} />
+                  <Text style={[localStyles.addButtonText, { color: colors.onFill }]}>
+                    {t("addCountry")}
+                  </Text>
+                </TouchableOpacity>
+              )}
+              {selectedCountries.length > 0 && (
+                <TouchableOpacity
+                  style={[localStyles.addButton, { backgroundColor: colors.errorFill }]}
+                  onPress={handleClearPress}
+                  testID="clear-comparison-btn"
+                  accessibilityRole="button"
+                  accessibilityLabel={t("clearComparison")}
+                >
+                  <MaterialCommunityIcons name="delete-outline" size={20} color={colors.onFill} />
+                  <Text style={[localStyles.addButtonText, { color: colors.onFill }]}>
+                    {t("clearComparison")}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* One country is not a comparison yet: say what to do next. */}
+            {selectedCountries.length === 1 && (
+              <View style={localStyles.emptyContainer}>
+                <EmptyStateCard
+                  icon="scale-balance"
+                  title={t("comparisonAddOneTitle")}
+                  subtitle={t("comparisonAddOneHint")}
+                />
+              </View>
+            )}
+
+            {/* Comparison table */}
+            {selectedCountries.length >= 2 && (
+              <View style={localStyles.tableContainer}>
+                <ComparisonTable countries={selectedCountries} />
+              </View>
+            )}
+          </ScrollView>
 
           {/* Country picker modal */}
           <Modal
@@ -297,8 +324,10 @@ const localStyles = StyleSheet.create({
     textAlign: "center",
     flexShrink: 1,
   },
+  scrollContent: {
+    paddingBottom: commonTokens.spacing.lg,
+  },
   tableContainer: {
-    flex: 1,
     padding: commonTokens.spacing.md,
   },
   pickerHeader: {

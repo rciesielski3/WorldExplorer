@@ -237,5 +237,7 @@
   "quizPlayAgain": "Play Again",
   "quizShareScore": "Share Score",
   "quizShareTitle": "My quiz score",
-  "quizShareMessage": "I scored {{score}}% on the World Explorer quiz!"
+  "quizShareMessage": "I scored {{score}}% on the World Explorer quiz!",
+  "comparisonAddOneTitle": "Add one more country",
+  "comparisonAddOneHint": "Pick a second country to compare them side by side."
 }

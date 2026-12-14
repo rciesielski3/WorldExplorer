@@ -101,15 +101,6 @@ const renderWithInsets = (ui: React.ReactElement) =>
   );
 
 const safeAreaScreens: Array<[string, () => React.ReactElement]> = [
-  [
-    "ComparisonScreen",
-    () => (
-      <ComparisonScreen
-        route={{ params: {} } as never}
-        navigation={{ setOptions: jest.fn() } as never}
-      />
-    ),
-  ],
   ["QuizResultsScreen", () => <QuizResultsScreen />],
 ];
 
@@ -118,6 +109,15 @@ const headerScreens: Array<[string, () => React.ReactElement]> = [
   [
     "QuizStatsScreen",
     () => <QuizStatsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />,
+  ],
+  [
+    "ComparisonScreen",
+    () => (
+      <ComparisonScreen
+        route={{ params: {} } as never}
+        navigation={{ setOptions: jest.fn() } as never}
+      />
+    ),
   ],
 ];
 
