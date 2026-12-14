@@ -60,6 +60,14 @@ describe("ExploreScreen", () => {
     jest.restoreAllMocks();
   });
 
+  it("has a compact header: the title and the search field, no subtitle", async () => {
+    const { getByText, queryByText } = renderExploreScreen();
+    await act(async () => {});
+
+    expect(getByText("Explore countries")).toBeTruthy();
+    expect(queryByText(/Discover countries/)).toBeNull();
+  });
+
   it("filters the country list by name or capital as the user types", async () => {
     const { getByTestId, queryByText } = renderExploreScreen();
 
