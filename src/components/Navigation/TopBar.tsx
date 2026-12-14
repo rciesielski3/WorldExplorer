@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, Pressable, ViewStyle } from "react-native";
+import { View, Pressable } from "react-native";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -9,22 +9,13 @@ import { commonTokens } from "../../../theme/tokens";
 import { BackButton } from "../ui/BackButton";
 
 interface TopBarProps {
-  title?: string;
-  showAppName?: boolean;
   onSettingsPress?: () => void;
   showBack?: boolean;
   onBackPress?: () => void;
   testID?: string;
 }
 
-export function TopBar({
-  title,
-  showAppName = false,
-  onSettingsPress,
-  showBack = false,
-  onBackPress,
-  testID,
-}: TopBarProps) {
+export function TopBar({ onSettingsPress, showBack = false, onBackPress, testID }: TopBarProps) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
@@ -55,24 +46,9 @@ export function TopBar({
         backgroundColor: "transparent",
       }}
     >
-      {/* Left Content */}
+      {/* Left Content: Back only, screens carry no bar title. */}
       <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
         {showBack && <BackButton onPress={handleBackPress} />}
-        <Text
-          style={{
-            flexShrink: 1,
-            fontSize: showAppName
-              ? commonTokens.typography.display.fontSize
-              : commonTokens.typography.titleLg.fontSize,
-            fontWeight: showAppName ? "bold" : "600",
-            fontFamily: showAppName
-              ? commonTokens.typography.display.fontFamily
-              : commonTokens.typography.titleLg.fontFamily,
-            color: showAppName ? theme.colors.primary : theme.colors.text,
-          }}
-        >
-          {showAppName ? "WorldExplorer" : title}
-        </Text>
       </View>
 
       {/* Right Content */}

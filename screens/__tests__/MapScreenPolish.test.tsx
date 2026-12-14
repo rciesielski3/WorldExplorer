@@ -116,7 +116,14 @@ const renderMap = async ({
                   longitude: 20,
                   countryName: "Testland",
                   country: withCountry
-                    ? { name: "Testland", capital: "Testville", region, lat: 10, lng: 20 }
+                    ? {
+                        name: "Testland",
+                        translations: { en: { name: "Testland" } },
+                        capital: "Testville",
+                        region,
+                        lat: 10,
+                        lng: 20,
+                      }
                     : undefined,
                 },
               } as never
@@ -443,6 +450,19 @@ describe("MapScreen polish", () => {
       nav.emit("blur");
       expect(queryByTestId("map-info-card")).toBeNull();
       expect(jest.getTimerCount()).toBe(baseline);
+    });
+  });
+
+  describe("header", () => {
+    it("is the shared transparent bar over the screen backdrop, with no screen title", async () => {
+      const { getByTestId, queryByText } = await renderMap();
+      const bar = StyleSheet.flatten(getByTestId("map-top-bar").props.style);
+      expect(bar.backgroundColor).toBe("transparent");
+      // In the layout flow, so the bar sits on the backdrop and not on map tiles.
+      expect(bar.position).toBeUndefined();
+      expect(getByTestId("screen-background", { includeHiddenElements: true })).toBeTruthy();
+      expect(queryByText("Testland")).toBeNull();
+      expect(queryByText("Back")).toBeTruthy();
     });
   });
 

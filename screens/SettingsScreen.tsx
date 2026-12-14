@@ -31,7 +31,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
   return (
     <View style={{ flex: 1 }}>
       <ScreenBackground gradient="default" />
-      <TopBar title={t("settings")} showBack onBackPress={() => goBackOrHome(navigation)} />
+      <TopBar showBack onBackPress={() => goBackOrHome(navigation)} />
 
       <ContentContainer>
         <ScrollView

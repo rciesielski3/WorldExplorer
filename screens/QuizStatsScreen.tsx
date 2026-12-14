@@ -74,7 +74,7 @@ export const QuizStatsScreen = ({ navigation }: QuizStatsScreenProps) => {
   return (
     <View style={localStyles.root}>
       <ScreenBackground gradient="explore" />
-      <TopBar title={t("quizStatistics")} showBack onBackPress={() => goBackOrHome(navigation)} />
+      <TopBar showBack onBackPress={() => goBackOrHome(navigation)} />
       {/* The top bar already covers the top inset. */}
       <SafeAreaView style={localStyles.safeArea} edges={["left", "right", "bottom"]}>
         <ContentContainer>

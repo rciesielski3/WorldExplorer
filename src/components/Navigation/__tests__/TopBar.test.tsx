@@ -48,58 +48,14 @@ describe("TopBar Component", () => {
       expect(await findByTestId("top-bar")).toBeTruthy();
     });
 
-    it("should render title when provided", async () => {
-      const { findByText } = renderTopBar(<TopBar title="Test Title" />);
-
-      expect(await findByText("Test Title")).toBeTruthy();
-    });
-
-    it("should render app name when showAppName is true", async () => {
-      const { findByText } = renderTopBar(<TopBar showAppName={true} />);
-
-      expect(await findByText("WorldExplorer")).toBeTruthy();
-    });
-
-    it("should not show app name by default", async () => {
-      const { findByTestId, queryByText } = renderTopBar(<TopBar testID="top-bar" />);
-
-      await findByTestId("top-bar");
-
-      // Without showAppName, only custom title should appear
-      expect(queryByText("WorldExplorer")).toBeNull();
-    });
-  });
-
-  describe("Title Display", () => {
-    it("should display title with correct styling", async () => {
-      const { findByText } = renderTopBar(<TopBar title="My Title" />);
-
-      const titleText = await findByText("My Title");
-      expect(titleText.props.style.fontWeight).toBe("600");
-    });
-
-    it("should prioritize title over app name", async () => {
-      const { findByText, queryByText } = renderTopBar(
-        <TopBar title="Custom Title" showAppName={true} />,
+    it("shows only Back: no screen title or app name beside it", async () => {
+      const { findByTestId, getByText, queryAllByText } = renderTopBar(
+        <TopBar testID="top-bar" showBack onBackPress={jest.fn()} />,
       );
 
-      // Component renders 'WorldExplorer' when showAppName is true, regardless of title
-      expect(await findByText("WorldExplorer")).toBeTruthy();
-      expect(queryByText("Custom Title")).toBeNull();
-    });
-
-    it("should handle empty title", async () => {
-      const { findByTestId, queryByText } = renderTopBar(<TopBar testID="top-bar" title="" />);
-
       await findByTestId("top-bar");
-      expect(queryByText(/.+/)).toBeNull();
-    });
-
-    it("should handle long title", async () => {
-      const longTitle = "This is a very long title that should still display properly";
-      const { findByText } = renderTopBar(<TopBar title={longTitle} />);
-
-      expect(await findByText(longTitle)).toBeTruthy();
+      expect(getByText("Back")).toBeTruthy();
+      expect(queryAllByText(/.+/)).toHaveLength(1);
     });
   });
 
@@ -231,7 +187,7 @@ describe("TopBar Component", () => {
 
     it("should justify space-between", async () => {
       const { findByTestId } = renderTopBar(
-        <TopBar testID="top-bar" title="Title" onSettingsPress={jest.fn()} />,
+        <TopBar testID="top-bar" onSettingsPress={jest.fn()} />,
       );
 
       const outer = await findByTestId("top-bar");
@@ -259,59 +215,6 @@ describe("TopBar Component", () => {
 
       const settingsButton = await findByLabelText("Settings");
       expect(settingsButton.props.accessibilityRole).toBe("button");
-    });
-
-    it("should have accessible title text", async () => {
-      const { findByText } = renderTopBar(<TopBar title="Accessible Title" />);
-
-      expect(await findByText("Accessible Title")).toBeTruthy();
-    });
-  });
-
-  describe("Combined Props", () => {
-    it("should render with title, back button, and settings", async () => {
-      const { findByText, findByLabelText } = renderTopBar(
-        <TopBar
-          title="Complete TopBar"
-          showBack={true}
-          onBackPress={jest.fn()}
-          onSettingsPress={jest.fn()}
-        />,
-      );
-
-      expect(await findByText("Complete TopBar")).toBeTruthy();
-      expect(await findByLabelText("Go back")).toBeTruthy();
-      expect(await findByLabelText("Settings")).toBeTruthy();
-    });
-
-    it("should render with app name, back button, and settings", async () => {
-      const { findByText, findByLabelText } = renderTopBar(
-        <TopBar
-          showAppName={true}
-          showBack={true}
-          onBackPress={jest.fn()}
-          onSettingsPress={jest.fn()}
-        />,
-      );
-
-      expect(await findByText("WorldExplorer")).toBeTruthy();
-      expect(await findByLabelText("Go back")).toBeTruthy();
-      expect(await findByLabelText("Settings")).toBeTruthy();
-    });
-
-    it("should render with all props combined", async () => {
-      const { findByText, findByLabelText } = renderTopBar(
-        <TopBar
-          title="Full TopBar"
-          showBack={true}
-          onBackPress={jest.fn()}
-          onSettingsPress={jest.fn()}
-        />,
-      );
-
-      expect(await findByText("Full TopBar")).toBeTruthy();
-      expect(await findByLabelText("Go back")).toBeTruthy();
-      expect(await findByLabelText("Settings")).toBeTruthy();
     });
   });
 

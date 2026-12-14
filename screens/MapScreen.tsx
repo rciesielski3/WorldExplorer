@@ -17,7 +17,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import MapView, { Marker, type Region } from "react-native-maps";
-import { useSafeAreaInsets, type EdgeInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { StackScreenProps } from "@react-navigation/stack";
@@ -29,6 +29,7 @@ import { useMotion } from "../hooks/useMotion";
 import { useScreenActive } from "../hooks/useScreenActive";
 import { getRegionGradient } from "../src/components/ui/region";
 import { ScreenBackground } from "../src/components/ScreenBackground";
+import { TopBar } from "../src/components/Navigation/TopBar";
 import { FLAG_ASSETS } from "../utils/flagAssets";
 import { triggerLightHaptic } from "../utils/haptics";
 import { getLocalizedCountryName } from "../utils/countries";
@@ -225,46 +226,6 @@ const FAB = ({
   );
 };
 
-const TopBar = ({
-  title,
-  onBackPress,
-  theme,
-  insets,
-}: {
-  title: string;
-  onBackPress: () => void;
-  theme: ThemeContextType["theme"];
-  insets: EdgeInsets;
-}) => {
-  const { t } = useTranslation();
-  return (
-    <View
-      style={[
-        styles.topBar,
-        {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.border,
-          paddingTop: insets.top || 12,
-        },
-      ]}
-    >
-      <TouchableOpacity
-        onPress={onBackPress}
-        accessibilityRole="button"
-        accessibilityLabel={t("a11yGoBack")}
-        activeOpacity={0.7}
-        style={styles.topBarButton}
-      >
-        <MaterialCommunityIcons name="arrow-left" size={24} color={theme.colors.text} />
-      </TouchableOpacity>
-      <Text accessibilityRole="header" style={[styles.topBarTitle, { color: theme.colors.text }]}>
-        {title}
-      </Text>
-      <View style={styles.topBarSpacer} />
-    </View>
-  );
-};
-
 const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const isLandscape = windowWidth > windowHeight;
@@ -406,6 +367,8 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
   return (
     <View style={styles.container}>
       <ScreenBackground gradient="map" />
+      {/* In the flow above the map, so the transparent bar stays legible on the backdrop. */}
+      <TopBar showBack onBackPress={handleBackPress} testID="map-top-bar" />
       <MapView
         ref={mapRef}
         style={styles.mapView}
@@ -432,8 +395,6 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
           </View>
         </Marker>
       </MapView>
-
-      <TopBar title={countryName} onBackPress={handleBackPress} theme={theme} insets={insets} />
 
       <View
         testID="map-fab-container"
@@ -471,33 +432,6 @@ const styles = StyleSheet.create({
   },
   mapView: {
     flex: 1,
-  },
-  topBar: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    zIndex: 10,
-    borderBottomWidth: 1,
-  },
-  topBarButton: {
-    minWidth: commonTokens.touchTarget.minimum,
-    minHeight: commonTokens.touchTarget.minimum,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  topBarTitle: {
-    flex: 1,
-    fontSize: 18,
-    fontFamily: commonTokens.typography.displayMd.fontFamily,
-    marginLeft: 12,
-  },
-  topBarSpacer: {
-    width: commonTokens.touchTarget.minimum,
   },
   fabContainer: {
     position: "absolute",

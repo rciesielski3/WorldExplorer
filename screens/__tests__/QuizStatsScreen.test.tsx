@@ -80,14 +80,15 @@ describe("QuizStatsScreen", () => {
     reduced.mockReturnValue(false);
   });
 
-  it("renders without crashing and shows the stats header", async () => {
-    const { getByText } = renderQuizStatsScreen();
+  it("renders without crashing, with Back and no screen title", async () => {
+    const { getByText, queryByText } = renderQuizStatsScreen();
 
     // ThemeProvider and QuizHistoryProvider both read persisted state from
     // AsyncStorage on mount; flush those promises before asserting.
     await act(async () => {});
 
-    expect(getByText("Quiz Statistics")).toBeTruthy();
+    expect(getByText("Back")).toBeTruthy();
+    expect(queryByText("Quiz Statistics")).toBeNull();
   });
 
   it("displays total quizzes, current streak, and best score from history", async () => {

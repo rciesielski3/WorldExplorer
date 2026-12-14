@@ -310,7 +310,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
       <ScreenBackground gradient="map" />
       <View testID="quiz-layout" style={{ flex: 1, paddingBottom: navBarInset }}>
         {/* Top Bar */}
-        <TopBar title={t("quiz")} showBack onBackPress={() => goBackOrHome(navigation)} />
+        <TopBar showBack onBackPress={() => goBackOrHome(navigation)} />
 
         <ContentContainer>
           {/* Progress Bar */}

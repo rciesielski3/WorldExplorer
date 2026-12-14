@@ -260,7 +260,7 @@ describe("ComparisonScreen", () => {
       );
       await act(async () => {});
 
-      expect(view.getByText("Compare countries")).toBeTruthy();
+      expect(view.queryByText("Compare countries")).toBeNull();
       expect(view.getByText(HINT)).toBeTruthy();
       fireEvent.press(view.getByLabelText("Go back"));
       expect(goBack).toHaveBeenCalledTimes(1);
