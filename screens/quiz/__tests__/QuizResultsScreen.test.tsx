@@ -88,8 +88,10 @@ describe.each(THEMES)("QuizResultsScreen contrast (%s theme)", (_name, theme) =>
     );
     await act(async () => {});
 
-    // Both ends of the backdrop gradient.
-    const { failures, checked, icons } = auditContrast(screen.toJSON(), [
+    // The root paints `background` under the gradient, which would hide the other end
+    // of it from the audit: walk its children over both ends instead.
+    const root = screen.toJSON() as unknown as { children: Parameters<typeof auditContrast>[0] };
+    const { failures, checked, icons } = auditContrast(root.children, [
       parse(theme.colors.background),
       parse(theme.backdrop.a),
     ]);
@@ -193,7 +195,7 @@ describe.each(THEMES)("QuizResultsScreen backdrop (%s theme)", (_name, theme) =>
     expect(backdrop.props.colors).toEqual([theme.backdrop.a, theme.colors.background]);
     expect(backdrop.props.locations).toEqual([0, 0.6]);
     // Anything opaque above the gradient would hide it.
-    for (const id of ["results-safe-area", "results-scroll"]) {
+    for (const id of ["results-safe-area", "content-container", "results-scroll"]) {
       const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
       expect(style.backgroundColor).toBeUndefined();
     }
