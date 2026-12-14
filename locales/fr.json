@@ -168,6 +168,7 @@
   "clearHistoryTitle": "Effacer l'historique des quiz ?",
   "clearHistoryMessage": "Tous vos résultats, votre série et votre meilleur score seront supprimés définitivement. Cette action est irréversible.",
   "clearHistoryConfirm": "Effacer l'historique",
+  "clearHistoryFailed": "Impossible d'effacer l'historique de vos quiz. Veuillez réessayer.",
   "achievements": "Succès",
   "achievementFirstQuiz": "Premier Quiz",
   "achievementFirstQuizDesc": "Terminez votre premier quiz",

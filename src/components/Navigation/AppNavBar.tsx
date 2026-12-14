@@ -4,6 +4,7 @@ import { StackActions } from "@react-navigation/native";
 import type { NavigationContainerRef } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import type { RootStackParamList } from "../../../types/navigation";
+import { useIsQuizInProgress } from "../../../hooks/useQuizInProgress";
 import { FloatingNavBar } from "./FloatingNavBar";
 
 /** Routes that show the bar. Everything else (details, results, ...) hides it. */
@@ -40,6 +41,8 @@ export function AppNavBar({ navigationRef, routeName }: AppNavBarProps) {
     };
   }, []);
 
+  const quizInProgress = useIsQuizInProgress();
+
   const items = React.useMemo(
     () => [
       { name: "Home", label: t("navHome"), icon: "home-outline" },
@@ -66,7 +69,8 @@ export function AppNavBar({ navigationRef, routeName }: AppNavBarProps) {
     [navigationRef, routeName],
   );
 
-  if (!isNavBarRoute(routeName) || keyboardVisible) return null;
+  const answeringQuiz = routeName === "Quiz" && quizInProgress;
+  if (!isNavBarRoute(routeName) || keyboardVisible || answeringQuiz) return null;
 
   return (
     <FloatingNavBar

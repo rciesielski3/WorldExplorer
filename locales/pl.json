@@ -168,6 +168,7 @@
   "clearHistoryTitle": "Wyczyścić historię quizów?",
   "clearHistoryMessage": "Wszystkie wyniki, seria i najlepszy wynik zostaną usunięte na stałe. Tej operacji nie można cofnąć.",
   "clearHistoryConfirm": "Wyczyść historię",
+  "clearHistoryFailed": "Nie udało się wyczyścić historii quizów. Spróbuj ponownie.",
   "achievements": "Osiągnięcia",
   "achievementFirstQuiz": "Pierwszy Quiz",
   "achievementFirstQuizDesc": "Ukończ swój pierwszy quiz",

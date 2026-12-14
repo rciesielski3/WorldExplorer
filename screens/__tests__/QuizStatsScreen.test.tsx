@@ -247,6 +247,12 @@ describe("QuizStatsScreen", () => {
     expect(within(getByTestId("stat-best-score")).getByText("100%")).toBeTruthy();
   });
   describe("edge cases", () => {
+    const dismissNotice = async (getByText: ReturnType<typeof render>["getByText"]) => {
+      await act(async () => {
+        fireEvent.press(getByText("OK"));
+      });
+    };
+
     let sessionSeq = 0;
     const session = (extra: Record<string, unknown> = {}) => ({
       id: `session-${++sessionSeq}`,
@@ -382,15 +388,44 @@ describe("QuizStatsScreen", () => {
       expect(AsyncStorage.removeItem).toHaveBeenCalledTimes(1);
     });
 
+    it("tells the user when clearing fails and keeps the history on screen", async () => {
+      const logged = jest.spyOn(logger, "error").mockImplementation(() => undefined);
+      (AsyncStorage.removeItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
+      const message = "Your quiz history could not be cleared. Please try again.";
+      try {
+        await seed([session()]);
+        const { getByTestId, getByText, queryByText } = renderQuizStatsScreen();
+        await act(async () => {});
+        expect(queryByText(message)).toBeNull();
+        await clearHistoryConfirmed(getByTestId);
+        expect(getByText(message)).toBeTruthy();
+        expect(within(getByTestId("stat-total-quizzes")).getByText("1")).toBeTruthy();
+        await dismissNotice(getByText);
+        expect(queryByText(message)).toBeNull();
+      } finally {
+        logged.mockRestore();
+      }
+    });
+
+    it("shows no failure notice when clearing succeeds", async () => {
+      await seed([session()]);
+      const { getByTestId, queryByText } = renderQuizStatsScreen();
+      await act(async () => {});
+      await clearHistoryConfirmed(getByTestId);
+      expect(within(getByTestId("stat-total-quizzes")).getByText("0")).toBeTruthy();
+      expect(queryByText(/could not be cleared/)).toBeNull();
+    });
+
     it("lets the user clear again after a failed clear", async () => {
       const logged = jest.spyOn(logger, "error").mockImplementation(() => undefined);
       (AsyncStorage.removeItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
       try {
         await seed([session()]);
-        const { getByTestId } = renderQuizStatsScreen();
+        const { getByTestId, getByText } = renderQuizStatsScreen();
         await act(async () => {});
         await clearHistoryConfirmed(getByTestId);
         expect(within(getByTestId("stat-total-quizzes")).getByText("1")).toBeTruthy();
+        await dismissNotice(getByText);
         await clearHistoryConfirmed(getByTestId);
         expect(within(getByTestId("stat-total-quizzes")).getByText("0")).toBeTruthy();
       } finally {

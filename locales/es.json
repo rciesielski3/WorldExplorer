@@ -168,6 +168,7 @@
   "clearHistoryTitle": "¿Borrar el historial de cuestionarios?",
   "clearHistoryMessage": "Se eliminarán de forma permanente todos tus resultados, tu racha y tu mejor puntuación. Esta acción no se puede deshacer.",
   "clearHistoryConfirm": "Borrar historial",
+  "clearHistoryFailed": "No se pudo borrar tu historial de cuestionarios. Inténtalo de nuevo.",
   "achievements": "Logros",
   "achievementFirstQuiz": "Primer Cuestionario",
   "achievementFirstQuizDesc": "Completa tu primer cuestionario",
