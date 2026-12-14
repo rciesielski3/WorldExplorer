@@ -25,6 +25,7 @@ import { commonTokens } from "../theme/tokens";
 import type { RootStackParamList } from "../types/navigation";
 
 const FAVORITES_SKELETON_ROWS = 6;
+const FAVORITES_SKELETON_ROW_HEIGHT = 72;
 
 type FavoritesScreenProps = StackScreenProps<RootStackParamList, "Favorites">;
 
@@ -97,7 +98,7 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
             <View style={localStyles.listContainer}>
               <SkeletonList
                 rows={FAVORITES_SKELETON_ROWS}
-                rowHeight={72}
+                rowHeight={FAVORITES_SKELETON_ROW_HEIGHT}
                 testID="favorites-skeleton"
               />
             </View>

@@ -196,19 +196,23 @@ describe("QuizScreen nav bar while answering", () => {
       listeners.push(handler);
       return { remove: jest.fn() };
     });
-    const app = await renderApp();
-    await app.openQuiz({ practiceQuestions });
+    try {
+      const app = await renderApp();
+      await app.openQuiz({ practiceQuestions });
+      // Without a captured listener the event below would reach nobody and prove nothing.
+      expect(listeners.length).toBeGreaterThan(0);
 
-    // The quiz is still the screen on top, unlike a blur.
-    await app.go(() => listeners.forEach((listener) => listener("background")));
+      // The quiz is still the screen on top, unlike a blur.
+      await app.go(() => listeners.forEach((listener) => listener("background")));
 
-    expect(app.inProgress()).toBe(true);
-    expect(app.barShown()).toBe(false);
-    subscribe.mockImplementation(original!);
+      expect(app.inProgress()).toBe(true);
+      expect(app.barShown()).toBe(false);
+    } finally {
+      subscribe.mockImplementation(original!);
+    }
   });
 
-  // "Play Again" replaces the results, leaving the finished quiz screen under the
-  // new one: the only way two quiz screens are mounted at once.
+  // "Play Again" replaces the results, leaving the finished quiz screen under the new one.
   it("hides the bar for a run replayed from the results, not for the one beneath", async () => {
     const app = await renderApp();
     await app.openQuiz({ countryQuiz: "CH" });

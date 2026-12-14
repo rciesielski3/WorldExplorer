@@ -19,7 +19,7 @@ invent a new pattern.
   `commonTokens` (`spacing`, `borderRadius`, `typography`, `shadows`, `touchTarget.minimum = 48`),
   and the shortcuts `spacing`, `radius`, `typography`.
 - Reusable UI: `src/components/ui/` (`Button`, `Card`, `Input`, `Badge`, `ProgressBar`, `ToggleSwitch`,
-  `SearchBar`, `EmptyStateCard`, `ErrorCard`, `RetryErrorBanner`, ...). Reuse before writing new ones.
+  `SearchBar`, `EmptyStateCard`, `ErrorCard`, ...). Reuse before writing new ones.
 - `react-native-paper` `^5.13.1` is a declared dependency, but no source file imports it today and there is
   no `PaperProvider`. The UI is custom components that follow Material Design 3 patterns (rounded corners,
   elevation, ripples, 48dp targets). If you introduce Paper components, wrap them in a `PaperProvider`
@@ -73,13 +73,13 @@ rendering tests. It does not cover the items below; do them on a device and reco
 
 ## Resources
 
-| File | Use when |
-|------|----------|
-| [resources/polish-checklist.md](resources/polish-checklist.md) | Final pass before merge; what separates polished from amateur |
-| [resources/accessibility-mobile.md](resources/accessibility-mobile.md) | Labels, roles, TalkBack, font scaling, Reduce Motion, announcements |
-| [resources/color-darkmode.md](resources/color-darkmode.md) | Semantic colors, dark layering, elevation, contrast, token usage |
+| File                                                                               | Use when                                                                 |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [resources/polish-checklist.md](resources/polish-checklist.md)                     | Final pass before merge; what separates polished from amateur            |
+| [resources/accessibility-mobile.md](resources/accessibility-mobile.md)             | Labels, roles, TalkBack, font scaling, Reduce Motion, announcements      |
+| [resources/color-darkmode.md](resources/color-darkmode.md)                         | Semantic colors, dark layering, elevation, contrast, token usage         |
 | [resources/states-loading-empty-error.md](resources/states-loading-empty-error.md) | Loading, empty, error, offline, retry patterns using existing components |
-| [resources/ai-pitfalls.md](resources/ai-pitfalls.md) | Reviewing generated UI; recovery workflow |
+| [resources/ai-pitfalls.md](resources/ai-pitfalls.md)                               | Reviewing generated UI; recovery workflow                                |
 
 ## Known gaps in the repo (report, do not silently work around)
 

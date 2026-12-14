@@ -48,6 +48,7 @@ type QuizScreenProps = StackScreenProps<RootStackParamList, "Quiz">;
 const QUIZ_OPTION_SKELETONS = ["a", "b", "c", "d"];
 const OPTION_FLAG_WIDTH = 96;
 const OPTION_FLAG_HEIGHT = 64;
+const QUESTION_SKELETON_HEIGHT = 160;
 
 const getCountryFlag = (countryCode: string) => {
   const flagPath = getCountryByCode(countryCode)?.flagPath;
@@ -295,7 +296,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
           accessibilityLiveRegion="polite"
           style={{ flex: 1, padding: spacing.md, gap: spacing.sm, justifyContent: "center" }}
         >
-          <Skeleton height={160} radius={commonTokens.borderRadius.xl} />
+          <Skeleton height={QUESTION_SKELETON_HEIGHT} radius={commonTokens.borderRadius.xl} />
           {QUIZ_OPTION_SKELETONS.map((key) => (
             <Skeleton key={key} height={commonTokens.touchTarget.minimum + spacing.md} />
           ))}

@@ -6,8 +6,6 @@ import pl from "../../../locales/pl.json";
 
 const KEYS = [
   "errorCode",
-  "retrying",
-  "retryAttempt",
   "errorGeneric",
   "comparisonEmptyTitle",
   "comparisonEmptyHint",
@@ -17,7 +15,6 @@ const KEYS = [
 ];
 const PLACEHOLDERS: Record<string, string[]> = {
   errorCode: ["code"],
-  retryAttempt: ["count", "max"],
 };
 const LOCALES: Record<string, Record<string, unknown>> = { en, de, es, fr, pl };
 

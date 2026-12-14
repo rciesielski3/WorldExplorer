@@ -223,8 +223,6 @@
   "clearComparisonConfirm": "Borrar",
   "a11yRemoveComparisonCountry": "Quitar {{name}} de la comparación",
   "errorCode": "Código: {{code}}",
-  "retrying": "Reintentando...",
-  "retryAttempt": "Intento {{count}} de {{max}}",
   "errorGeneric": "Se produjo un error. Inténtalo de nuevo.",
   "comparisonEmptyTitle": "Aún no hay nada que comparar",
   "comparisonEmptyHint": "Añade dos o tres países para verlos lado a lado.",

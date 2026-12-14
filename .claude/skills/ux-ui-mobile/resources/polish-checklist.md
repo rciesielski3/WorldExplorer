@@ -40,7 +40,7 @@ implementation. Use this as the last pass before requesting review.
 
 - [ ] Every interactive element shows a pressed state and a disabled state
 - [ ] Empty state has a headline, an explanation, and a next action (`EmptyStateCard`)
-- [ ] Errors say what happened and offer recovery (`ErrorCard`, `RetryErrorBanner`)
+- [ ] Errors say what happened and offer recovery (`ErrorCard`)
 - [ ] Loading over about 300ms shows feedback; over about 1s a skeleton or progress that keeps layout
 - [ ] One primary CTA per screen, at most two secondary actions
 - [ ] Icons optically centered next to text; one icon family (`MaterialCommunityIcons`) throughout

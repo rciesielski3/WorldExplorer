@@ -7,9 +7,9 @@ This document provides copy-paste ready examples for integrating retry logic int
 For each screen/component that makes API calls:
 
 - [ ] Import `useRetry` hook
-- [ ] Import `RetryErrorBanner` component
+- [ ] Import `ErrorCard` component and `classifyError`
 - [ ] Replace manual state management with `useRetry`
-- [ ] Add error banner to JSX
+- [ ] Add `ErrorCard` to JSX
 - [ ] Test with network disabled
 - [ ] Add logging
 
@@ -22,7 +22,8 @@ import React from 'react';
 import { View, Text, ScrollView, Image, ActivityIndicator } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../context/ThemeContext';
-import { RetryErrorBanner } from '../src/components/ui/RetryErrorBanner';
+import ErrorCard from '../src/components/ui/ErrorCard';
+import { classifyError } from '../types/errors';
 import { fetchCountries, getLocalizedCountryName } from '../utils/countries';
 import { getDailyCountry } from '../utils/dailyCountry';
 import { useRetry } from '../src/hooks/useRetry';
@@ -41,6 +42,7 @@ const HomeScreen = ({ navigation }: any) => {
     retryCount: dailyCountryRetryCount,
     execute: loadDailyCountry,
     retry: retryDailyCountry,
+    reset: resetDailyCountry,
   } = useRetry(
     async () => {
       const countriesData = await fetchCountries();
@@ -66,16 +68,15 @@ const HomeScreen = ({ navigation }: any) => {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      {/* Error banner */}
-      <RetryErrorBanner
-        visible={!!dailyCountryError}
-        error={dailyCountryError}
-        onRetry={retryDailyCountry}
-        retryCount={dailyCountryRetryCount}
-        maxRetries={3}
-        isRetrying={isDailyCountryRetrying}
-        showDismiss={true}
-      />
+      {/* Error card */}
+      {dailyCountryError && (
+        <ErrorCard
+          error={classifyError(dailyCountryError)}
+          onRetry={retryDailyCountry}
+          onDismiss={resetDailyCountry}
+          showDismissButton
+        />
+      )}
 
       <ScrollView>
         {/* Content */}
@@ -102,7 +103,8 @@ export default HomeScreen;
 
 ```typescript
 // Add to imports
-import { RetryErrorBanner } from "../../src/components/ui/RetryErrorBanner";
+import ErrorCard from "../../src/components/ui/ErrorCard";
+import { classifyError } from "../../types/errors";
 import { useRetry } from "../../src/hooks/useRetry";
 
 // In component
@@ -143,13 +145,9 @@ const QuizScreen = ({ route, navigation }: any) => {
     <View style={{ flex: 1 }}>
       <TopBar title={t("quiz")} />
 
-      <RetryErrorBanner
-        visible={!!questionsError}
-        error={questionsError}
-        onRetry={retryQuestions}
-        isRetrying={isQuestionsRetrying}
-        showDismiss={false}
-      />
+      {questionsError && (
+        <ErrorCard error={classifyError(questionsError)} onRetry={retryQuestions} />
+      )}
 
       {isQuestionsLoading && <ActivityIndicator />}
 
@@ -167,7 +165,8 @@ const QuizScreen = ({ route, navigation }: any) => {
 
 ```typescript
 import { useRetry } from '../hooks/useRetry';
-import { RetryErrorBanner } from '../components/ui/RetryErrorBanner';
+import ErrorCard from '../components/ui/ErrorCard';
+import { classifyError } from '../../types/errors';
 
 export const ExploreScreen = ({ navigation }: any) => {
   // Load countries
@@ -191,13 +190,9 @@ export const ExploreScreen = ({ navigation }: any) => {
 
   return (
     <>
-      <RetryErrorBanner
-        visible={!!countriesError}
-        error={countriesError}
-        onRetry={retryCountries}
-        retryCount={countriesRetryCount}
-        isRetrying={isCountriesRetrying}
-      />
+      {countriesError && (
+        <ErrorCard error={classifyError(countriesError)} onRetry={retryCountries} />
+      )}
 
       {isCountriesLoading && <ActivityIndicator />}
       {countries && <CountryList countries={countries} />}
@@ -282,7 +277,8 @@ const PremiumProvider = ({ children }) => {
 import React from 'react';
 import { View, ScrollView, ActivityIndicator } from 'react-native';
 import { useRetry } from '../src/hooks/useRetry';
-import { RetryErrorBanner } from '../src/components/ui/RetryErrorBanner';
+import ErrorCard from '../src/components/ui/ErrorCard';
+import { classifyError } from '../types/errors';
 
 export const DataComponent = () => {
   // First data load
@@ -304,21 +300,15 @@ export const DataComponent = () => {
 
   return (
     <View style={{ flex: 1 }}>
-      {/* First error banner */}
-      <RetryErrorBanner
-        visible={!!firstData.error}
-        error={firstData.error}
-        onRetry={firstData.retry}
-        isRetrying={firstData.isRetrying}
-      />
+      {/* First error card */}
+      {firstData.error && (
+        <ErrorCard error={classifyError(firstData.error)} onRetry={firstData.retry} />
+      )}
 
-      {/* Second error banner */}
-      <RetryErrorBanner
-        visible={!!secondData.error}
-        error={secondData.error}
-        onRetry={secondData.retry}
-        isRetrying={secondData.isRetrying}
-      />
+      {/* Second error card */}
+      {secondData.error && (
+        <ErrorCard error={classifyError(secondData.error)} onRetry={secondData.retry} />
+      )}
 
       <ScrollView>
         {firstData.isLoading && <ActivityIndicator />}
@@ -402,13 +392,7 @@ const MyScreen = () => {
 
   return (
     <View>
-      <RetryErrorBanner
-        visible={!!error}
-        error={error}
-        onRetry={retry}
-        isRetrying={isRetrying}
-        retryCount={retryCount}
-      />
+      {error && <ErrorCard error={classifyError(error)} onRetry={retry} />}
 
       {isLoading && <ActivityIndicator />}
       {data && <DataView data={data} />}
@@ -422,7 +406,7 @@ const MyScreen = () => {
 | Feature | Before | After |
 |---------|--------|-------|
 | Error Handling | Manual try-catch | Automatic via hook |
-| Retry UI | None | Built-in banner |
+| Retry UI | None | `ErrorCard` |
 | Retry Logic | None | Exponential backoff |
 | User Control | None | Retry button |
 | Logging | Manual | Automatic |

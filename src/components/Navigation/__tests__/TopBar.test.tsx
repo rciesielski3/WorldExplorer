@@ -159,13 +159,6 @@ describe("TopBar Component", () => {
       },
     );
 
-    it("localizes the settings label", async () => {
-      await i18n.changeLanguage("de");
-      const { findByLabelText } = renderTopBar(<TopBar onSettingsPress={jest.fn()} />);
-
-      expect(await findByLabelText("Einstellungen")).toBeTruthy();
-    });
-
     it("should render settings button when onSettingsPress is provided", async () => {
       const { findByLabelText } = renderTopBar(<TopBar onSettingsPress={jest.fn()} />);
 

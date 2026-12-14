@@ -1,5 +1,10 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import {
+  cancelAnimation,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useThemeFade } from "../useThemeFade";
 import { motion } from "../../theme/tokens";
 
@@ -116,11 +121,15 @@ describe("useThemeFade", () => {
     const { result, rerender } = setup("a");
     rerender({ value: "b" });
     expect(result.current.from).toBe("a");
+    current = 0.4; // mid-fade (the mock does not animate): the old layer is 40% visible
+    writes.length = 0;
+    (cancelAnimation as jest.Mock).mockClear();
     (useReducedMotion as jest.Mock).mockReturnValue(true);
     rerender({ value: "c" });
     expect(result.current.from).toBeNull();
     expect(jest.getTimerCount()).toBe(0);
-    expect(current).toBe(0);
+    expect(cancelAnimation).toHaveBeenCalledWith(sharedValue);
+    expect(writes).toEqual([0]);
   });
 
   it("does not update state after unmount", () => {

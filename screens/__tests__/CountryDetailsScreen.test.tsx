@@ -788,11 +788,6 @@ describe("CountryDetailsScreen interaction gaps", () => {
     expect(queryByTestId("empty-state-card")).toBeTruthy();
   });
 
-  // The shared haptics mock returns undefined from selectionAsync, which ErrorCard's retry awaits.
-  beforeEach(() => {
-    jest.requireMock("expo-haptics").selectionAsync.mockResolvedValue(undefined);
-  });
-
   it("shows an error card with retry when facts fail to load, and recovers on retry", async () => {
     const { fetchHistoricalFacts } = jest.requireMock("../../utils/historicalFacts");
     (fetchHistoricalFacts as jest.Mock)

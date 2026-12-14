@@ -45,6 +45,8 @@ const LazyQuizStatsScreen = React.lazy(() =>
   import("./screens/QuizStatsScreen").then((m) => ({ default: m.QuizStatsScreen })),
 );
 
+const QUIZ_STATS_SKELETON_ROW_HEIGHT = 88;
+
 // React Navigation only accepts `Stack.Screen`/`Stack.Group` as direct
 // children of a navigator, so the lazy screen must be wrapped in its own
 // component rather than having `<Suspense>` sit between `Stack.Navigator`
@@ -55,7 +57,11 @@ function QuizStatsFallback() {
     <View style={{ flex: 1 }}>
       <ScreenBackground gradient="explore" />
       <View style={{ padding: spacing.md, paddingBottom: spacing.md + navBarInset }}>
-        <SkeletonList rows={4} rowHeight={88} testID="quiz-stats-fallback" />
+        <SkeletonList
+          rows={4}
+          rowHeight={QUIZ_STATS_SKELETON_ROW_HEIGHT}
+          testID="quiz-stats-fallback"
+        />
       </View>
     </View>
   );
