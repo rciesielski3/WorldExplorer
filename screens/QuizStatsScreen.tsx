@@ -12,6 +12,7 @@ import { ConfirmDialog } from "../src/components/ui/ConfirmDialog";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { Skeleton } from "../src/components/ui/Skeleton";
 import { StreakCard } from "../src/components/ui/StreakCard";
+import { NoticeDialog, Notice } from "./settings/SettingsParts";
 import { AnimatedNumber } from "../src/components/ui/AnimatedNumber";
 import { ContentContainer } from "../src/components/ContentContainer";
 import { ScreenBackground } from "../src/components/ScreenBackground";
@@ -33,6 +34,7 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
   const streak = stats.currentStreak;
 
   const [confirmClear, setConfirmClear] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
   // ConfirmDialog has no double-tap guard and state updates are async, so a ref
   // set synchronously keeps a second tap on Confirm from clearing twice.
   const clearing = useRef(false);
@@ -50,6 +52,7 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
           timestamp: new Date().toISOString(),
           metadata: { error: error instanceof Error ? error.message : String(error) },
         });
+        setNotice({ title: t("error"), message: t("clearHistoryFailed") });
       })
       .finally(() => {
         clearing.current = false;
@@ -201,6 +204,7 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
             onConfirm={handleConfirmClear}
             onCancel={() => setConfirmClear(false)}
           />
+          <NoticeDialog notice={notice} onClose={() => setNotice(null)} />
         </ContentContainer>
       </SafeAreaView>
     </View>

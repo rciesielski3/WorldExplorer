@@ -168,6 +168,7 @@
   "clearHistoryTitle": "Clear quiz history?",
   "clearHistoryMessage": "This permanently deletes all your quiz results, your streak and your best score. This cannot be undone.",
   "clearHistoryConfirm": "Clear history",
+  "clearHistoryFailed": "Your quiz history could not be cleared. Please try again.",
   "achievements": "Achievements",
   "achievementFirstQuiz": "First Quiz",
   "achievementFirstQuizDesc": "Complete your first quiz",
