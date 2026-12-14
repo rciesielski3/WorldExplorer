@@ -514,7 +514,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
               activeOpacity={0.82}
             >
               <View style={styles.countryCtaContent}>
-                <MaterialCommunityIcons name="brain" size={20} color={theme.colors.buttonText} />
+                <MaterialCommunityIcons name="brain" size={20} color={theme.colors.onFill} />
                 <Text style={styles.buttonText}>{t("testKnowledge") || "Test Your Knowledge"}</Text>
               </View>
             </TouchableOpacity>
@@ -527,11 +527,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
               activeOpacity={0.82}
             >
               <View style={styles.countryCtaContent}>
-                <MaterialCommunityIcons
-                  name="map-marker"
-                  size={20}
-                  color={theme.colors.buttonText}
-                />
+                <MaterialCommunityIcons name="map-marker" size={20} color={theme.colors.onFill} />
                 <Text style={styles.buttonText}>{t("showOnMap")}</Text>
               </View>
             </TouchableOpacity>

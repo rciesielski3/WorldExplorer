@@ -211,7 +211,7 @@ const FAB = ({
         styles.fab,
         {
           shadowColor: theme.colors.shadow,
-          backgroundColor: theme.colors.button,
+          backgroundColor: theme.colors.primaryFill,
           borderColor: theme.colors.border,
         },
       ]}
@@ -220,7 +220,7 @@ const FAB = ({
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <MaterialCommunityIcons name={icon} size={24} color={theme.colors.onAccent} />
+      <MaterialCommunityIcons name={icon} size={24} color={theme.colors.onFill} />
     </TouchableOpacity>
   );
 };

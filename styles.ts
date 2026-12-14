@@ -414,15 +414,15 @@ export const getStyles = (theme: Theme) =>
       borderColor: theme.colors.border,
     },
     countryTabActive: {
-      backgroundColor: theme.colors.button,
-      borderColor: theme.colors.button,
+      backgroundColor: theme.colors.primaryFill,
+      borderColor: theme.colors.primaryFill,
     },
     countryTabText: {
       ...commonTokens.typography.buttonSmall,
       color: theme.colors.text,
     },
     countryTabTextActive: {
-      color: theme.colors.buttonText,
+      color: theme.colors.onFill,
     },
     countryStatGrid: {
       flexDirection: "row",
@@ -607,11 +607,10 @@ export const getStyles = (theme: Theme) =>
       marginTop: 8,
     },
     countryQuizButton: {
-      backgroundColor: theme.colors.button,
+      backgroundColor: theme.colors.primaryFill,
     },
     countryMapButton: {
-      backgroundColor: theme.colors.button,
-      opacity: 0.85,
+      backgroundColor: theme.colors.primaryFill,
     },
     detailsCountryDetails: {
       padding: 16,
@@ -728,7 +727,7 @@ export const getStyles = (theme: Theme) =>
       marginTop: 3,
     },
     button: {
-      backgroundColor: theme.colors.button,
+      backgroundColor: theme.colors.primaryFill,
       padding: 20,
       borderRadius: 8,
       alignItems: "center",
@@ -765,7 +764,7 @@ export const getStyles = (theme: Theme) =>
     },
     buttonText: {
       ...commonTokens.typography.button,
-      color: theme.colors.buttonText,
+      color: theme.colors.onFill,
       textAlign: "center",
       flexShrink: 1,
     },

@@ -4,8 +4,11 @@ import { StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import MapScreen from "../MapScreen";
 import { ThemeProvider } from "../../context/ThemeContext";
-import { commonTokens } from "../../theme/tokens";
-import "../../i18n";
+import { commonTokens, darkTheme, lightTheme } from "../../theme/tokens";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
+import i18n from "../../i18n";
+import { parse, ratio } from "../../tests/contrast";
 
 jest.mock("react-native-maps", () => {
   const React = require("react");
@@ -132,5 +135,24 @@ describe("MapScreen responsive layout", () => {
 
     const card = StyleSheet.flatten((await findByTestId("map-info-card")).props.style);
     expect(card.bottom).toBe(commonTokens.navBar.height + commonTokens.navBar.gap + 34);
+  });
+});
+
+describe.each([
+  ["light", lightTheme],
+  ["dark", darkTheme],
+])("MapScreen zoom buttons (%s)", (mode, theme) => {
+  afterEach(() => AsyncStorage.removeItem("app_theme_preference"));
+
+  it("draws the icon at 4.5:1 on the accent fill", async () => {
+    await AsyncStorage.setItem("app_theme_preference", mode);
+    setWindow(400, 800);
+    const { findByLabelText } = render(makeElement());
+    const button = await findByLabelText(i18n.t("zoomIn"));
+    const fill = StyleSheet.flatten(button.props.style).backgroundColor as string;
+    const icon = button.findByType(MaterialCommunityIcons);
+
+    expect(fill).toBe(theme.colors.primaryFill);
+    expect(ratio(parse(icon.props.color), parse(fill))).toBeGreaterThanOrEqual(4.5);
   });
 });
