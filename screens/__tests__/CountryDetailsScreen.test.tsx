@@ -139,12 +139,16 @@ describe("CountryDetailsScreen", () => {
     expect(getByRole("tab", { name: "Facts", selected: true })).toBeTruthy();
   });
 
-  it("should display the testKnowledge translation key", async () => {
-    const { getByText } = renderScreen();
+  it("shows short action labels and keeps the full phrases for screen readers", async () => {
+    const { getByText, queryByText, getByRole } = renderScreen();
 
     await act(async () => {});
 
-    expect(getByText("Test Your Knowledge")).toBeTruthy();
+    expect(getByText("Test")).toBeTruthy();
+    expect(queryByText("Test Your Knowledge")).toBeNull();
+    expect(queryByText("Show on map")).toBeNull();
+    expect(getByRole("button", { name: "Test Your Knowledge" })).toBeTruthy();
+    expect(getByRole("button", { name: "Show on map" })).toBeTruthy();
   });
 
   it("keeps the usual quiz button behaviour outside the daily challenge", async () => {
@@ -201,7 +205,7 @@ describe("CountryDetailsScreen country name localization", () => {
     await act(async () => {
       await i18n.changeLanguage(language);
     });
-    const { getAllByText, getByText, queryByText } = renderScreen(germany);
+    const { getAllByText, getByRole, queryByText } = renderScreen(germany);
     await act(async () => {});
 
     // Header name.
@@ -209,7 +213,8 @@ describe("CountryDetailsScreen country name localization", () => {
     // The bundled facts are English only: the card shows in English and nowhere else.
     expect(queryByText(i18n.t("didYouKnow")) !== null).toBe(language === "en");
 
-    fireEvent.press(getByText(i18n.t("showOnMap")));
+    // The short visible label matches the Map tab too, so press by the full phrase.
+    fireEvent.press(getByRole("button", { name: i18n.t("showOnMap") }));
 
     expect(mockNavigate).toHaveBeenCalledWith(
       "Map",
@@ -972,12 +977,12 @@ describe("CountryDetailsScreen interaction gaps", () => {
         (tab) => tab.props.accessibilityState?.selected,
       )!;
       for (const [element, label] of [
-        [getByRole("button", { name: i18n.t("testKnowledge") }), i18n.t("testKnowledge")],
-        [getByRole("button", { name: i18n.t("showOnMap") }), i18n.t("showOnMap")],
+        [getByRole("button", { name: i18n.t("testKnowledge") }), i18n.t("testShort")],
+        [getByRole("button", { name: i18n.t("showOnMap") }), i18n.t("map")],
         [selectedTab, selectedTab.props.accessibilityLabel as string],
       ] as const) {
         const button = colorOf(element);
-        const text = colorOf(getByText(label));
+        const text = colorOf(within(element).getByText(label));
         // A translucent fill would wash the label out against the page.
         expect(button.opacity ?? 1).toBe(1);
         expect(ratio(parse(text.color!), parse(button.backgroundColor!))).toBeGreaterThanOrEqual(
@@ -1067,6 +1072,38 @@ describe("CountryDetailsScreen compare button label", () => {
 });
 
 describe("CountryDetailsScreen action buttons", () => {
+  it.each(["en", "es", "fr", "de", "pl"])(
+    "sit side by side with an icon and a short label that may wrap (%s)",
+    async (language) => {
+      await act(async () => {
+        await i18n.changeLanguage(language);
+      });
+      const { getByTestId, getByRole } = renderScreen();
+      await act(async () => {});
+
+      const section = StyleSheet.flatten(getByTestId("country-actions").props.style);
+      expect(section.flexDirection).toBe("row");
+      for (const [phrase, short] of [
+        ["testKnowledge", "testShort"],
+        ["showOnMap", "map"],
+      ]) {
+        const button = getByRole("button", { name: i18n.t(phrase) });
+        expect(StyleSheet.flatten(button.props.style).flex).toBe(1);
+        const label = within(button).getByText(i18n.t(short));
+        expect(label.props.numberOfLines).toBeUndefined();
+        // Icon above the label when both do not fit on one line (320 dp, large fonts).
+        let content = label.parent;
+        while (content && !StyleSheet.flatten(content.props.style)?.flexDirection) {
+          content = content.parent;
+        }
+        expect(StyleSheet.flatten(content?.props.style).flexWrap).toBe("wrap");
+      }
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
+    },
+  );
+
   it("are compact: 48dp minimum, small padding and gaps", async () => {
     const { getByLabelText, getByTestId, queryByText } = renderScreen();
     await act(async () => {});

@@ -24,6 +24,7 @@
   "zoomOut": "Alejar",
   "resetMap": "Restablecer mapa",
   "showOnMap": "Mostrar en el mapa",
+  "testShort": "Test",
   "testKnowledge": "Prueba tu conocimiento",
   "dailyCountry": "País del día",
   "dailyCountrySubtitle": "Hoy: {{capital}} y más datos rápidos.",

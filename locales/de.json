@@ -24,6 +24,7 @@
   "zoomOut": "Verkleinern",
   "resetMap": "Karte zurücksetzen",
   "showOnMap": "Auf Karte anzeigen",
+  "testShort": "Test",
   "testKnowledge": "Testen Sie Ihr Wissen",
   "dailyCountry": "Land des Tages",
   "dailyCountrySubtitle": "Heute: {{capital}} und weitere kurze Fakten.",

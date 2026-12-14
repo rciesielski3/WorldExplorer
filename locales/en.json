@@ -24,6 +24,7 @@
   "zoomOut": "Zoom out",
   "resetMap": "Reset map",
   "showOnMap": "Show on map",
+  "testShort": "Test",
   "testKnowledge": "Test Your Knowledge",
   "dailyCountry": "Country of the day",
   "dailyCountrySubtitle": "Today: {{capital}} and more quick facts.",

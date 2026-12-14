@@ -476,6 +476,7 @@ export const getStyles = (theme: Theme) =>
     },
     countryCtaContent: {
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
@@ -581,6 +582,7 @@ export const getStyles = (theme: Theme) =>
       marginTop: 4,
     },
     countryCtaSection: {
+      flexDirection: "row",
       gap: commonTokens.spacing.sm,
       marginTop: 8,
     },

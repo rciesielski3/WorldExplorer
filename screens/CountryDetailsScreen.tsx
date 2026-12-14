@@ -257,10 +257,11 @@ const detailStyles = StyleSheet.create({
   didYouKnowText: { ...commonTokens.typography.bodyMd, marginTop: commonTokens.spacing.xs },
   // Overrides the shared, roomier `button` style; a minimum height so large fonts still fit.
   ctaButton: {
+    flex: 1,
     minHeight: commonTokens.touchTarget.minimum,
     justifyContent: "center",
     paddingVertical: commonTokens.spacing.sm,
-    paddingHorizontal: commonTokens.spacing.md,
+    paddingHorizontal: commonTokens.spacing.sm,
     marginBottom: 0,
   },
 });
@@ -531,7 +532,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
             >
               <View style={styles.countryCtaContent}>
                 <MaterialCommunityIcons name="brain" size={20} color={theme.colors.onFill} />
-                <Text style={styles.buttonText}>{t("testKnowledge") || "Test Your Knowledge"}</Text>
+                <Text style={styles.buttonText}>{t("testShort")}</Text>
               </View>
             </TouchableOpacity>
 
@@ -544,7 +545,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
             >
               <View style={styles.countryCtaContent}>
                 <MaterialCommunityIcons name="map-marker" size={20} color={theme.colors.onFill} />
-                <Text style={styles.buttonText}>{t("showOnMap")}</Text>
+                <Text style={styles.buttonText}>{t("map")}</Text>
               </View>
             </TouchableOpacity>
           </View>

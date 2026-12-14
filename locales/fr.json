@@ -24,6 +24,7 @@
   "zoomOut": "Dézoomer",
   "resetMap": "Réinitialiser la carte",
   "showOnMap": "Afficher sur la carte",
+  "testShort": "Test",
   "testKnowledge": "Testez vos connaissances",
   "dailyCountry": "Pays du jour",
   "dailyCountrySubtitle": "Aujourd'hui : {{capital}} et d'autres faits rapides.",
