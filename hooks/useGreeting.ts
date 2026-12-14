@@ -18,8 +18,12 @@ const greetingFor = (date: Date): GreetingKey => {
 /**
  * i18n key for the local time of day: 0-4 night, 5-11 morning, 12-17 afternoon,
  * 18-23 evening. Without `now` it follows the clock: the caller re-renders at
- * each boundary (so also at local midnight) while the screen is active, and
- * catches up when it becomes active again.
+ * each boundary while the screen is active, and catches up when it becomes
+ * active again.
+ *
+ * The re-render at local midnight is part of the contract, not a side effect of
+ * the greeting changing: HomeScreen relies on it to reload the daily challenge
+ * and to roll over the week row and streak. Keep a boundary at 24:00.
  */
 export function useGreeting(now?: Date): GreetingKey {
   const active = useScreenActive();
