@@ -36,6 +36,7 @@ function FactTileBase({ icon, label, value }: FactTileProps) {
         testID={`fact-tile-${label}`}
         accessibilityLabel={`${label}: ${value}`}
         style={styles.tile}
+        containerStyle={styles.pressable}
       >
         <View style={styles.labelRow}>
           <MaterialCommunityIcons name={icon} size={ICON_SIZE} color={colors.textSubtle} />
@@ -52,6 +53,7 @@ export const FactTile = memo(FactTileBase);
 const styles = StyleSheet.create({
   // Two per row on a phone; wraps to one per row when the text needs the width.
   cell: { flexGrow: 1, flexBasis: "45%", minWidth: FACT_TILE_MIN_WIDTH },
+  pressable: { flexGrow: 1 },
   tile: {
     flexGrow: 1,
     minHeight: FACT_TILE_MIN_HEIGHT,

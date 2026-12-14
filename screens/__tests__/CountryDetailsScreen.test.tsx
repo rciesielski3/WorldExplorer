@@ -486,7 +486,7 @@ describe("CountryDetailsScreen info tab", () => {
 
     fireEvent.press(getByRole("tab", { name: "Stats" }));
 
-    expect(getByLabelText(/^Borders: .+/)).toBeTruthy();
+    expect(getByLabelText("Borders: No data")).toBeTruthy();
   });
 
   it.each([0, undefined])("hides the population bar when population is %s", async (population) => {

@@ -8,6 +8,8 @@ interface CardProps {
   children: React.ReactNode;
   onPress?: () => void;
   style?: ViewStyle;
+  /** Sizes the outer pressable, e.g. to stretch a card to the height of its row. */
+  containerStyle?: ViewStyle;
   elevation?: "sm" | "md" | "lg";
   /**
    * `glass` fills with `surfaceGlass` (surface at ~78 % alpha) plus a hairline
@@ -23,6 +25,7 @@ export function Card({
   children,
   onPress,
   style,
+  containerStyle,
   elevation = "sm",
   variant = "solid",
   testID = "card",
@@ -38,6 +41,7 @@ export function Card({
   return (
     <Pressable
       testID={testID}
+      style={containerStyle}
       onPress={onPress}
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={accessibilityLabel}

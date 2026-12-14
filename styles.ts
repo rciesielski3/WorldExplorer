@@ -396,8 +396,8 @@ export const getStyles = (theme: Theme) =>
     countryTabRow: {
       flexDirection: "row",
       flexWrap: "wrap",
-      gap: 4,
-      padding: 4,
+      gap: commonTokens.spacing.xs,
+      padding: commonTokens.spacing.xs,
       marginBottom: 14,
       borderRadius: commonTokens.borderRadius.xl,
       borderWidth: 1,
@@ -406,7 +406,8 @@ export const getStyles = (theme: Theme) =>
     },
     countryTab: {
       flexGrow: 1,
-      flexBasis: 72,
+      // Four fit on one row at 320 dp; longer labels and large fonts still wrap.
+      flexBasis: 60,
       minHeight: commonTokens.touchTarget.minimum,
       borderRadius: commonTokens.borderRadius.full,
       alignItems: "center",
