@@ -291,7 +291,9 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation, route }) => {
   const header = (
     <>
       <View style={styles.exploreHeaderCard}>
-        <Text style={styles.exploreTitle}>{t("exploreCountries")}</Text>
+        <Text style={styles.exploreTitle} accessibilityRole="header">
+          {t("exploreCountries")}
+        </Text>
         <SearchBar
           onSearch={setSearchQuery}
           initialValue={searchQuery}

@@ -139,7 +139,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         >
           <View style={localStyles.greetingBlock}>
             <Text style={localStyles.greeting}>{t(greeting)}</Text>
-            <Text style={styles.homeTitle}>{t("homeHeadline")}</Text>
+            <Text style={styles.homeTitle} accessibilityRole="header">
+              {t("homeHeadline")}
+            </Text>
           </View>
 
           {isDailyCountryLoading ? (

@@ -15,6 +15,7 @@ import { StreakCard } from "../src/components/ui/StreakCard";
 import { NoticeDialog, Notice } from "./settings/SettingsParts";
 import { AnimatedNumber } from "../src/components/ui/AnimatedNumber";
 import { ContentContainer } from "../src/components/ContentContainer";
+import { ScreenReaderHeader } from "../src/components/ui/ScreenReaderHeader";
 import { TopBar } from "../src/components/Navigation/TopBar";
 import { goBackOrHome } from "../src/components/ui/BackButton";
 import { ScreenBackground } from "../src/components/ScreenBackground";
@@ -82,6 +83,7 @@ export const QuizStatsScreen = ({ navigation }: QuizStatsScreenProps) => {
             contentContainerStyle={localStyles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
+            <ScreenReaderHeader label={t("quizStatistics")} />
             {!isLoading && streak > 0 && (
               <View style={localStyles.streakCard}>
                 <StreakCard
@@ -164,7 +166,9 @@ export const QuizStatsScreen = ({ navigation }: QuizStatsScreenProps) => {
               </View>
             )}
 
-            <Text style={[styles.subtitle, localStyles.sectionTitle]}>{t("achievements")}</Text>
+            <Text style={[styles.subtitle, localStyles.sectionTitle]} accessibilityRole="header">
+              {t("achievements")}
+            </Text>
 
             <View style={localStyles.achievementsGrid}>
               {ACHIEVEMENTS.map((achievement) => (

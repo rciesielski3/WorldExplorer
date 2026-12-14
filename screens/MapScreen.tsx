@@ -30,6 +30,7 @@ import { useScreenActive } from "../hooks/useScreenActive";
 import { getRegionGradient } from "../src/components/ui/region";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { TopBar } from "../src/components/Navigation/TopBar";
+import { ScreenReaderHeader } from "../src/components/ui/ScreenReaderHeader";
 import { FLAG_ASSETS } from "../utils/flagAssets";
 import { triggerLightHaptic } from "../utils/haptics";
 import { getLocalizedCountryName } from "../utils/countries";
@@ -250,6 +251,8 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
     [country, latitude, longitude],
   );
 
+  // The header shows only Back, so the country is named to screen readers here.
+  const shownName = country?.name ?? countryName;
   const regionRef = useRef(initialRegion);
   const [selectedMarker, setSelectedMarker] = useState<CountryData | null>(null);
   const { reduced } = useMotion();
@@ -369,6 +372,7 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
       <ScreenBackground gradient="map" />
       {/* In the flow above the map, so the transparent bar stays legible on the backdrop. */}
       <TopBar showBack onBackPress={handleBackPress} testID="map-top-bar" />
+      <ScreenReaderHeader label={shownName} />
       <MapView
         ref={mapRef}
         style={styles.mapView}
@@ -384,8 +388,16 @@ const MapScreen: React.FC<MapScreenProps> = ({ route, navigation }) => {
           coordinate={{ latitude, longitude }}
           onPress={handleMarkerPress}
           tracksViewChanges={trackPin}
+          accessibilityLabel={shownName}
         >
-          <View testID="map-pin" style={styles.mapPin} onLayout={() => setTrackPin(false)}>
+          {/* Android may not expose a label set on a custom marker, so the pin has one too. */}
+          <View
+            testID="map-pin"
+            accessible
+            accessibilityLabel={shownName}
+            style={styles.mapPin}
+            onLayout={() => setTrackPin(false)}
+          >
             <MaterialCommunityIcons
               testID="map-pin-icon"
               name="map-marker"

@@ -21,6 +21,7 @@ import { ComparisonTable } from "../src/components/ui/ComparisonTable";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { ConfirmDialog } from "../src/components/ui/ConfirmDialog";
 import { ContentContainer } from "../src/components/ContentContainer";
+import { ScreenReaderHeader } from "../src/components/ui/ScreenReaderHeader";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { TopBar } from "../src/components/Navigation/TopBar";
 import { goBackOrHome } from "../src/components/ui/BackButton";
@@ -93,6 +94,7 @@ export const ComparisonScreen: React.FC<ComparisonScreenProps> = ({ route, navig
       <SafeAreaView style={localStyles.safeArea} edges={["left", "right", "bottom"]}>
         <ContentContainer>
           <ScrollView contentContainerStyle={localStyles.scrollContent}>
+            <ScreenReaderHeader label={t("compareCountries")} />
             {selectedCountries.length === 0 && (
               <View style={localStyles.emptyContainer}>
                 <EmptyStateCard

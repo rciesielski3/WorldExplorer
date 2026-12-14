@@ -80,6 +80,7 @@ export function QuestionCard({
 
         {/* Question text */}
         <Text
+          accessibilityRole="header"
           style={{
             color: theme.colors.text,
             fontSize: commonTokens.typography.titleMd.fontSize,
