@@ -971,3 +971,26 @@ describe("CountryDetailsScreen ad banner", () => {
     expect(UNSAFE_getByType("AdBanner" as never).props.bottomSpacing).toBe(0);
   });
 });
+
+describe("CountryDetailsScreen compare button label", () => {
+  const germany = countries.find((country) => country.code === "DE")!;
+
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+  });
+
+  it.each([
+    ["de", "Deutschland vergleichen"],
+    ["pl", "Porównaj: Niemcy"],
+  ])("reads in natural word order in %s", async (language, label) => {
+    await act(async () => {
+      await i18n.changeLanguage(language);
+    });
+    const { getByTestId } = renderScreen(germany);
+    await act(async () => {});
+
+    expect(getByTestId("compare-btn").props.accessibilityLabel).toBe(label);
+  });
+});

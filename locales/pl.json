@@ -213,6 +213,7 @@
   "populationWorldShare": "≈ {{percent}} % ludności świata",
   "populationWorldShareTiny": "Mniej niż {{percent}} % ludności świata",
   "compareCountry": "Porównaj",
+  "a11yCompareCountry": "Porównaj: {{name}}",
   "regionPolar": "Polarny",
   "regionAntarctic": "Antarktyka",
   "regionAntarcticOcean": "Ocean Antarktyczny",

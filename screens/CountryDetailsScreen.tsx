@@ -545,7 +545,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
               ]}
               onPress={handleCompare}
               accessibilityRole="button"
-              accessibilityLabel={`${t("compareCountry")} ${countryName}`}
+              accessibilityLabel={t("a11yCompareCountry", { name: countryName })}
               activeOpacity={0.82}
             >
               <View style={styles.countryCtaContent}>
