@@ -1,4 +1,5 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import HomeScreen from "../HomeScreen";
@@ -9,6 +10,7 @@ import { ComparisonScreen } from "../ComparisonScreen";
 import { QuizStatsScreen } from "../QuizStatsScreen";
 import { ThemeProvider } from "../../context/ThemeContext";
 import { countries } from "../../utils/countries";
+import { commonTokens } from "../../theme/tokens";
 import { WithSafeArea } from "../../tests/safeAreaTestUtils";
 import i18n from "../../i18n";
 
@@ -61,6 +63,16 @@ describe("screen reader headers", () => {
   ])("%s has a header", async (_name, screen, key) => {
     const view = await renderScreen(screen);
     expect(view.getByRole("header", { name: i18n.t(key) })).toBeTruthy();
+  });
+
+  it("draws the difficulty heading large and centred", async () => {
+    const view = await renderScreen(<QuizScreen navigation={navigation} route={route("Quiz")} />);
+    const heading = view.getByRole("header", { name: i18n.t("selectDifficulty") });
+    const style = StyleSheet.flatten(heading.props.style);
+    expect(style.fontSize).toBe(commonTokens.typography.displayMd.fontSize);
+    expect(style.lineHeight).toBe(commonTokens.typography.displayMd.lineHeight);
+    expect(style.textAlign).toBe("center");
+    expect(heading.props.numberOfLines).toBeUndefined();
   });
 
   it("makes the quiz question a header while playing", async () => {

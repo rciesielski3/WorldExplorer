@@ -375,7 +375,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
               scrollEventThrottle={16}
             >
               <View style={localStyles.difficultySelector}>
-                <Text style={localStyles.difficultyTitle} accessibilityRole="header">
+                <Text style={localStyles.selectorTitle} accessibilityRole="header">
                   {t("selectDifficulty")}
                 </Text>
                 {(["easy", "medium", "hard"] as Difficulty[]).map((diff) => {
@@ -746,6 +746,12 @@ const createLocalStyles = (theme: any) =>
       gap: commonTokens.spacing.sm,
       justifyContent: "center",
       alignItems: "center",
+    },
+    selectorTitle: {
+      ...commonTokens.typography.displayMd,
+      color: theme.colors.text,
+      textAlign: "center",
+      marginBottom: commonTokens.spacing.sm,
     },
     difficultyTitle: {
       fontSize: commonTokens.typography.titleMd.fontSize,
