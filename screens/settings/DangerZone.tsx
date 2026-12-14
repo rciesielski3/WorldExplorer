@@ -3,12 +3,11 @@ import { Text, TouchableOpacity } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
-import { Card } from "../../src/components/ui/Card";
 import { ConfirmDialog } from "../../src/components/ui/ConfirmDialog";
 import { commonTokens } from "../../theme/tokens";
 import { logger } from "../../utils/logger";
 import { triggerMediumHaptic } from "../../utils/haptics";
-import { NoticeDialog, Notice, SectionHeader } from "./SettingsParts";
+import { NoticeDialog, Notice, SectionHeader, SettingsCard } from "./SettingsParts";
 
 const { spacing, typography, borderRadius, touchTarget } = commonTokens;
 
@@ -53,7 +52,7 @@ export function DangerZone() {
   };
 
   return (
-    <Card variant="glass" style={{ marginBottom: spacing.lg }}>
+    <SettingsCard>
       <SectionHeader icon="shield-account" title={t("dataPrivacy")} />
       <TouchableOpacity
         onPress={handleResetPress}
@@ -88,6 +87,6 @@ export function DangerZone() {
         onCancel={() => setConfirmVisible(false)}
       />
       <NoticeDialog notice={notice} onClose={() => setNotice(null)} />
-    </Card>
+    </SettingsCard>
   );
 }

@@ -172,6 +172,11 @@ export const commonTokens = {
   touchTarget: {
     minimum: 48,
   },
+  // Grouped cards in Settings: a third less than the default card padding (`spacing.md`).
+  compactCard: {
+    padding: 11,
+    gap: 16,
+  },
   /** Width of the border drawn around a focused input. */
   focusRingWidth: 2,
   layout: {

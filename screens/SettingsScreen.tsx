@@ -38,7 +38,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
           style={{ flex: 1 }}
           contentContainerStyle={{
             paddingHorizontal: commonTokens.spacing.lg,
-            paddingTop: commonTokens.spacing.lg,
+            paddingTop: commonTokens.spacing.md,
             paddingBottom: commonTokens.spacing.xxl + insets.bottom,
           }}
           showsVerticalScrollIndicator={false}

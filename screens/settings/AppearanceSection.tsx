@@ -3,11 +3,10 @@ import { View } from "react-native";
 import { Picker } from "@react-native-picker/picker";
 import { useTranslation } from "react-i18next";
 import { useTheme, type ThemePreference } from "../../context/ThemeContext";
-import { Card } from "../../src/components/ui/Card";
 import { SegmentedControl } from "../../src/components/ui/SegmentedControl";
 import { commonTokens } from "../../theme/tokens";
 import { triggerLightHaptic } from "../../utils/haptics";
-import { SectionHeader } from "./SettingsParts";
+import { SectionHeader, SettingsCard } from "./SettingsParts";
 
 const { spacing, borderRadius } = commonTokens;
 
@@ -36,7 +35,7 @@ export function AppearanceSection() {
 
   return (
     <>
-      <Card variant="glass" style={{ marginBottom: spacing.lg }}>
+      <SettingsCard>
         <SectionHeader
           icon={theme.isDarkMode ? "weather-night" : "white-balance-sunny"}
           title={t("appearance")}
@@ -47,9 +46,9 @@ export function AppearanceSection() {
           onChange={handleThemeChange}
           accessibilityLabel={t("themeLabel")}
         />
-      </Card>
+      </SettingsCard>
 
-      <Card variant="glass" style={{ marginBottom: spacing.lg }}>
+      <SettingsCard>
         <SectionHeader icon="translate" title={t("language")} />
         <View
           style={{
@@ -71,7 +70,7 @@ export function AppearanceSection() {
             <Picker.Item label="Polski" value="pl" />
           </Picker>
         </View>
-      </Card>
+      </SettingsCard>
     </>
   );
 }

@@ -4,7 +4,6 @@ import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityI
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
-import { Card } from "../../src/components/ui/Card";
 import {
   loadNotificationSettings,
   updateNotificationSettings,
@@ -15,7 +14,7 @@ import { logger } from "../../utils/logger";
 import { countries } from "../../utils/countries";
 import { getTodayChallenge } from "../../utils/dailyChallenge";
 import { triggerLightHaptic } from "../../utils/haptics";
-import { NoticeDialog, Notice, SectionHeader, ToggleRow } from "./SettingsParts";
+import { NoticeDialog, Notice, SectionHeader, ToggleRow, SettingsCard } from "./SettingsParts";
 
 const { spacing, typography, borderRadius, touchTarget } = commonTokens;
 
@@ -93,7 +92,7 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
 
   return (
     <>
-      <Card variant="glass" style={{ marginBottom: spacing.lg }}>
+      <SettingsCard>
         <SectionHeader icon="bell-outline" title={t("notifications")} />
         <ToggleRow
           label={t("dailyChallengeReminder")}
@@ -150,10 +149,10 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
             </TouchableOpacity>
           </View>
         )}
-      </Card>
+      </SettingsCard>
 
       {stats.totalQuizzes > 0 && (
-        <Card variant="glass" style={{ marginBottom: spacing.lg }}>
+        <SettingsCard>
           <TouchableOpacity
             onPress={onOpenQuizStats}
             accessibilityRole="button"
@@ -184,7 +183,7 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
             </Text>
             <MaterialCommunityIcons name="arrow-right" size={20} color={theme.colors.primary} />
           </TouchableOpacity>
-        </Card>
+        </SettingsCard>
       )}
       <NoticeDialog notice={notice} onClose={() => setNotice(null)} />
     </>

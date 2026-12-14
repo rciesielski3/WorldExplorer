@@ -1,10 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { usePreferences } from "../../context/PreferencesContext";
-import { Card } from "../../src/components/ui/Card";
 import { commonTokens } from "../../theme/tokens";
 import { triggerLightHaptic } from "../../utils/haptics";
-import { SectionHeader, ToggleRow } from "./SettingsParts";
+import { SectionHeader, ToggleRow, SettingsCard } from "./SettingsParts";
 
 /** Sound, haptics and reduce motion. Haptics and motion are stored preferences that apply at once. */
 export function ExperienceSection() {
@@ -13,7 +12,7 @@ export function ExperienceSection() {
   const [soundEnabled, setSoundEnabled] = React.useState(true);
 
   return (
-    <Card variant="glass" style={{ marginBottom: commonTokens.spacing.lg }}>
+    <SettingsCard>
       <SectionHeader icon="speaker-multiple" title={t("experience")} />
       <ToggleRow
         label={t("sound")}
@@ -51,6 +50,6 @@ export function ExperienceSection() {
         switchTestID="toggle-reduce-motion"
         rowTestID="section-reduce-motion"
       />
-    </Card>
+    </SettingsCard>
   );
 }

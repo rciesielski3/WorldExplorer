@@ -3,9 +3,8 @@ import { AccessibilityInfo, ActivityIndicator, Text, TouchableOpacity, View } fr
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
 import { usePremium } from "../../context/PremiumContext";
-import { Card } from "../../src/components/ui/Card";
 import { commonTokens } from "../../theme/tokens";
-import { NoticeDialog, Notice, SectionHeader } from "./SettingsParts";
+import { NoticeDialog, Notice, SectionHeader, SettingsCard } from "./SettingsParts";
 
 const { spacing, typography, borderRadius, touchTarget } = commonTokens;
 
@@ -60,8 +59,13 @@ export function PremiumCard() {
   };
 
   return (
-    <Card variant="glass" style={{ marginBottom: spacing.lg }}>
-      <SectionHeader icon="star" title={t("premium")} iconColor={theme.colors.amber} />
+    <SettingsCard>
+      <SectionHeader
+        icon="star"
+        title={t("premium")}
+        iconColor={theme.colors.amber}
+        iconBackground={theme.colors.amberBg}
+      />
       <Text
         style={{
           fontSize: typography.bodyMd.fontSize,
@@ -142,6 +146,6 @@ export function PremiumCard() {
         </View>
       ) : null}
       <NoticeDialog notice={notice} onClose={() => setNotice(null)} />
-    </Card>
+    </SettingsCard>
   );
 }
