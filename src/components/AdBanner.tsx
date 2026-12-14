@@ -49,9 +49,10 @@ interface AdSlotProps {
 
 /**
  * One ad request. While it is pending the slot already takes the loaded size,
- * without a background, so nothing shifts under the finger when the ad arrives
- * and the ad view counts as on screen. It collapses only if no ad ever loaded:
- * after a failed refresh Android keeps showing the previous creative.
+ * without a background, so nothing shifts under the finger when the ad arrives.
+ * If no ad ever loads the banner is removed, so no hidden ad view can refresh or
+ * pop in; a new width bucket or mount requests again. A failed refresh keeps the
+ * displayed ad: Android keeps showing the previous creative.
  */
 const AdSlot = ({ unitId, bottomSpacing }: AdSlotProps) => {
   const [status, setStatus] = useState<AdStatus>("pending");
@@ -65,18 +66,18 @@ const AdSlot = ({ unitId, bottomSpacing }: AdSlotProps) => {
     setStatus((current) => (current === "loaded" ? current : "failed"));
   };
 
+  if (status === "failed") {
+    return null;
+  }
+
   return (
     <View
       collapsable={false}
-      style={
-        status === "failed"
-          ? styles.collapsedContainer
-          : [
-              styles.container,
-              status === "loaded" && styles.loadedContainer,
-              { marginBottom: bottomSpacing },
-            ]
-      }
+      style={[
+        styles.container,
+        status === "loaded" && styles.loadedContainer,
+        { marginBottom: bottomSpacing },
+      ]}
     >
       <BannerAd
         unitId={unitId}
@@ -128,12 +129,6 @@ const styles = StyleSheet.create({
   },
   loadedContainer: {
     backgroundColor: fixedColors.adBannerBackground,
-  },
-  collapsedContainer: {
-    alignItems: "center",
-    height: 0,
-    overflow: "hidden",
-    width: "100%",
   },
 });
 

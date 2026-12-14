@@ -78,13 +78,6 @@ const wrapperStyle = (toJSON: () => unknown) => {
   return StyleSheet.flatten(root.props.style as never) as Record<string, unknown>;
 };
 
-const expectCollapsed = (style: Record<string, unknown>) => {
-  expect(style).toMatchObject({ height: 0, overflow: "hidden" });
-  for (const prop of ["backgroundColor", "minHeight", "paddingVertical", "marginBottom"]) {
-    expect(style[prop]).toBeUndefined();
-  }
-};
-
 /** The space a loaded banner takes; identical while pending so nothing shifts. */
 const slotGeometry = {
   minHeight: 64,
@@ -213,13 +206,12 @@ describe("AdBanner", () => {
     expect(mockMount).toHaveBeenCalledTimes(1);
   });
 
-  it("collapses when the first request fails and logs the code and message", () => {
+  it("removes the banner when the first request fails and logs the code and message", () => {
     setWidth(400);
     const { toJSON, queryByTestId } = render(<AdBanner />);
     failAd();
-    expectCollapsed(wrapperStyle(toJSON));
-    expect(queryByTestId("banner-ad")).toBeTruthy();
-    expect(mockMount).toHaveBeenCalledTimes(1);
+    expect(queryByTestId("banner-ad")).toBeNull();
+    expect(toJSON()).toBeNull();
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledWith("Banner ad failed to load", {
       context: "AdBanner",
@@ -228,20 +220,43 @@ describe("AdBanner", () => {
     });
   });
 
-  it("shows the ad when a later request succeeds after a failure", () => {
+  it("does not request again after a failure while the width bucket is unchanged", () => {
+    setWidth(400);
+    const { toJSON, rerender } = render(<AdBanner />);
+    failAd();
+    setWidth(410);
+    rerender(<AdBanner />);
+    expect(toJSON()).toBeNull();
+    expect(mockMount).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes a fresh request on the next mount after a failure", () => {
+    setWidth(400);
+    const first = render(<AdBanner />);
+    failAd();
+    first.unmount();
+    const { toJSON } = render(<AdBanner />);
+    expectPending(wrapperStyle(toJSON));
+    expect(mockMount).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the wrapper out of Android view flattening while pending and loaded", () => {
     setWidth(400);
     const { toJSON } = render(<AdBanner />);
-    failAd();
+    const collapsable = () => (toJSON() as { props: { collapsable?: boolean } }).props.collapsable;
+    expect(collapsable()).toBe(false);
     loadAd();
-    expectShown(wrapperStyle(toJSON));
+    expect(collapsable()).toBe(false);
   });
 
   it("keeps a displayed ad visible when a refresh fails, and logs it", () => {
     setWidth(400);
-    const { toJSON } = render(<AdBanner />);
+    const { toJSON, queryByTestId } = render(<AdBanner />);
     loadAd();
     failAd();
     expectShown(wrapperStyle(toJSON));
+    expect(queryByTestId("banner-ad")).toBeTruthy();
+    expect(mockMount).toHaveBeenCalledTimes(1);
     expect(logger.warn).toHaveBeenCalledTimes(1);
   });
 
@@ -261,6 +276,7 @@ describe("AdBanner", () => {
     setWidth(700);
     rerender(<AdBanner />);
     expectPending(wrapperStyle(toJSON));
+    expect(mockMount).toHaveBeenCalledTimes(2);
   });
 
   it("renders nothing for a premium user", () => {
