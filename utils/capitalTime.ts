@@ -272,7 +272,7 @@ const CAPITAL_STANDARD_OFFSETS: Record<string, number> = {
   FM: 11,
   FR: 1,
   GB: 0,
-  GL: -3,
+  GL: -2,
   ID: 7,
   KI: 12,
   KZ: 5,
