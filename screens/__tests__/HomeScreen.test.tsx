@@ -421,6 +421,36 @@ describe("HomeScreen", () => {
     });
   });
 
+  describe("local midnight while Home stays open", () => {
+    afterEach(() => jest.useRealTimers());
+
+    it("rolls over the week row and picks a new daily challenge", async () => {
+      await AsyncStorage.clear();
+      const getSessions = jest.fn(() => []);
+      (useQuizHistory as jest.Mock).mockReturnValue({
+        getStats: () => ({ ...defaultStats, currentStreak: 2 }),
+        getSessions,
+        addQuizSession: jest.fn(),
+        clearHistory: jest.fn(),
+        isLoading: false,
+      });
+      jest.useFakeTimers().setSystemTime(new Date(2026, 11, 9, 23, 59, 58));
+      renderHomeScreen();
+      await act(async () => {});
+      const storedDate = async () =>
+        JSON.parse((await AsyncStorage.getItem("worldexplorer_daily_challenge"))!).dateKey;
+      expect(await storedDate()).toBe("2026-12-09");
+      getSessions.mockClear();
+
+      await act(async () => {
+        jest.advanceTimersByTime(4000);
+      });
+
+      expect(getSessions).toHaveBeenCalled();
+      expect(await storedDate()).toBe("2026-12-10");
+    });
+  });
+
   describe("greeting follows the local time of day", () => {
     afterEach(() => jest.useRealTimers());
 

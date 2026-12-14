@@ -14,7 +14,7 @@ import { getDailyCountry } from "../utils/dailyCountry";
 import { fetchCountries } from "../utils/countries";
 import { useQuizHistory } from "../context/QuizHistoryContext";
 import { logger } from "../utils/logger";
-import { getTodayChallenge } from "../utils/dailyChallenge";
+import { getTodayChallenge, toLocalDateKey } from "../utils/dailyChallenge";
 import { HeroDailyCountry } from "../src/components/ui/HeroDailyCountry";
 import { Skeleton } from "../src/components/ui/Skeleton";
 import { useScreenActive } from "../hooks/useScreenActive";
@@ -180,6 +180,10 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       .finally(() => setIsDailyCountryLoading(false));
   }, []);
 
+  // Home stays mounted, so the challenge is reloaded when the local day changes
+  // (`useGreeting` re-renders the screen at midnight).
+  const todayKey = toLocalDateKey(Date.now());
+
   React.useEffect(() => {
     const loadChallenge = async () => {
       try {
@@ -196,7 +200,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       }
     };
     loadChallenge();
-  }, []);
+  }, [todayKey]);
 
   const handleDailyChallengePress = () => {
     // Open the country-of-the-day details first; the quiz is started from
