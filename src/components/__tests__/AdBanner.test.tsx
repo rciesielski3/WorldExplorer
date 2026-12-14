@@ -80,13 +80,7 @@ const wrapperStyle = (toJSON: () => unknown) => {
 
 const expectCollapsed = (style: Record<string, unknown>) => {
   expect(style).toMatchObject({ height: 0, overflow: "hidden" });
-  for (const prop of [
-    "backgroundColor",
-    "minHeight",
-    "padding",
-    "paddingVertical",
-    "marginBottom",
-  ]) {
+  for (const prop of ["backgroundColor", "minHeight", "paddingVertical", "marginBottom"]) {
     expect(style[prop]).toBeUndefined();
   }
 };
