@@ -87,7 +87,9 @@ describe.each(MODES)("SegmentedControl (%s)", (mode) => {
       />,
       mode,
     );
-    expect(StyleSheet.flatten((await findByTestId("segmented-indicator")).props.style).opacity).toBe(0);
+    expect(
+      StyleSheet.flatten((await findByTestId("segmented-indicator")).props.style).opacity,
+    ).toBe(0);
     const radios = await findAllByRole("radio");
     expect(radios.every((r) => !r.props.accessibilityState?.checked)).toBe(true);
   });
