@@ -306,7 +306,6 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   const factsError = React.useMemo(() => createApiError("NETWORK", t("errorGeneric")), [t]);
 
   const countryName = getLocalizedCountryName(country, i18n.language);
-  const capital = country.capital ?? t("noData");
   const currencies = formatCurrencies(country.currencies);
   const languages = formatLanguages(country.languages);
   // The bundled facts are English only: hide them rather than under a localized title.

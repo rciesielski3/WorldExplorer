@@ -964,7 +964,7 @@ describe("CountryDetailsScreen interaction gaps", () => {
       ["dark", darkTheme],
     ])("keeps filled button labels at 4.5:1 (%s)", async (mode, theme) => {
       await AsyncStorage.setItem("app_theme_preference", mode);
-      const { getByRole, getAllByRole, getByText } = renderScreen(germanyFixture);
+      const { getByRole, getAllByRole } = renderScreen(germanyFixture);
       await act(async () => {});
       const colorOf = (node: { props: { style?: unknown } }) =>
         StyleSheet.flatten(node.props.style as never) as {
