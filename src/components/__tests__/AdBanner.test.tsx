@@ -279,6 +279,41 @@ describe("AdBanner", () => {
     expect(mockMount).toHaveBeenCalledTimes(2);
   });
 
+  it("removes a displayed ad as soon as the user becomes premium", () => {
+    setWidth(400);
+    const { toJSON, rerender } = render(<AdBanner />);
+    loadAd();
+    expectShown(wrapperStyle(toJSON));
+    mockUsePremium.mockReturnValue({ isPremium: true, isLoading: false });
+    rerender(<AdBanner />);
+    expect(toJSON()).toBeNull();
+  });
+
+  it("removes a displayed ad when consent is withdrawn", () => {
+    setWidth(400);
+    const { toJSON, rerender } = render(<AdBanner />);
+    loadAd();
+    expectShown(wrapperStyle(toJSON));
+    mockUseAdsConsent.mockReturnValue({ canRequestAds: false });
+    rerender(<AdBanner />);
+    expect(toJSON()).toBeNull();
+  });
+
+  it.each([
+    ["a load", loadAd],
+    ["a failed request", failAd],
+  ])("starts a fresh pending request when consent returns after %s", (_, settle) => {
+    setWidth(400);
+    const { toJSON, rerender } = render(<AdBanner />);
+    settle();
+    mockUseAdsConsent.mockReturnValue({ canRequestAds: false });
+    rerender(<AdBanner />);
+    mockUseAdsConsent.mockReturnValue({ canRequestAds: true });
+    rerender(<AdBanner />);
+    expectPending(wrapperStyle(toJSON));
+    expect(mockMount).toHaveBeenCalledTimes(2);
+  });
+
   it("renders nothing for a premium user", () => {
     setWidth(400);
     mockUsePremium.mockReturnValue({ isPremium: true, isLoading: false });
