@@ -126,6 +126,8 @@ export function FloatingNavBar({
         <Animated.View
           testID={`${testID}-pill`}
           pointerEvents="none"
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
           style={[
             {
               position: "absolute",

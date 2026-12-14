@@ -857,7 +857,9 @@ describe("FloatingNavBar Component", () => {
     });
 
     const pillStyle = (bar: ReturnType<typeof renderBar>) =>
-      StyleSheet.flatten(bar.getByTestId("nav-bar-pill").props.style);
+      StyleSheet.flatten(
+        bar.getByTestId("nav-bar-pill", { includeHiddenElements: true }).props.style,
+      );
     const layoutRow = (bar: ReturnType<typeof renderBar>) => {
       const row = bar.getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
       fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
@@ -933,6 +935,14 @@ describe("FloatingNavBar Component", () => {
       } finally {
         rtl.restore();
       }
+    });
+
+    it("keeps the decorative pill away from screen readers", async () => {
+      const bar = renderBar("home");
+      await act(async () => {});
+      const pill = bar.getByTestId("nav-bar-pill", { includeHiddenElements: true });
+      expect(pill.props.accessibilityElementsHidden).toBe(true);
+      expect(pill.props.importantForAccessibility).toBe("no-hide-descendants");
     });
 
     it("hides the pill when the route is not in the bar", async () => {
