@@ -223,8 +223,6 @@
   "clearComparisonConfirm": "Clear",
   "a11yRemoveComparisonCountry": "Remove {{name}} from comparison",
   "errorCode": "Code: {{code}}",
-  "retrying": "Retrying...",
-  "retryAttempt": "Attempt {{count}} of {{max}}",
   "errorGeneric": "An error occurred. Please try again.",
   "comparisonEmptyTitle": "Nothing to compare yet",
   "comparisonEmptyHint": "Add two or three countries to see them side by side.",

@@ -4,7 +4,6 @@ import { render, fireEvent, act } from "@testing-library/react-native";
 import { ThemeProvider } from "../../../../context/ThemeContext";
 import { SearchBar } from "../SearchBar";
 import { Card } from "../Card";
-import { RetryErrorBanner } from "../RetryErrorBanner";
 import { DailyChallengeCard } from "../DailyChallengeCard";
 import { getCountryByCode } from "../../../../utils/countries";
 // Side effect: initializes the shared i18next instance (default "en").
@@ -47,22 +46,6 @@ describe("Accessibility labels", () => {
     fireEvent.press(card);
     expect(onPress).toHaveBeenCalled();
     expect(getByTestId("static-card").props.accessibilityRole).toBeUndefined();
-  });
-
-  it("RetryErrorBanner labels retry and dismiss actions", async () => {
-    const onRetry = jest.fn();
-    const onDismiss = jest.fn();
-    const { getByLabelText } = render(
-      <ThemeProvider>
-        <RetryErrorBanner visible error="Oops" onRetry={onRetry} onDismiss={onDismiss} />
-      </ThemeProvider>,
-    );
-    await act(async () => {});
-
-    fireEvent.press(getByLabelText("Retry"));
-    fireEvent.press(getByLabelText("Dismiss"));
-    expect(onRetry).toHaveBeenCalled();
-    expect(onDismiss).toHaveBeenCalled();
   });
 
   it("DailyChallengeCard button label is the visible text and hint names the country", async () => {

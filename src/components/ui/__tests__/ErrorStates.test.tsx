@@ -3,7 +3,6 @@ import { StyleSheet } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import i18n from "../../../../i18n";
 import ErrorCard from "../ErrorCard";
-import { RetryErrorBanner } from "../RetryErrorBanner";
 import { SkeletonList } from "../SkeletonList";
 import { MODES, renderWithTheme } from "./renderWithTheme";
 import type { ApiError } from "../../../../types/errors";
@@ -110,52 +109,6 @@ describe.each(MODES)("ErrorCard (%s)", (mode) => {
     const { findByTestId } = await renderWithTheme(<ErrorCard error={apiError()} />, mode);
     const card = await findByTestId("error-card");
     expect(card.props.accessibilityLabel).toContain("No connection");
-  });
-});
-
-describe.each(MODES)("RetryErrorBanner (%s)", (mode) => {
-  it("fires onRetry exactly once per tap, label equals visible text", async () => {
-    const onRetry = jest.fn();
-    const { findByRole, getByText } = await renderWithTheme(
-      <RetryErrorBanner visible error="Oops" onRetry={onRetry} />,
-      mode,
-    );
-    const button = await findByRole("button", { name: "Retry" });
-    expect(getByText("Retry")).toBeTruthy();
-    fireEvent.press(button);
-    expect(onRetry).toHaveBeenCalledTimes(1);
-  });
-
-  it("has no fixed height, 48dp buttons and full message", async () => {
-    const { findByTestId, findByText, findByRole } = await renderWithTheme(
-      <RetryErrorBanner visible error={LONG} onRetry={jest.fn()} onDismiss={jest.fn()} />,
-      mode,
-    );
-    const banner = StyleSheet.flatten((await findByTestId("retry-error-banner")).props.style);
-    expect(banner.height).toBeUndefined();
-    expect((await findByText(LONG)).props.numberOfLines).toBeUndefined();
-    for (const name of ["Retry", "Dismiss"]) {
-      const style = StyleSheet.flatten((await findByRole("button", { name })).props.style);
-      expect(style.minHeight).toBeGreaterThanOrEqual(48);
-    }
-  });
-
-  it("shows localized retry progress and hides actions while retrying", async () => {
-    const { findByText, queryByRole } = await renderWithTheme(
-      <RetryErrorBanner visible error="Oops" onRetry={jest.fn()} isRetrying retryCount={1} />,
-      mode,
-    );
-    expect(await findByText("Retrying...")).toBeTruthy();
-    expect(await findByText("Attempt 1 of 3")).toBeTruthy();
-    expect(queryByRole("button", { name: "Retry" })).toBeNull();
-  });
-
-  it("renders nothing when not visible", async () => {
-    const { queryByTestId } = await renderWithTheme(
-      <RetryErrorBanner visible={false} onRetry={jest.fn()} />,
-      mode,
-    );
-    expect(queryByTestId("retry-error-banner")).toBeNull();
   });
 });
 
