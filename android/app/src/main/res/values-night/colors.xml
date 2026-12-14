@@ -1,1 +1,5 @@
-<resources/>
+<resources>
+  <!-- Match fixedColors.splashDark.background in theme/tokens.ts. -->
+  <color name="splashscreen_background">#0d1117</color>
+  <color name="app_window_background">#0d1117</color>
+</resources>

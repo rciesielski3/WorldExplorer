@@ -21,6 +21,17 @@ module.exports = {
       backgroundColor: "#ffffff",
     },
     android: {
+      // Replaces the top-level splash on Android, the only place prebuild reads `dark` from.
+      // The colours match fixedColors.splash / splashDark in theme/tokens.ts.
+      splash: {
+        image: "./assets/world.png",
+        resizeMode: "contain",
+        backgroundColor: "#ffffff",
+        dark: {
+          image: "./assets/world.png",
+          backgroundColor: "#0D1117",
+        },
+      },
       package: "com.adateo.WorldExplorer",
       versionCode: 158, // keep in sync with android/app/build.gradle (enforced by test)
       permissions: ["com.google.android.gms.permission.AD_ID", "com.android.vending.BILLING"],

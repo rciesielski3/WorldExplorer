@@ -185,6 +185,16 @@ describe("MapScreen polish", () => {
       await renderMap({ mode: "dark" });
       expect(mockMapProps.customMapStyle).toBeUndefined();
     });
+
+    // Apple Maps ignores customMapStyle; an explicit value stops it following the OS.
+    it.each(["light", "dark"] as const)(
+      "makes the iOS map follow the %s app theme",
+      async (mode) => {
+        setOS("ios");
+        await renderMap({ mode });
+        expect(mockMapProps.userInterfaceStyle).toBe(mode);
+      },
+    );
   });
 
   describe("marker", () => {
@@ -285,6 +295,31 @@ describe("MapScreen polish", () => {
       expect(queryByTestId("map-info-card")).toBeNull();
       expect(withSpring).not.toHaveBeenCalled();
       expect(withTiming).not.toHaveBeenCalled();
+    });
+
+    it("pads the card content clear of the close control", async () => {
+      const { getByTestId, getByLabelText } = await renderMap();
+      fireEvent.press(getByTestId("map-marker"));
+      const close = StyleSheet.flatten(getByLabelText("Close country information").props.style);
+      const card = StyleSheet.flatten(getByTestId("map-info-card").props.style);
+      const content = StyleSheet.flatten(getByTestId("map-info-card-content").props.style);
+      expect(card.padding + content.paddingRight).toBeGreaterThanOrEqual(
+        close.right + close.minWidth,
+      );
+      expect(content.paddingRight).toBe(28);
+      expect([close.top, close.right]).toEqual([4, 4]);
+    });
+
+    it("slides the hidden card 400dp down and rests it in place when shown", async () => {
+      const { getByTestId } = await renderMap();
+      fireEvent.press(getByTestId("map-marker"));
+      const progress = cardProgress();
+      const calls = (useAnimatedStyle as jest.Mock).mock.calls;
+      const worklet = calls[calls.length - 1][0] as () => { transform: unknown };
+      progress.value = 0;
+      expect(worklet().transform).toEqual([{ translateY: 400 }]);
+      progress.value = 1;
+      expect(worklet().transform).toEqual([{ translateY: 0 }]);
     });
 
     it("close control is at least 48dp", async () => {
