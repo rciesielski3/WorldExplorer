@@ -11,7 +11,8 @@ export interface ConfirmDialogProps {
   title: string;
   message?: string;
   confirmLabel: string;
-  cancelLabel: string;
+  /** Without it there is no cancel button: a one-button notice. */
+  cancelLabel?: string;
   /** Styles the confirm button with the danger token. */
   destructive?: boolean;
   onConfirm: () => void;
@@ -79,18 +80,20 @@ export function ConfirmDialog({
             <Text style={[styles.message, { color: colors.textSubtle }]}>{message}</Text>
           ) : null}
           <View style={styles.actions}>
-            <Pressable
-              testID="confirm-dialog-cancel"
-              accessibilityRole="button"
-              accessibilityLabel={cancelLabel}
-              onPress={onCancel}
-              style={[
-                styles.button,
-                { backgroundColor: colors.surfaceVariant, borderColor: colors.border },
-              ]}
-            >
-              <Text style={[styles.buttonText, { color: colors.text }]}>{cancelLabel}</Text>
-            </Pressable>
+            {cancelLabel ? (
+              <Pressable
+                testID="confirm-dialog-cancel"
+                accessibilityRole="button"
+                accessibilityLabel={cancelLabel}
+                onPress={onCancel}
+                style={[
+                  styles.button,
+                  { backgroundColor: colors.surfaceVariant, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.buttonText, { color: colors.text }]}>{cancelLabel}</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               testID="confirm-dialog-confirm"
               accessibilityRole="button"

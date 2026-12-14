@@ -93,7 +93,8 @@ describe("DangerZone (reset data)", () => {
       fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
     });
     await act(async () => {
-      fireEvent.press(view.getByTestId("confirm-dialog-cancel"));
+      // The notice has one button.
+      fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
     });
     await act(async () => {
       fireEvent.press(view.getByLabelText(en.resetData));

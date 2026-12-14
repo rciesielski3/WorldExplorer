@@ -123,7 +123,6 @@ export function NoticeDialog({ notice, onClose }: { notice: Notice | null; onClo
       title={shown?.title ?? ""}
       message={shown?.message}
       confirmLabel={t("ok")}
-      cancelLabel={t("close")}
       onConfirm={onClose}
       onCancel={onClose}
     />
