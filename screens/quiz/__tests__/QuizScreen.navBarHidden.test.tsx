@@ -1,11 +1,12 @@
 import "react-native-gesture-handler/jestSetup";
 import React from "react";
-import { BackHandler, StyleSheet, Text, View } from "react-native";
+import { AppState, BackHandler, StyleSheet, Text, View } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import QuizScreen from "../QuizScreen";
+import QuizResultsScreen from "../QuizResultsScreen";
 import { AppNavBar } from "../../../src/components/Navigation/AppNavBar";
 import { ThemeProvider } from "../../../context/ThemeContext";
 import { useIsQuizInProgress } from "../../../hooks/useQuizInProgress";
@@ -53,7 +54,7 @@ const renderApp = async () => {
         <Stack.Navigator screenOptions={{ headerShown: false, animation: "none" }}>
           <Stack.Screen name="Home" component={Stub} />
           <Stack.Screen name="Quiz" component={QuizScreen} />
-          <Stack.Screen name="QuizResults" component={Stub} />
+          <Stack.Screen name="QuizResults" component={QuizResultsScreen} />
           <Stack.Screen name="Settings" component={Stub} />
         </Stack.Navigator>
         <AppNavBar navigationRef={ref} routeName={routeName} />
@@ -184,6 +185,50 @@ describe("QuizScreen nav bar while answering", () => {
     expect(app.ref.getCurrentRoute()?.name).toBe("Quiz");
     expect(app.inProgress()).toBe(true);
     expect(app.barShown()).toBe(false);
+  });
+
+  it("keeps the bar hidden while the app is in the background", async () => {
+    const listeners: Array<(state: "background") => void> = [];
+    // The preset's AppState is already a mock, and restoring a spy would empty it.
+    const subscribe = AppState.addEventListener as jest.Mock;
+    const original = subscribe.getMockImplementation();
+    subscribe.mockImplementation((_type, handler) => {
+      listeners.push(handler);
+      return { remove: jest.fn() };
+    });
+    const app = await renderApp();
+    await app.openQuiz({ practiceQuestions });
+
+    // The quiz is still the screen on top, unlike a blur.
+    await app.go(() => listeners.forEach((listener) => listener("background")));
+
+    expect(app.inProgress()).toBe(true);
+    expect(app.barShown()).toBe(false);
+    subscribe.mockImplementation(original!);
+  });
+
+  // "Play Again" replaces the results, leaving the finished quiz screen under the
+  // new one: the only way two quiz screens are mounted at once.
+  it("hides the bar for a run replayed from the results, not for the one beneath", async () => {
+    const app = await renderApp();
+    await app.openQuiz({ countryQuiz: "CH" });
+    await app.finish();
+    await app.press("View answers");
+    await app.go(() => fireEvent.press(app.screen.getByLabelText("Play Again")));
+
+    expect(app.ref.getRootState()?.routes.map((route) => route.name)).toEqual([
+      "Home",
+      "Quiz",
+      "Quiz",
+    ]);
+    expect(app.inProgress()).toBe(true);
+    expect(app.barShown()).toBe(false);
+
+    await app.go(() => app.ref.goBack());
+
+    expect(app.screen.getByText("View answers")).toBeTruthy();
+    expect(app.inProgress()).toBe(false);
+    expect(app.barShown()).toBe(true);
   });
 
   it("leaves the quiz through the top bar back button", async () => {
