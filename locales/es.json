@@ -204,7 +204,6 @@
   "didYouKnow": "¿Sabías que…?",
   "populationWorldShare": "≈ {{percent}} % de la población mundial",
   "populationWorldShareTiny": "Menos del {{percent}} % de la población mundial",
-  "compareCountry": "Comparar",
   "a11yCompareCountry": "Comparar {{name}}",
   "regionPolar": "Polar",
   "regionAntarctic": "Antártida",

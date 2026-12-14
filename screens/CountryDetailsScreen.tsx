@@ -92,6 +92,7 @@ interface CountryHeaderProps {
   name: string;
   isFavorite: boolean;
   onToggleFavorite: () => void;
+  onCompare: () => void;
 }
 
 /**
@@ -99,7 +100,13 @@ interface CountryHeaderProps {
  * text keeps its contrast. The flag floats while the screen is active and
  * motion is not reduced; nothing else on the screen loops.
  */
-function CountryHeader({ country, name, isFavorite, onToggleFavorite }: CountryHeaderProps) {
+function CountryHeader({
+  country,
+  name,
+  isFavorite,
+  onToggleFavorite,
+  onCompare,
+}: CountryHeaderProps) {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { reduced, entering } = useMotion();
@@ -152,20 +159,32 @@ function CountryHeader({ country, name, isFavorite, onToggleFavorite }: CountryH
         ) : (
           <View />
         )}
-        <TouchableOpacity
-          onPress={onToggleFavorite}
-          activeOpacity={0.6}
-          style={headerStyles.heart}
-          testID="favorite-btn"
-          accessibilityRole="button"
-          accessibilityLabel={isFavorite ? t("removeFromFavorites") : t("addToFavorites")}
-        >
-          <MaterialCommunityIcons
-            name={isFavorite ? "heart" : "heart-outline"}
-            size={26}
-            color={colors.onAccent}
-          />
-        </TouchableOpacity>
+        <View style={headerStyles.actions}>
+          <TouchableOpacity
+            onPress={onCompare}
+            activeOpacity={0.6}
+            style={headerStyles.action}
+            testID="compare-btn"
+            accessibilityRole="button"
+            accessibilityLabel={t("a11yCompareCountry", { name })}
+          >
+            <MaterialCommunityIcons name="compare-horizontal" size={26} color={colors.onAccent} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={onToggleFavorite}
+            activeOpacity={0.6}
+            style={headerStyles.action}
+            testID="favorite-btn"
+            accessibilityRole="button"
+            accessibilityLabel={isFavorite ? t("removeFromFavorites") : t("addToFavorites")}
+          >
+            <MaterialCommunityIcons
+              name={isFavorite ? "heart" : "heart-outline"}
+              size={26}
+              color={colors.onAccent}
+            />
+          </TouchableOpacity>
+        </View>
       </View>
       <Animated.View testID="country-header-flag" style={[headerStyles.flagWrap, flagStyle]}>
         <Image
@@ -206,7 +225,8 @@ const headerStyles = StyleSheet.create({
     paddingVertical: commonTokens.spacing.xs,
   },
   pillText: { ...commonTokens.typography.titleMd },
-  heart: {
+  actions: { flexDirection: "row" },
+  action: {
     minWidth: commonTokens.touchTarget.minimum,
     minHeight: commonTokens.touchTarget.minimum,
     alignItems: "center",
@@ -233,8 +253,12 @@ const detailStyles = StyleSheet.create({
   },
   didYouKnowTitle: { ...commonTokens.typography.titleMd },
   didYouKnowText: { ...commonTokens.typography.bodyMd, marginTop: commonTokens.spacing.xs },
-  compareButton: {
-    borderWidth: 1,
+  // Overrides the shared, roomier `button` style; a minimum height so large fonts still fit.
+  ctaButton: {
+    minHeight: commonTokens.touchTarget.minimum,
+    justifyContent: "center",
+    paddingVertical: commonTokens.spacing.sm,
+    paddingHorizontal: commonTokens.spacing.md,
     marginBottom: 0,
   },
 });
@@ -371,6 +395,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
             name={countryName}
             isFavorite={favorite}
             onToggleFavorite={handleToggleFavorite}
+            onCompare={handleCompare}
           />
 
           <View style={styles.countryTabRow}>
@@ -497,9 +522,9 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
             </View>
           )}
 
-          <View style={styles.countryCtaSection}>
+          <View testID="country-actions" style={styles.countryCtaSection}>
             <TouchableOpacity
-              style={[styles.button, styles.countryQuizButton]}
+              style={[styles.button, styles.countryQuizButton, detailStyles.ctaButton]}
               onPress={handleNavigateToQuiz}
               accessibilityRole="button"
               accessibilityLabel={t("testKnowledge")}
@@ -512,7 +537,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.button, styles.countryMapButton]}
+              style={[styles.button, styles.countryMapButton, detailStyles.ctaButton]}
               onPress={handleShowOnMap}
               accessibilityRole="button"
               accessibilityLabel={t("showOnMap")}
@@ -521,30 +546,6 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
               <View style={styles.countryCtaContent}>
                 <MaterialCommunityIcons name="map-marker" size={20} color={theme.colors.onFill} />
                 <Text style={styles.buttonText}>{t("showOnMap")}</Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              testID="compare-btn"
-              style={[
-                styles.button,
-                detailStyles.compareButton,
-                { backgroundColor: "transparent", borderColor: theme.colors.button },
-              ]}
-              onPress={handleCompare}
-              accessibilityRole="button"
-              accessibilityLabel={t("a11yCompareCountry", { name: countryName })}
-              activeOpacity={0.82}
-            >
-              <View style={styles.countryCtaContent}>
-                <MaterialCommunityIcons
-                  name="compare-horizontal"
-                  size={20}
-                  color={theme.colors.text}
-                />
-                <Text style={[styles.buttonText, { color: theme.colors.text }]}>
-                  {t("compareCountry")}
-                </Text>
               </View>
             </TouchableOpacity>
           </View>

@@ -598,7 +598,7 @@ export const getStyles = (theme: Theme) =>
       marginTop: 4,
     },
     countryCtaSection: {
-      gap: 10,
+      gap: commonTokens.spacing.sm,
       marginTop: 8,
     },
     countryQuizButton: {

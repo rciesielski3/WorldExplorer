@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, type ViewStyle } from "react-native";
-import { render, fireEvent, act, cleanup } from "@testing-library/react-native";
+import { render, fireEvent, act, cleanup, within } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -510,9 +510,14 @@ describe("CountryDetailsScreen info tab", () => {
 
     const compare = getByLabelText("Compare Germany");
     expect(compare.props.accessibilityRole).toBe("button");
-    // WCAG 2.5.3: the visible text is part of the accessible name.
-    expect(compare.props.accessibilityLabel).toContain("Compare");
-    fireEvent.press(getByTestId("compare-btn"));
+    // An icon button next to the favourite heart, not a call-to-action.
+    const header = within(getByTestId("country-header"));
+    expect(header.getByTestId("favorite-btn")).toBeTruthy();
+    const button = header.getByTestId("compare-btn");
+    const size = StyleSheet.flatten(button.props.style);
+    expect(size.minWidth).toBeGreaterThanOrEqual(48);
+    expect(size.minHeight).toBeGreaterThanOrEqual(48);
+    fireEvent.press(button);
 
     expect(mockNavigate).toHaveBeenCalledWith("Comparison", { initialCountries: [germanyFixture] });
   });
@@ -1038,5 +1043,24 @@ describe("CountryDetailsScreen compare button label", () => {
     await act(async () => {});
 
     expect(getByTestId("compare-btn").props.accessibilityLabel).toBe(label);
+  });
+});
+
+describe("CountryDetailsScreen action buttons", () => {
+  it("are compact: 48dp minimum, small padding and gaps", async () => {
+    const { getByLabelText, getByTestId, queryByText } = renderScreen();
+    await act(async () => {});
+
+    for (const label of ["Test Your Knowledge", "Show on map"]) {
+      const style = StyleSheet.flatten(getByLabelText(label).props.style);
+      expect(style.minHeight).toBe(48);
+      expect(style.paddingVertical).toBeLessThanOrEqual(8);
+      expect(style.marginBottom).toBe(0);
+      expect(style.height).toBeUndefined();
+    }
+    const section = StyleSheet.flatten(getByTestId("country-actions").props.style);
+    expect(section.gap).toBeLessThanOrEqual(8);
+    // Compare moved to the header.
+    expect(queryByText("Compare")).toBeNull();
   });
 });
