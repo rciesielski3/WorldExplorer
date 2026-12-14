@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonText: {
-    fontSize: 14,
-    fontWeight: "600",
+    ...commonTokens.typography.button,
+    textAlign: "center",
   },
 });

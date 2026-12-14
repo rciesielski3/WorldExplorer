@@ -49,10 +49,8 @@ export function AboutSection() {
           >
             <Text
               style={{
-                fontSize: typography.bodyLg.fontSize,
-                fontFamily: typography.bodyLg.fontFamily,
+                ...typography.button,
                 color: theme.colors.text,
-                fontWeight: "600",
               }}
             >
               {t("privacyOptions")}

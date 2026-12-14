@@ -285,8 +285,8 @@ const localStyles = StyleSheet.create({
     paddingVertical: commonTokens.spacing.sm,
   },
   clearButtonText: {
-    fontFamily: commonTokens.typography.displayMd.fontFamily,
-    fontSize: 15,
+    ...commonTokens.typography.button,
+    textAlign: "center",
   },
 });
 

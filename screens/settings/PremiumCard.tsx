@@ -55,9 +55,7 @@ export function PremiumCard() {
   };
 
   const buttonText = {
-    fontSize: typography.bodyLg.fontSize,
-    fontFamily: typography.bodyLg.fontFamily,
-    fontWeight: "600" as const,
+    ...typography.button,
     textAlign: "center" as const,
   };
 

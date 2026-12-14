@@ -102,8 +102,8 @@ export const getStyles = (theme: Theme) =>
     homeActionSubtitle: {
       color: theme.colors.textSubtle,
       fontFamily: commonTokens.typography.bodyMd.fontFamily,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: commonTokens.typography.buttonSmall.fontSize,
+      lineHeight: commonTokens.typography.buttonSmall.lineHeight,
       marginTop: 4,
     },
     innerContainer: {
@@ -368,9 +368,8 @@ export const getStyles = (theme: Theme) =>
       marginBottom: commonTokens.spacing.sm,
     },
     regionFilterChipText: {
+      ...commonTokens.typography.buttonSmall,
       color: theme.colors.text,
-      fontFamily: commonTokens.typography.displayMd.fontFamily,
-      fontSize: 13,
     },
     regionFilterChipTextActive: {
       color: theme.colors.onFill,
@@ -468,9 +467,8 @@ export const getStyles = (theme: Theme) =>
       borderColor: theme.colors.button,
     },
     countryTabText: {
+      ...commonTokens.typography.buttonSmall,
       color: theme.colors.text,
-      fontFamily: commonTokens.typography.displayMd.fontFamily,
-      fontSize: 13,
     },
     countryTabTextActive: {
       color: theme.colors.buttonText,
@@ -546,6 +544,7 @@ export const getStyles = (theme: Theme) =>
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
+      flexShrink: 1,
     },
     // Enhanced CountryDetailsScreen styles for Material Design 3
     countryTopBar: {
@@ -814,9 +813,10 @@ export const getStyles = (theme: Theme) =>
       marginBottom: 8,
     },
     buttonText: {
+      ...commonTokens.typography.button,
       color: theme.colors.buttonText,
-      fontFamily: commonTokens.typography.displayMd.fontFamily,
-      fontSize: 15,
+      textAlign: "center",
+      flexShrink: 1,
     },
     settingItem: {
       flexDirection: "row",

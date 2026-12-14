@@ -141,10 +141,8 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
             >
               <Text
                 style={{
-                  fontSize: typography.bodyLg.fontSize,
-                  fontFamily: typography.bodyLg.fontFamily,
+                  ...typography.button,
                   color: theme.colors.buttonStrong,
-                  fontWeight: "600",
                 }}
               >
                 {notificationSettings.time}
@@ -178,8 +176,7 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
             <Text
               style={{
                 flex: 1,
-                fontSize: typography.bodyLg.fontSize,
-                fontFamily: typography.bodyLg.fontFamily,
+                ...typography.button,
                 color: theme.colors.text,
               }}
             >

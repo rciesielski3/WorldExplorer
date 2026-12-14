@@ -278,8 +278,8 @@ const localStyles = StyleSheet.create({
     alignItems: "center",
   },
   chipText: {
-    fontSize: 12,
-    fontWeight: "600",
+    ...commonTokens.typography.buttonSmall,
+    flexShrink: 1,
   },
   addButton: {
     flexGrow: 1,
@@ -293,7 +293,9 @@ const localStyles = StyleSheet.create({
     minHeight: 48,
   },
   addButtonText: {
-    fontWeight: "600",
+    ...commonTokens.typography.button,
+    textAlign: "center",
+    flexShrink: 1,
   },
   tableContainer: {
     flex: 1,

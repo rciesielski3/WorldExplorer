@@ -40,7 +40,9 @@ export function Button({
 
   const getStyles = () => {
     const baseStyle: ViewStyle = {
-      height: 48,
+      // A minimum, never a fixed height: large fonts grow the button.
+      minHeight: commonTokens.touchTarget.minimum,
+      paddingVertical: commonTokens.spacing.sm,
       minWidth: 48,
       paddingHorizontal: commonTokens.spacing.lg,
       borderRadius: commonTokens.borderRadius.md,
@@ -93,9 +95,8 @@ export function Button({
           <Text
             style={{
               color: getTextColor(),
-              fontSize: commonTokens.typography.label.fontSize,
-              fontFamily: commonTokens.typography.label.fontFamily,
-              fontWeight: "500",
+              ...commonTokens.typography.button,
+              textAlign: "center",
             }}
           >
             {label}

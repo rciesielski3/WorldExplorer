@@ -352,6 +352,6 @@ const styles = StyleSheet.create({
     borderRadius: commonTokens.borderRadius.full,
     overflow: "hidden",
   },
-  ctaText: { ...commonTokens.typography.titleLg },
+  ctaText: { ...commonTokens.typography.button, flexShrink: 1 },
   shimmer: { position: "absolute", left: 0, top: 0, bottom: 0, width: SHIMMER_WIDTH, opacity: 0.3 },
 });

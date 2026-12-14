@@ -512,8 +512,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
                           ) : (
                             <Text
                               style={{
-                                fontSize: commonTokens.typography.bodyMd.fontSize,
-                                fontFamily: commonTokens.typography.bodyMd.fontFamily,
+                                ...commonTokens.typography.button,
                                 color: colors.text,
                               }}
                             >
@@ -759,13 +758,12 @@ const createLocalStyles = (theme: any) =>
       backgroundColor: theme.colors.surfaceSubtle,
     },
     difficultyButtonText: {
-      fontSize: commonTokens.typography.bodyMd.fontSize,
-      fontFamily: commonTokens.typography.bodyMd.fontFamily,
+      ...commonTokens.typography.button,
+      textAlign: "center",
       color: theme.colors.text,
     },
     difficultyButtonTextActive: {
       color: theme.colors.buttonStrong,
-      fontWeight: "700",
     },
   });
 

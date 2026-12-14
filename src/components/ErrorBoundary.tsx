@@ -2,7 +2,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, ScrollView } from "react-native";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { logger } from "../../utils/logger";
-import { fixedColors } from "../../theme/tokens";
+import { commonTokens, fixedColors } from "../../theme/tokens";
 import i18n from "../../i18n";
 
 interface Props {
@@ -135,8 +135,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
               <Text
                 style={{
                   color: fixedColors.errorBoundary.buttonText,
-                  fontSize: 16,
-                  fontWeight: "600",
+                  ...commonTokens.typography.button,
                   textAlign: "center",
                 }}
               >
@@ -163,7 +162,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
               <Text
                 style={{
                   color: fixedColors.errorBoundary.dismissText,
-                  fontSize: 14,
+                  ...commonTokens.typography.button,
                   textAlign: "center",
                 }}
               >

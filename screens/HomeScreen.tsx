@@ -103,8 +103,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           marginBottom: 4,
         },
         statsLabel: {
-          fontSize: 14,
-          fontWeight: "500",
+          ...commonTokens.typography.button,
           color: theme.colors.buttonStrong,
         },
       }),

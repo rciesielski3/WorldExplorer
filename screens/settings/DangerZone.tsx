@@ -70,10 +70,8 @@ export function DangerZone() {
       >
         <Text
           style={{
-            fontSize: typography.bodyLg.fontSize,
-            fontFamily: typography.bodyLg.fontFamily,
+            ...typography.button,
             color: theme.colors.onFill,
-            fontWeight: "600",
           }}
         >
           {t("resetData")}

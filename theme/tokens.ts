@@ -149,6 +149,9 @@ export const commonTokens = {
     bodySm: { fontFamily: "Inter-Regular", fontSize: 11, lineHeight: 16 },
     caption: { fontFamily: "Inter-Regular", fontSize: 10, lineHeight: 14 },
     label: { fontFamily: "Inter-Bold", fontSize: 10, lineHeight: 14, letterSpacing: 0.8 },
+    // Action labels. Nothing tappable is set below 14sp; pills and chips use the small one.
+    button: { fontFamily: "Inter-SemiBold", fontSize: 16, lineHeight: 22 },
+    buttonSmall: { fontFamily: "Inter-SemiBold", fontSize: 14, lineHeight: 20 },
   },
   shadows: {
     sm: {

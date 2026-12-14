@@ -129,11 +129,15 @@ const styles = StyleSheet.create({
   message: { ...typography.bodyLg, marginBottom: spacing.md },
   actions: {
     flexDirection: "row",
+    // Long translations at large font scales wrap instead of leaving the panel.
+    flexWrap: "wrap",
     justifyContent: "flex-end",
     gap: spacing.sm,
     marginTop: spacing.sm,
   },
   button: {
+    flexShrink: 1,
+    paddingVertical: spacing.sm,
     minHeight: commonTokens.touchTarget.minimum,
     minWidth: commonTokens.touchTarget.minimum,
     paddingHorizontal: spacing.md,
@@ -142,5 +146,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  buttonText: { ...typography.titleLg },
+  buttonText: { ...typography.button, textAlign: "center" },
 });

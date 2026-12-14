@@ -227,6 +227,7 @@ function createStyles(colors: ThemeColors) {
     },
     button: {
       flex: 1,
+      paddingVertical: spacing.sm,
       minWidth: 120,
       flexDirection: "row",
       alignItems: "center",
@@ -249,14 +250,12 @@ function createStyles(colors: ThemeColors) {
       marginRight: spacing.xs,
     },
     retryButtonText: {
-      ...typography.titleMd,
+      ...typography.button,
       color: colors.error,
-      fontWeight: "600",
     },
     dismissButtonText: {
-      ...typography.titleMd,
+      ...typography.button,
       color: colors.textSecondary,
-      fontWeight: "600",
     },
   });
 }

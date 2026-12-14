@@ -99,7 +99,6 @@ export function SegmentedControl<T extends string>({
             style={styles.segment}
           >
             <Text
-              numberOfLines={1}
               style={[
                 styles.label,
                 { color: selected ? theme.colors.onFill : theme.colors.textSubtle },
@@ -134,5 +133,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.sm,
   },
-  label: { ...typography.titleMd },
+  label: { ...typography.buttonSmall, textAlign: "center" },
 });
