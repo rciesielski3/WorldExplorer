@@ -40,18 +40,21 @@ export const getAdWidthBucket = (windowWidth: number) => {
   return Math.max(AD_WIDTH_BUCKET, Math.round(capped / AD_WIDTH_BUCKET) * AD_WIDTH_BUCKET);
 };
 
+type AdStatus = "pending" | "loaded" | "failed";
+
 interface AdSlotProps {
   unitId: string;
   bottomSpacing: number;
 }
 
 /**
- * One ad request. The wrapper is clipped to zero height until an ad arrives, so
- * the banner can load without leaving an empty strip. A failed refresh does not
- * collapse it again: Android keeps showing the previous creative.
+ * One ad request. While it is pending the slot already takes the loaded size,
+ * without a background, so nothing shifts under the finger when the ad arrives
+ * and the ad view counts as on screen. It collapses only if no ad ever loaded:
+ * after a failed refresh Android keeps showing the previous creative.
  */
 const AdSlot = ({ unitId, bottomSpacing }: AdSlotProps) => {
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [status, setStatus] = useState<AdStatus>("pending");
 
   const logLoadFailure = (error: Error) => {
     logger.warn("Banner ad failed to load", {
@@ -59,13 +62,20 @@ const AdSlot = ({ unitId, bottomSpacing }: AdSlotProps) => {
       timestamp: new Date().toISOString(),
       metadata: { code: "code" in error ? error.code : undefined, message: error.message },
     });
+    setStatus((current) => (current === "loaded" ? current : "failed"));
   };
 
   return (
     <View
       collapsable={false}
       style={
-        isLoaded ? [styles.container, { marginBottom: bottomSpacing }] : styles.collapsedContainer
+        status === "failed"
+          ? styles.collapsedContainer
+          : [
+              styles.container,
+              status === "loaded" && styles.loadedContainer,
+              { marginBottom: bottomSpacing },
+            ]
       }
     >
       <BannerAd
@@ -74,7 +84,7 @@ const AdSlot = ({ unitId, bottomSpacing }: AdSlotProps) => {
         requestOptions={{
           requestNonPersonalizedAdsOnly: true,
         }}
-        onAdLoaded={() => setIsLoaded(true)}
+        onAdLoaded={() => setStatus("loaded")}
         onAdFailedToLoad={logLoadFailure}
       />
     </View>
@@ -104,18 +114,20 @@ const AdBanner = ({ bottomSpacing = commonTokens.navBar.adSpacer }: AdBannerProp
     return null;
   }
 
-  // Keyed so a new width bucket starts collapsed with a fresh request.
+  // Keyed so a new width bucket starts pending with a fresh request.
   return <AdSlot key={widthBucket} unitId={adUnitId} bottomSpacing={bottomSpacing} />;
 };
 
 const styles = StyleSheet.create({
   container: {
     alignItems: "center",
-    backgroundColor: fixedColors.adBannerBackground,
     minHeight: 64,
     justifyContent: "center",
     paddingVertical: 4,
     width: "100%",
+  },
+  loadedContainer: {
+    backgroundColor: fixedColors.adBannerBackground,
   },
   collapsedContainer: {
     alignItems: "center",

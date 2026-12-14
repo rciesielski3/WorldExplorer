@@ -85,12 +85,23 @@ const expectCollapsed = (style: Record<string, unknown>) => {
   }
 };
 
+/** The space a loaded banner takes; identical while pending so nothing shifts. */
+const slotGeometry = {
+  minHeight: 64,
+  paddingVertical: 4,
+  marginBottom: commonTokens.navBar.adSpacer,
+};
+
+const expectPending = (style: Record<string, unknown>) => {
+  expect(style).toMatchObject(slotGeometry);
+  expect(style.backgroundColor).toBeUndefined();
+  expect(style.height).toBeUndefined();
+};
+
 const expectShown = (style: Record<string, unknown>) => {
   expect(style).toMatchObject({
+    ...slotGeometry,
     backgroundColor: fixedColors.adBannerBackground,
-    minHeight: 64,
-    paddingVertical: 4,
-    marginBottom: commonTokens.navBar.adSpacer,
   });
   expect(style.height).toBeUndefined();
 };
@@ -176,11 +187,22 @@ describe("AdBanner", () => {
     expect(wrapperStyle(toJSON).marginBottom).toBe(commonTokens.navBar.adSpacer);
   });
 
-  it("takes no visible space until the ad loads, with the banner mounted", () => {
+  it("reserves the banner space with no background while the request is pending", () => {
     setWidth(400);
     const { toJSON, queryByTestId } = render(<AdBanner />);
-    expectCollapsed(wrapperStyle(toJSON));
+    expectPending(wrapperStyle(toJSON));
     expect(queryByTestId("banner-ad")).toBeTruthy();
+  });
+
+  it("only adds the background on load, so nothing shifts", () => {
+    setWidth(400);
+    const { toJSON } = render(<AdBanner />);
+    const pending = wrapperStyle(toJSON);
+    loadAd();
+    expect(wrapperStyle(toJSON)).toEqual({
+      ...pending,
+      backgroundColor: fixedColors.adBannerBackground,
+    });
   });
 
   it("shows the styled container once the ad loads, without remounting it", () => {
@@ -191,7 +213,7 @@ describe("AdBanner", () => {
     expect(mockMount).toHaveBeenCalledTimes(1);
   });
 
-  it("stays collapsed when the ad fails to load and logs the code and message", () => {
+  it("collapses when the first request fails and logs the code and message", () => {
     setWidth(400);
     const { toJSON, queryByTestId } = render(<AdBanner />);
     failAd();
@@ -223,18 +245,22 @@ describe("AdBanner", () => {
     expect(logger.warn).toHaveBeenCalledTimes(1);
   });
 
-  it("collapses again when a new width bucket re-requests the ad", () => {
+  it("returns to pending when a new width bucket re-requests after a load", () => {
     setWidth(400);
     const { toJSON, rerender } = render(<AdBanner />);
     loadAd();
     setWidth(700);
     rerender(<AdBanner />);
-    expectCollapsed(wrapperStyle(toJSON));
+    expectPending(wrapperStyle(toJSON));
+  });
+
+  it("returns to pending when a new width bucket re-requests after a failure", () => {
     setWidth(400);
+    const { toJSON, rerender } = render(<AdBanner />);
+    failAd();
+    setWidth(700);
     rerender(<AdBanner />);
-    expectCollapsed(wrapperStyle(toJSON));
-    loadAd();
-    expectShown(wrapperStyle(toJSON));
+    expectPending(wrapperStyle(toJSON));
   });
 
   it("renders nothing for a premium user", () => {
