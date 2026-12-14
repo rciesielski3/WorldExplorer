@@ -168,6 +168,7 @@
   "clearHistoryTitle": "Quiz-Verlauf löschen?",
   "clearHistoryMessage": "Alle Ergebnisse, deine Serie und deine Bestleistung werden dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden.",
   "clearHistoryConfirm": "Verlauf löschen",
+  "clearHistoryFailed": "Dein Quizverlauf konnte nicht gelöscht werden. Bitte versuche es erneut.",
   "achievements": "Erfolge",
   "achievementFirstQuiz": "Erstes Quiz",
   "achievementFirstQuizDesc": "Schließe dein erstes Quiz ab",

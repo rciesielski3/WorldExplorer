@@ -30,6 +30,20 @@ export const useFavorites = () => {
 };
 
 const FAVORITES_STORAGE_KEY = "worldexplorer_favorites";
+/** Removed codes whose remote delete has not succeeded yet. */
+const PENDING_REMOVALS_STORAGE_KEY = "worldexplorer_favorites_pending_removals";
+
+/** The country codes of a stored list; a missing or corrupt value has none. */
+const parseCodes = (stored: string | null): string[] => {
+  try {
+    const parsed: unknown = stored ? JSON.parse(stored) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((code): code is string => typeof code === "string")
+      : [];
+  } catch {
+    return [];
+  }
+};
 
 export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
@@ -39,15 +53,90 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   const favoritesRef = useRef<Set<string>>(new Set());
   const netInfo = useNetInfo();
 
-  // Whether the stored favorites could be read. A corrupt or unreadable value
-  // is "unknown", not "empty": reconcile must then never delete remote favorites.
-  const localKnownRef = useRef(true);
+  // The only codes that may be deleted remotely. A code that is merely absent
+  // locally (new install, lost or corrupt storage) is never deleted.
+  const pendingRemovalsRef = useRef<Set<string>>(new Set());
+  // Set when reading the stored removals threw: nothing is written over them
+  // until a retry reads them.
+  const pendingReadFailedRef = useRef(false);
+  // How many times each code was toggled in this session. A toggled code's state
+  // is newer than storage, and newer than a remote write started before it.
+  const revisionsRef = useRef<Map<string, number>>(new Map());
   // Settles when the initial load is done. A toggle waits for it, so it builds
   // on the loaded set and is neither overwritten by it nor saved over it.
   const loadPromiseRef = useRef<Promise<void> | null>(null);
   // Set when reading the stored favorites threw (not when they are merely corrupt).
   // The stored value may be valid, so nothing is written until a retry reads it.
   const readFailedRef = useRef(false);
+
+  /** Merges the stored pending removals into the session's. */
+  const readPendingRemovals = async () => {
+    try {
+      const stored = await AsyncStorage.getItem(PENDING_REMOVALS_STORAGE_KEY);
+      parseCodes(stored)
+        .filter((code) => !revisionsRef.current.has(code))
+        .forEach((code) => pendingRemovalsRef.current.add(code));
+      pendingReadFailedRef.current = false;
+    } catch (error) {
+      pendingReadFailedRef.current = true;
+      logger.error("Failed to load pending favorite removals", {
+        context: "FavoritesContext",
+        timestamp: new Date().toISOString(),
+        metadata: {
+          error: error instanceof Error ? error.message : String(error),
+        },
+      });
+    }
+  };
+
+  /**
+   * Writes the favorites and the pending removals in one call, so a killed app
+   * cannot keep one change without the other. Removals that could not be read
+   * are read first, and left alone if that fails again.
+   */
+  const persist = async (writeFavorites: boolean, writeRemovals: boolean) => {
+    if (writeRemovals && pendingReadFailedRef.current) {
+      await readPendingRemovals();
+    }
+    // Read after the await, so a later toggle is never overwritten by this one.
+    const entries: Array<[string, string]> = [];
+    if (writeFavorites) {
+      entries.push([FAVORITES_STORAGE_KEY, JSON.stringify(Array.from(favoritesRef.current))]);
+    }
+    if (writeRemovals && !pendingReadFailedRef.current) {
+      entries.push([
+        PENDING_REMOVALS_STORAGE_KEY,
+        JSON.stringify(Array.from(pendingRemovalsRef.current)),
+      ]);
+    }
+    if (entries.length === 0) {
+      return;
+    }
+    try {
+      await AsyncStorage.multiSet(entries);
+    } catch (error) {
+      logger.error("Failed to save favorites", {
+        context: "FavoritesContext",
+        timestamp: new Date().toISOString(),
+        metadata: {
+          error: error instanceof Error ? error.message : String(error),
+        },
+      });
+    }
+  };
+
+  /**
+   * Forgets a removal after its remote delete succeeded, unless the code was
+   * toggled since the delete started (`revision` is its count at that time).
+   */
+  const settleRemoval = async (countryCode: string, revision: number | undefined) => {
+    if (
+      revisionsRef.current.get(countryCode) === revision &&
+      pendingRemovalsRef.current.delete(countryCode)
+    ) {
+      await persist(false, true);
+    }
+  };
 
   // Load favorites from AsyncStorage on mount
   useEffect(() => {
@@ -64,12 +153,9 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
             );
             favoritesRef.current = loaded;
             setFavorites(loaded);
-          } else {
-            localKnownRef.current = false;
           }
         }
       } catch (error) {
-        localKnownRef.current = false;
         readFailedRef.current = true;
         logger.error("Failed to load favorites", {
           context: "FavoritesContext",
@@ -78,6 +164,15 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
             error: error instanceof Error ? error.message : String(error),
           },
         });
+      }
+      await readPendingRemovals();
+      // A favorite cannot also be awaiting removal. Nothing is dropped, or
+      // written, if either key could not be read: that side is then empty.
+      const stale = Array.from(favoritesRef.current).filter((code) =>
+        pendingRemovalsRef.current.delete(code),
+      );
+      if (stale.length > 0) {
+        await persist(false, true);
       }
       setIsLoading(false);
     };
@@ -88,6 +183,8 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
       }
     });
     loadPromiseRef.current = pending;
+    // Loads once on mount; the helpers it calls only use refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // TODO: Replace with the actual authenticated user ID once auth is wired up.
@@ -96,12 +193,13 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
   const getFavoritesCollection = () => collection(db, "users", userId, "favorites");
 
   /**
-   * Reconcile the full local favorites set with Firestore: write anything
-   * that's missing and delete anything remote that's no longer favorited
-   * locally. Used for full sync (e.g. when transitioning from offline to
-   * online), not for routine per-toggle updates.
+   * Reconcile local favorites with Firestore: write any favorite that's missing
+   * remotely and delete every pending removal, listed remotely or not (deleting
+   * a missing document succeeds, which clears the entry). Used for full
+   * sync (e.g. when transitioning from offline to online), not for routine
+   * per-toggle updates.
    */
-  const reconcileFavoritesWithFirebase = async (canDelete: boolean) => {
+  const reconcileFavoritesWithFirebase = async () => {
     try {
       const favoritesCollection = getFavoritesCollection();
       const snapshot = await getDocs(favoritesCollection);
@@ -110,9 +208,10 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
       const current = favoritesRef.current;
 
       const toAdd = Array.from(current).filter((code) => !remoteCodes.has(code));
-      const toDelete = canDelete
-        ? Array.from(remoteCodes).filter((code) => !current.has(code))
-        : [];
+      // None while the favorites are unread: a pending code may be one of them.
+      const toDelete = readFailedRef.current
+        ? []
+        : Array.from(pendingRemovalsRef.current).filter((code) => !current.has(code));
 
       await Promise.all([
         ...toAdd.map((countryCode) =>
@@ -121,7 +220,11 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
             addedAt: new Date(),
           }),
         ),
-        ...toDelete.map((countryCode) => deleteDoc(doc(favoritesCollection, countryCode))),
+        ...toDelete.map(async (countryCode) => {
+          const revision = revisionsRef.current.get(countryCode);
+          await deleteDoc(doc(favoritesCollection, countryCode));
+          await settleRemoval(countryCode, revision);
+        }),
       ]);
 
       logger.info("Favorites reconciled with Firebase", {
@@ -141,11 +244,10 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
 
   // Perform a full reconciliation whenever we (re)gain connectivity, so any
   // changes made while offline are pushed to Firestore. It waits for the
-  // stored favorites to load: reconciling from the initial empty set would
-  // delete every remote favorite.
+  // stored favorites and pending removals to load: both decide what it writes.
   useEffect(() => {
     if (netInfo.isConnected && !isLoading) {
-      void reconcileFavoritesWithFirebase(localKnownRef.current);
+      void reconcileFavoritesWithFirebase();
     }
     // Re-runs on connectivity or load changes only; per-toggle changes are
     // synced in toggleFavorite.
@@ -170,10 +272,11 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
       }
       if (Array.isArray(parsed)) {
         const merged = new Set(favoritesRef.current);
-        parsed.forEach((code) => typeof code === "string" && merged.add(code));
+        parsed.forEach(
+          (code) => typeof code === "string" && !revisionsRef.current.has(code) && merged.add(code),
+        );
         favoritesRef.current = merged;
         setFavorites(merged);
-        localKnownRef.current = true;
       }
       readFailedRef.current = false;
       return true;
@@ -191,37 +294,35 @@ export const FavoritesProvider: React.FC<{ children: ReactNode }> = ({ children 
     const writable = readFailedRef.current ? await canWriteStorage() : true;
     const updated = new Set(favoritesRef.current);
     const isRemoving = updated.has(countryCode);
+    const revision = (revisionsRef.current.get(countryCode) ?? 0) + 1;
+    revisionsRef.current.set(countryCode, revision);
+    let pendingChanged: boolean;
     if (isRemoving) {
       updated.delete(countryCode);
+      pendingRemovalsRef.current.add(countryCode);
+      pendingChanged = true;
     } else {
       updated.add(countryCode);
+      pendingChanged = pendingRemovalsRef.current.delete(countryCode);
     }
     favoritesRef.current = updated;
     setFavorites(updated);
 
-    // Persist to AsyncStorage, unless the stored value could not be read: it
-    // may be valid and must not be replaced by a list built from empty state.
-    try {
-      if (writable) {
-        await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(Array.from(updated)));
-      }
-    } catch (error) {
-      logger.error("Failed to save favorites", {
-        context: "FavoritesContext",
-        timestamp: new Date().toISOString(),
-        metadata: {
-          error: error instanceof Error ? error.message : String(error),
-        },
-      });
-    }
+    // Favorites are not written while the stored value could not be read: it may
+    // be valid and must not be replaced by a list built from empty state. The
+    // removals are saved along with them, which repairs an earlier failed save;
+    // an unread removal list may still hold a code that was just added back.
+    await persist(writable, writable || pendingChanged || pendingReadFailedRef.current);
 
     // Sync this single change to Firebase in real time when online, instead
     // of waiting for the next full reconciliation pass.
-    if (netInfo.isConnected) {
+    // A newer toggle of this code, made while saving, syncs itself.
+    if (netInfo.isConnected && revisionsRef.current.get(countryCode) === revision) {
       try {
         const favoritesCollection = getFavoritesCollection();
         if (isRemoving) {
           await deleteDoc(doc(favoritesCollection, countryCode));
+          await settleRemoval(countryCode, revision);
         } else {
           await setDoc(doc(favoritesCollection, countryCode), {
             countryCode,
