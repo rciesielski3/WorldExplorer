@@ -56,10 +56,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const localStyles = React.useMemo(
     () =>
       StyleSheet.create({
-        scrollContent: {
-          flexGrow: 1,
-          justifyContent: "center",
-        },
         topRow: {
           flexDirection: "row",
           justifyContent: "flex-end",
@@ -199,7 +195,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         <ScrollView
           testID="home-scroll"
           style={styles.homeScroll}
-          contentContainerStyle={[styles.homeScrollContent, localStyles.scrollContent]}
+          contentContainerStyle={styles.homeScrollContent}
           showsVerticalScrollIndicator={false}
         >
           <View style={localStyles.greetingBlock}>

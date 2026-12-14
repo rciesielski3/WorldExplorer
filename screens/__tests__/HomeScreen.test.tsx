@@ -83,12 +83,14 @@ describe("HomeScreen", () => {
     expect(getByText(/Good (night|morning|afternoon|evening)/)).toBeTruthy();
   });
 
-  it("vertically centres the content in the space above the nav bar", async () => {
+  // Centring would move the hero when the streak and challenge load after it, and its
+  // entering animation keeps the old position on device, so the cards would overlap.
+  it("top-aligns the content so late-loading cards cannot move what is above them", async () => {
     const { getByTestId } = renderHomeScreen();
     await act(async () => {});
 
     const style = StyleSheet.flatten(getByTestId("home-scroll").props.contentContainerStyle);
-    expect(style).toMatchObject({ flexGrow: 1, justifyContent: "center" });
+    expect(style.justifyContent ?? "flex-start").toBe("flex-start");
   });
 
   describe("HomeScreen - Streak and Daily Challenge", () => {
