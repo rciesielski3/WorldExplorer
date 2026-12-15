@@ -319,7 +319,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
     {
       icon: "vector-square",
       label: t("area"),
-      value: country.area ? `${formatNumber(country.area)} km²` : t("noData"),
+      value: country.area ? `${formatNumber(country.area, i18n.language)} km²` : t("noData"),
     },
     {
       icon: "clock-outline",
@@ -436,7 +436,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
                   <FactTile
                     icon="vector-square"
                     label={t("area")}
-                    value={`${formatNumber(country.area)} km²`}
+                    value={`${formatNumber(country.area, i18n.language)} km²`}
                   />
                 ) : null}
               </View>

@@ -27,11 +27,13 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({ countries }) =
     },
     {
       labelKey: "population",
-      values: countries.map((c) => formatPopulation(c.population) ?? t("noData")),
+      values: countries.map((c) => formatPopulation(c.population, i18n.language) ?? t("noData")),
     },
     {
       labelKey: "area",
-      values: countries.map((c) => (c.area ? (formatNumber(c.area) ?? t("noData")) : t("noData"))),
+      values: countries.map((c) =>
+        c.area ? (formatNumber(c.area, i18n.language) ?? t("noData")) : t("noData"),
+      ),
     },
     {
       labelKey: "region",

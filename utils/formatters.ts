@@ -4,20 +4,24 @@
  */
 
 /**
- * Format a number with locale support
+ * Format a number with locale support. Pass the app language so separators
+ * follow the UI language and not the device default.
  */
-export const formatNumber = (value: number | undefined): string | null => {
+export const formatNumber = (value: number | undefined, language?: string): string | null => {
   if (!Number.isFinite(value)) {
     return null;
   }
 
-  return value?.toLocaleString() ?? null;
+  return value?.toLocaleString(language) ?? null;
 };
 
 /**
  * Format population with M/K abbreviations
  */
-export const formatPopulation = (population: number | undefined): string | null => {
+export const formatPopulation = (
+  population: number | undefined,
+  language?: string,
+): string | null => {
   if (!Number.isFinite(population)) {
     return null;
   }
@@ -30,18 +34,24 @@ export const formatPopulation = (population: number | undefined): string | null 
     return `${Math.round(population! / 1_000)}K`;
   }
 
-  return population?.toLocaleString() ?? null;
+  return population?.toLocaleString(language) ?? null;
 };
 
+/** Dataset footnote markers such as "[G]" or "[1]" that trail some currency codes. */
+const FOOTNOTE_MARKER = /\s*\[[A-Za-z0-9]+\]/g;
+
 /**
- * Format currencies array into a comma-separated string
+ * Format currencies array into a comma-separated string, without footnote markers
  */
 export const formatCurrencies = (currencies: string[] | undefined): string | null => {
-  if (!currencies?.length) {
+  const cleaned = (currencies ?? [])
+    .map((currency) => currency.replace(FOOTNOTE_MARKER, "").trim())
+    .filter(Boolean);
+  if (!cleaned.length) {
     return null;
   }
 
-  return currencies.join(", ");
+  return cleaned.join(", ");
 };
 
 /**
