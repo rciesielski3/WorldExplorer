@@ -1,0 +1,21 @@
+Discover the world, one country at a time.
+
+World Explorer is a friendly guide to 250 countries and territories. Look up a capital, see a flag, check the currency, the languages and the population, and find out what time it is in a capital city right now.
+
+WHAT YOU CAN DO
+
+- Explore: search for any country or browse by continent, with clear country pages and quick facts.
+- Map: open a country on the world map and see where it lies.
+- Quiz: test yourself on capitals, flags, currencies and languages. Pick Easy, Medium or Hard, keep your daily streak going and follow your progress.
+- Favorites: save the countries you care about and come back to them in a tap.
+- Compare: put two countries side by side and see how they differ.
+- Daily reminder: an optional once-a-day nudge to learn about a new country.
+
+MADE TO BE COMFORTABLE
+
+- A fresh look with light and dark themes, so it is easy on the eyes day or night.
+- Support for larger text, screen readers and good contrast.
+- Available in English, Polish, Spanish, French and German.
+- Country data and flags are built into the app, so you can browse without a connection. The map and some extra facts need the internet.
+
+Whether you are studying for geography class, planning a trip, preparing for a pub quiz or just curious, World Explorer makes learning about the world quick and fun.
