@@ -7,3 +7,4 @@ World Explorer 3.0 w nowym wyglądzie.
 - Porównanie dwóch krajów obok siebie
 - Codzienne przypomnienie powtarza się raz dziennie
 - Lepsza obsługa dużego tekstu i czytników ekranu
+- Aplikacja zapamiętuje wybrany język

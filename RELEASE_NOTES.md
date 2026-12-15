@@ -16,9 +16,10 @@
 - Explore: a clean search field, the same as on Favorites
 - Compare up to two countries side by side
 - The daily reminder now repeats once a day (it could fire at the wrong interval before)
+- The daily reminder now asks for notification permission, and resetting your data cancels it
+- The app remembers the language you choose
+- Numbers follow the app language, and stray footnote marks are gone from currencies
 - Accessibility: better support for large text, screen reader headings and higher contrast
-
-<!-- add when merged: notification permission request and saved app language (branch fix/reminder-permission-language) -->
 
 ---
 

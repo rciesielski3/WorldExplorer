@@ -7,3 +7,4 @@ World Explorer 3.0 brings a new look.
 - Compare two countries side by side
 - Daily reminder now repeats once a day
 - Better support for large text and screen readers
+- The app remembers the language you choose

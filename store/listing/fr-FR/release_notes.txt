@@ -3,7 +3,7 @@ World Explorer 3.0 change de look.
 - Barre de navigation flottante : Accueil, Explorer, Carte, Quiz et Favoris
 - Thèmes clair et sombre repensés, fond animé
 - Accueil : « Où allons-nous aujourd’hui ? », l'heure locale de la capitale, votre série et des raccourcis vers les cinq continents
-- Fiches et onglets plus grands sur les pays
 - Comparez deux pays côte à côte
 - Le rappel quotidien se répète désormais une fois par jour
 - Meilleur support du grand texte et des lecteurs d'écran
+- L'appli retient la langue choisie
