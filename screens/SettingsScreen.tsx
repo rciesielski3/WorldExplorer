@@ -22,6 +22,7 @@ interface SettingsScreenProps {
     canGoBack?: () => boolean;
   };
 }
+import { ScreenReaderHeader } from "../src/components/ui/ScreenReaderHeader";
 
 /** Settings: composes the section components; each owns its own state and copy. */
 export function SettingsScreen({ navigation }: SettingsScreenProps) {
@@ -32,6 +33,7 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
     <View style={{ flex: 1 }}>
       <ScreenBackground gradient="default" />
       <TopBar showBack onBackPress={() => goBackOrHome(navigation)} />
+      <ScreenReaderHeader label={t("settings")} />
 
       <ContentContainer>
         <ScrollView

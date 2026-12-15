@@ -22,8 +22,7 @@ const greetingFor = (date: Date): GreetingKey => {
  * active again.
  *
  * The re-render at local midnight is part of the contract, not a side effect of
- * the greeting changing: HomeScreen relies on it to reload the daily challenge
- * and to roll over the week row and streak. Keep a boundary at 24:00.
+ * the greeting changing: HomeScreen relies on it to roll over the week row and streak. Keep a boundary at 24:00.
  */
 export function useGreeting(now?: Date): GreetingKey {
   const active = useScreenActive();

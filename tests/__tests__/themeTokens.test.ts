@@ -11,7 +11,6 @@ const LEGACY_THEME_COLORS = {
   successStrong: "#1B7F4C",
   errorStrong: "#B42318",
   info: "#3B82F6",
-  countryAction: "#6200EE",
 } as const;
 
 describe("theme tokens replacing hardcoded hex colours", () => {

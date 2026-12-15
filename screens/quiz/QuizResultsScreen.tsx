@@ -82,9 +82,8 @@ export function QuizResultsScreen() {
       await Share.share({
         message: t("quizShareMessage", {
           score: scorePercentage,
-          defaultValue: `I scored ${scorePercentage}% on World Explorer Quiz!`,
         }),
-        title: t("quizShareTitle", { defaultValue: "My Quiz Score" }),
+        title: t("quizShareTitle"),
       });
     } catch (error) {
       logger.warn("Failed to share quiz score", {
@@ -136,9 +135,7 @@ export function QuizResultsScreen() {
         <ContentContainer>
           {/* Top Bar */}
           <View style={styles.topBar}>
-            <Text style={styles.topBarTitle}>
-              {t("quizComplete", { defaultValue: "Quiz Complete!" })}
-            </Text>
+            <Text style={styles.topBarTitle}>{t("quizComplete")}</Text>
             <TouchableOpacity
               onPress={() => {
                 void triggerLightHaptic();
@@ -179,7 +176,7 @@ export function QuizResultsScreen() {
                     maxFontSizeMultiplier={1.2}
                   />
                   <Text style={styles.scoreLabel} maxFontSizeMultiplier={1.2}>
-                    {t("quizCorrect", { defaultValue: "Correct" })}
+                    {t("quizCorrect")}
                   </Text>
                 </View>
               </ProgressRing>
@@ -202,7 +199,6 @@ export function QuizResultsScreen() {
               <Text style={styles.performanceTitle}>
                 {t("quizYouGot", {
                   score: scorePercentage,
-                  defaultValue: `You got ${scorePercentage}% correct!`,
                 })}
               </Text>
               <View style={styles.progressBarContainer}>
@@ -217,16 +213,14 @@ export function QuizResultsScreen() {
                   />
                 </View>
                 <Text style={styles.scoreText}>
-                  {score}/{questions.length} {t("quizQuestions", { defaultValue: "Questions" })}
+                  {score}/{questions.length} {t("quizQuestions")}
                 </Text>
               </View>
             </Animated.View>
 
             {/* Breakdown Cards */}
             <Animated.View entering={entering(2)} style={styles.breakdownContainer}>
-              <Text style={styles.breakdownTitle}>
-                {t("quizBreakdown", { defaultValue: "Breakdown" })}
-              </Text>
+              <Text style={styles.breakdownTitle}>{t("quizBreakdown")}</Text>
               <View style={styles.cardsGrid}>
                 {/* Correct Card */}
                 <Card style={styles.breakdownCard}>
@@ -243,9 +237,7 @@ export function QuizResultsScreen() {
                     </View>
                     <View style={styles.cardTextContainer}>
                       <Text style={styles.cardNumber}>{correctCount}</Text>
-                      <Text style={styles.cardLabel}>
-                        {t("quizCorrect", { defaultValue: "Correct" })}
-                      </Text>
+                      <Text style={styles.cardLabel}>{t("quizCorrect")}</Text>
                     </View>
                   </View>
                 </Card>
@@ -265,9 +257,7 @@ export function QuizResultsScreen() {
                     </View>
                     <View style={styles.cardTextContainer}>
                       <Text style={styles.cardNumber}>{incorrectCount}</Text>
-                      <Text style={styles.cardLabel}>
-                        {t("quizIncorrect", { defaultValue: "Incorrect" })}
-                      </Text>
+                      <Text style={styles.cardLabel}>{t("quizIncorrect")}</Text>
                     </View>
                   </View>
                 </Card>
@@ -287,9 +277,7 @@ export function QuizResultsScreen() {
                     </View>
                     <View style={styles.cardTextContainer}>
                       <Text style={styles.cardNumber}>{skippedCount}</Text>
-                      <Text style={styles.cardLabel}>
-                        {t("quizSkipped", { defaultValue: "Skipped" })}
-                      </Text>
+                      <Text style={styles.cardLabel}>{t("quizSkipped")}</Text>
                     </View>
                   </View>
                 </Card>
@@ -299,16 +287,16 @@ export function QuizResultsScreen() {
             {/* Action Buttons */}
             <Animated.View entering={entering(3)} style={styles.actionsContainer}>
               <Button
-                label={t("quizPlayAgain", { defaultValue: "Play Again" })}
+                label={t("quizPlayAgain")}
                 onPress={handlePlayAgain}
-                accessibilityLabel={t("quizPlayAgain", { defaultValue: "Play Again" })}
+                accessibilityLabel={t("quizPlayAgain")}
                 variant="filled"
                 style={styles.primaryButton}
               />
               <Button
-                label={t("quizShareScore", { defaultValue: "Share Score" })}
+                label={t("quizShareScore")}
                 onPress={handleShareScore}
-                accessibilityLabel={t("quizShareScore", { defaultValue: "Share Score" })}
+                accessibilityLabel={t("quizShareScore")}
                 variant="outlined"
                 style={styles.secondaryButton}
               />

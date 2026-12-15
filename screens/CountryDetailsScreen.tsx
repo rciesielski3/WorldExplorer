@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  useWindowDimensions,
 } from "react-native";
 import Animated, {
   Easing,
@@ -71,9 +70,6 @@ interface DetailTab {
 }
 
 type CountryDetailsScreenProps = StackScreenProps<RootStackParamList, "CountryDetails">;
-
-// Four of these fit on one row at 320 dp.
-const TAB_MIN_WIDTH = 60;
 
 const DETAIL_TABS: DetailTab[] = [
   { key: "info", labelKey: "countryInfo" },
@@ -276,9 +272,6 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   const { t, i18n } = useTranslation();
   const styles = getStyles(theme);
   const [activeTab, setActiveTab] = React.useState<string>("info");
-  const { fontScale } = useWindowDimensions();
-  // Wider tabs with large text, so they wrap to two rows instead of splitting words.
-  const tabBasis = TAB_MIN_WIDTH * Math.max(fontScale, 1);
   const { isFavorited, toggleFavorite } = useFavorites();
   const [facts, setFacts] = React.useState<string[]>([]);
   const [factsLoading, setFactsLoading] = React.useState(false);
@@ -411,11 +404,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
               return (
                 <TouchableOpacity
                   key={tab.key}
-                  style={[
-                    styles.countryTab,
-                    { flexBasis: tabBasis },
-                    isActive && styles.countryTabActive,
-                  ]}
+                  style={[styles.countryTab, isActive && styles.countryTabActive]}
                   onPress={() => setActiveTab(tab.key)}
                   accessibilityRole="tab"
                   accessibilityLabel={t(tab.labelKey)}

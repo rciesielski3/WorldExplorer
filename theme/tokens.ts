@@ -311,7 +311,6 @@ export type ThemeColors = {
   textOnCard: string;
   /** Secondary text color for use on cards (WCAG AA 4.5:1 compliant) */
   textOnCardSecondary: string;
-  button: string;
   /** Content (text/icons) drawn on saturated fills such as badges, FABs and filled buttons */
   onAccent: string;
   /** `surface` at ~78 % alpha for `Card variant="glass"` over the animated backdrop */
@@ -348,15 +347,8 @@ export type ThemeColors = {
   warningStrong: string;
   /** Informational blue for secondary actions and inline links */
   info: string;
-  /** Fill of the call-to-action button on the country details screen */
-  countryAction: string;
-  /**
-   * Higher-contrast variant of `button`, for text/icons drawn directly on
-   * a `primaryLight`-tinted background. `button` alone fails WCAG AA (~3:1) against that tint in
-   * light mode; this token is tuned to clear 4.5:1 in both themes.
-   */
+  /** Accent drawn on a `primaryLight` tint; clears 4.5:1 against it in both themes. */
   buttonStrong: string;
-  buttonText: string;
   border: string;
   /** Outline that marks out a control: 3:1 against cards and the screen backdrop */
   borderStrong: string;
@@ -482,7 +474,6 @@ export const lightTheme = {
     textTertiary: palette.lightTextTertiary,
     textOnCard: palette.lightTextOnCard,
     textOnCardSecondary: palette.lightTextOnCardSecondary,
-    button: palette.skyBlue500,
     onAccent: "#FFFFFF",
     surfaceGlass: palette.glassLight,
     modalScrim: palette.modalScrimLight,
@@ -499,9 +490,7 @@ export const lightTheme = {
     errorFill: "#B42318",
     onFill: "#FFFFFF",
     info: "#3B82F6",
-    countryAction: "#6200EE",
     buttonStrong: palette.skyBlue700,
-    buttonText: "#FFFFFF",
     border: palette.lightBorder,
     borderStrong: "#6B7280",
   } satisfies ThemeColors,
@@ -584,7 +573,6 @@ export const darkTheme = {
     textTertiary: palette.textTertiaryDark,
     textOnCard: palette.textOnCard,
     textOnCardSecondary: palette.textOnCardSecondary,
-    button: palette.skyBlue300,
     onAccent: "#FFFFFF",
     surfaceGlass: palette.glassDark,
     modalScrim: palette.modalScrimDark,
@@ -601,11 +589,8 @@ export const darkTheme = {
     errorFill: palette.errorDark,
     onFill: palette.dark900,
     info: "#3B82F6",
-    countryAction: "#6200EE",
-    // Already ~7.5:1 against the tinted background in dark mode, so the
-    // "strong" variant reuses the same colour as `button` here.
+    // ~7.5:1 against the tinted background in dark mode.
     buttonStrong: palette.skyBlue300,
-    buttonText: "#FFFFFF",
     border: palette.cardBorderDark,
     borderStrong: "#7A8294",
   } satisfies ThemeColors,
