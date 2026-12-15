@@ -11,9 +11,9 @@ jest.mock("../../../utils/logger", () => ({
   logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn(), debug: jest.fn() },
 }));
 
-const mockCancel = jest.fn();
+const mockReset = jest.fn();
 jest.mock("../../../src/components/NotificationService", () => ({
-  cancelNotifications: (...a: unknown[]) => mockCancel(...a),
+  resetReminder: (...a: unknown[]) => mockReset(...a),
 }));
 
 const storage = AsyncStorage as unknown as Record<string, jest.Mock>;
@@ -24,7 +24,7 @@ describe("DangerZone (reset data)", () => {
   beforeEach(() => {
     alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     jest.clearAllMocks();
-    mockCancel.mockResolvedValue(undefined);
+    mockReset.mockResolvedValue(undefined);
   });
   afterEach(() => alertSpy.mockRestore());
 
@@ -72,20 +72,58 @@ describe("DangerZone (reset data)", () => {
 
   it("also cancels the scheduled reminder, only after confirming", async () => {
     const view = await open();
-    expect(mockCancel).not.toHaveBeenCalled();
+    expect(mockReset).not.toHaveBeenCalled();
     await act(async () => {
       fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
     });
-    expect(mockCancel).toHaveBeenCalledTimes(1);
+    expect(mockReset).toHaveBeenCalledTimes(1);
   });
 
-  it("does not cancel the reminder when clearing storage fails", async () => {
+  it("cancels the reminder before clearing storage", async () => {
     const view = await open();
-    storage.clear.mockRejectedValueOnce(new Error("disk"));
+    const order: string[] = [];
+    mockReset.mockImplementation(async () => void order.push("reset"));
+    storage.clear.mockImplementationOnce(async () => void order.push("clear"));
     await act(async () => {
       fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
     });
-    expect(mockCancel).not.toHaveBeenCalled();
+    expect(order).toEqual(["reset", "clear"]);
+  });
+
+  it("does not clear storage and shows the failure notice when the cancel fails", async () => {
+    const view = await open();
+    mockReset.mockRejectedValueOnce(new Error("native"));
+    await act(async () => {
+      fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
+    });
+    expect(storage.clear).not.toHaveBeenCalled();
+    expect(view.getByText(en.resetDataFailed)).toBeTruthy();
+    expect(logger.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the screen after a successful reset only", async () => {
+    const onReset = jest.fn();
+    const view = await renderSection(<DangerZone onReset={onReset} />);
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(en.resetData));
+    });
+    mockReset.mockRejectedValueOnce(new Error("native"));
+    await act(async () => {
+      fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
+    });
+    expect(onReset).not.toHaveBeenCalled();
+  });
+
+  it("calls onReset after a successful reset", async () => {
+    const onReset = jest.fn();
+    const view = await renderSection(<DangerZone onReset={onReset} />);
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(en.resetData));
+    });
+    await act(async () => {
+      fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
+    });
+    expect(onReset).toHaveBeenCalledTimes(1);
   });
 
   it("a double tap on Confirm clears once", async () => {

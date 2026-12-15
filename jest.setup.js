@@ -139,8 +139,9 @@ jest.mock("expo-notifications", () => ({
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
   setNotificationHandler: jest.fn(),
   setNotificationChannelAsync: jest.fn(async () => null),
-  getPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
-  requestPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+  // Permission is NOT granted by default; tests that need it set it explicitly.
+  getPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
   AndroidImportance: { DEFAULT: 3 },
   SchedulableTriggerInputTypes: { DAILY: "daily" },
 }));

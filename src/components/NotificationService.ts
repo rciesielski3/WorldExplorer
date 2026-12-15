@@ -182,7 +182,7 @@ export async function scheduleNotification(time: string): Promise<void> {
 /**
  * Cancel all scheduled notifications
  */
-export async function cancelNotifications(): Promise<void> {
+export async function cancelNotifications(): Promise<boolean> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
 
@@ -192,6 +192,7 @@ export async function cancelNotifications(): Promise<void> {
       context: "NotificationService",
       timestamp: new Date().toISOString(),
     });
+    return true;
   } catch (error) {
     logger.warn("Failed to cancel notifications", {
       context: "NotificationService",
@@ -200,6 +201,7 @@ export async function cancelNotifications(): Promise<void> {
         error: error instanceof Error ? error.message : String(error),
       },
     });
+    return false;
   }
 }
 
@@ -218,6 +220,19 @@ export function updateNotificationSettings(enabled: boolean, time: string): Prom
     const settings: NotificationSettings = { enabled, time };
     await saveNotificationSettings(settings);
     await replaceReminder(settings);
+  });
+}
+
+/**
+ * Part of resetting app data: cancels the OS reminder and forgets its stored id
+ * and settings. Queued, so a refresh already in flight cannot schedule it again
+ * afterwards. Rejects, leaving the stored settings alone, when the cancel fails.
+ */
+export function resetReminder(): Promise<void> {
+  return enqueue(async () => {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    await AsyncStorage.removeItem(NOTIFICATION_ID_KEY);
+    await AsyncStorage.removeItem(SETTINGS_KEY);
   });
 }
 
