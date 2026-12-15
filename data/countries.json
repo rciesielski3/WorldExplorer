@@ -5221,7 +5221,7 @@
       "area": 572,
       "currencies": [
         "GBP",
-        "IMP[G]"
+        "IMP"
       ],
       "languages": [
         "English",
@@ -5578,7 +5578,7 @@
       "area": 116,
       "currencies": [
         "GBP",
-        "JEP[G]"
+        "JEP"
       ],
       "languages": [
         "English",
@@ -11344,7 +11344,7 @@
       "area": 26,
       "currencies": [
         "AUD",
-        "TVD[G]"
+        "TVD"
       ],
       "languages": [
         "English"

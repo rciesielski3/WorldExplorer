@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
 import { ConfirmDialog } from "../../src/components/ui/ConfirmDialog";
 import { commonTokens } from "../../theme/tokens";
+import { resetReminder } from "../../src/components/NotificationService";
 import { logger } from "../../utils/logger";
 import { triggerMediumHaptic } from "../../utils/haptics";
 import { NoticeDialog, Notice, SectionHeader, SettingsCard } from "./SettingsParts";
@@ -12,7 +13,7 @@ import { NoticeDialog, Notice, SectionHeader, SettingsCard } from "./SettingsPar
 const { spacing, typography, borderRadius, touchTarget } = commonTokens;
 
 /** Reset data: confirm first, then clear all stored data (same as before the redesign). */
-export function DangerZone() {
+export function DangerZone({ onReset }: { onReset?: () => void }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [confirmVisible, setConfirmVisible] = React.useState(false);
@@ -32,7 +33,11 @@ export function DangerZone() {
     setConfirmVisible(false);
     void (async () => {
       try {
+        // The reminder lives in the OS scheduler, so clearing storage alone leaves it ringing.
+        // Cancel it first: if that fails nothing is wiped, so no orphan is left without settings.
+        await resetReminder();
         await AsyncStorage.clear();
+        onReset?.();
         setNotice({ title: t("success"), message: t("resetDataSuccess") });
       } catch (error) {
         logger.error("Failed to reset app data", {

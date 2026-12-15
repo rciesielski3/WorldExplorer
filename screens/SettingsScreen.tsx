@@ -26,6 +26,8 @@ import { ScreenReaderHeader } from "../src/components/ui/ScreenReaderHeader";
 
 /** Settings: composes the section components; each owns its own state and copy. */
 export function SettingsScreen({ navigation }: SettingsScreenProps) {
+  // Bumped after a data reset so sections that read storage on mount load their state again.
+  const [resetCount, setResetCount] = React.useState(0);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
@@ -46,11 +48,14 @@ export function SettingsScreen({ navigation }: SettingsScreenProps) {
           showsVerticalScrollIndicator={false}
         >
           <PremiumCard />
-          <AppearanceSection />
-          <QuizSection onOpenQuizStats={() => navigation.navigate("QuizStats")} />
+          <AppearanceSection key={`appearance-${resetCount}`} />
+          <QuizSection
+            key={`quiz-${resetCount}`}
+            onOpenQuizStats={() => navigation.navigate("QuizStats")}
+          />
           <ExperienceSection />
           <AboutSection />
-          <DangerZone />
+          <DangerZone onReset={() => setResetCount((count) => count + 1)} />
         </ScrollView>
       </ContentContainer>
     </View>

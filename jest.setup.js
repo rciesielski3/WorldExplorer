@@ -132,6 +132,20 @@ jest.mock("react-native-reanimated", () => {
   };
 });
 
+// Mock expo-notifications. An explicit factory is required: the real module
+// loads the expo-modules-core native bridge, which throws under Jest.
+jest.mock("expo-notifications", () => ({
+  scheduleNotificationAsync: jest.fn(async () => "notification-id"),
+  cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  // Permission is NOT granted by default; tests that need it set it explicitly.
+  getPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })),
+  AndroidImportance: { DEFAULT: 3 },
+  SchedulableTriggerInputTypes: { DAILY: "daily" },
+}));
+
 // Mock expo-haptics
 // Includes the ImpactFeedbackStyle/NotificationFeedbackType enums (mirroring
 // the real module's string values) since several components reference them

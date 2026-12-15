@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme, type ThemePreference } from "../../context/ThemeContext";
 import { SegmentedControl } from "../../src/components/ui/SegmentedControl";
 import { commonTokens } from "../../theme/tokens";
+import { toSupportedLanguage, setAppLanguage } from "../../utils/language";
 import { triggerLightHaptic } from "../../utils/haptics";
 import { SectionHeader, SettingsCard } from "./SettingsParts";
 
@@ -14,7 +15,7 @@ const { borderRadius } = commonTokens;
 export function AppearanceSection() {
   const { t, i18n } = useTranslation();
   const { theme, themePreference, setThemePreference } = useTheme();
-  const [language, setLanguage] = React.useState(i18n.language);
+  const [language, setLanguage] = React.useState(toSupportedLanguage(i18n.language) ?? "en");
 
   const options: { key: ThemePreference; label: string }[] = [
     { key: "system", label: t("themeSystem") },
@@ -28,8 +29,11 @@ export function AppearanceSection() {
   };
 
   const handleLanguageChange = (value: string) => {
-    setLanguage(value);
-    void i18n.changeLanguage(value);
+    const next = toSupportedLanguage(value);
+    if (!next) return;
+    setLanguage(next);
+    // A failed switch leaves i18n unchanged, so show the language that is really active.
+    void setAppLanguage(next).catch(() => setLanguage(toSupportedLanguage(i18n.language) ?? "en"));
     void triggerLightHaptic();
   };
 

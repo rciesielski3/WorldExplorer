@@ -8,6 +8,8 @@ import {
   cancelNotifications,
   loadNotificationSettings,
   saveNotificationSettings,
+  ensureNotificationPermission,
+  resetReminder,
 } from "../NotificationService";
 import { Platform } from "react-native";
 import i18n from "../../../i18n";
@@ -23,6 +25,8 @@ jest.mock("expo-notifications", () => ({
   cancelAllScheduledNotificationsAsync: jest.fn(),
   setNotificationHandler: jest.fn(),
   setNotificationChannelAsync: jest.fn(),
+  getPermissionsAsync: jest.fn(),
+  requestPermissionsAsync: jest.fn(),
   AndroidImportance: { DEFAULT: 5 },
   SchedulableTriggerInputTypes: {
     DAILY: "daily",
@@ -214,6 +218,114 @@ describe("NotificationService", () => {
 
       // Should not throw
       await expect(cancelNotifications()).resolves.not.toThrow();
+    });
+  });
+
+  describe("ensureNotificationPermission", () => {
+    const getPerms = Notifications.getPermissionsAsync as jest.Mock;
+    const requestPerms = Notifications.requestPermissionsAsync as jest.Mock;
+    afterEach(() => jest.restoreAllMocks());
+
+    it("does not prompt when permission is already granted", async () => {
+      getPerms.mockResolvedValue({ granted: true, canAskAgain: true });
+
+      await expect(ensureNotificationPermission()).resolves.toBe(true);
+      expect(requestPerms).not.toHaveBeenCalled();
+    });
+
+    it("asks when not granted and returns true if the user accepts", async () => {
+      getPerms.mockResolvedValue({ granted: false, canAskAgain: true });
+      requestPerms.mockResolvedValue({ granted: true });
+
+      await expect(ensureNotificationPermission()).resolves.toBe(true);
+      expect(requestPerms).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns false when the user declines", async () => {
+      getPerms.mockResolvedValue({ granted: false, canAskAgain: true });
+      requestPerms.mockResolvedValue({ granted: false });
+
+      await expect(ensureNotificationPermission()).resolves.toBe(false);
+    });
+
+    it("returns false without prompting when the system will not ask again", async () => {
+      getPerms.mockResolvedValue({ granted: false, canAskAgain: false });
+
+      await expect(ensureNotificationPermission()).resolves.toBe(false);
+      expect(requestPerms).not.toHaveBeenCalled();
+    });
+
+    it("returns false when the permission check throws", async () => {
+      getPerms.mockRejectedValue(new Error("native"));
+
+      await expect(ensureNotificationPermission()).resolves.toBe(false);
+    });
+
+    it("creates the Android channel before asking", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const order: string[] = [];
+      (Notifications.setNotificationChannelAsync as jest.Mock).mockImplementation(async () => {
+        order.push("channel");
+      });
+      getPerms.mockResolvedValue({ granted: false, canAskAgain: true });
+      requestPerms.mockImplementation(async () => {
+        order.push("request");
+        return { granted: true };
+      });
+
+      await ensureNotificationPermission();
+
+      expect(order).toEqual(["channel", "request"]);
+    });
+  });
+
+  describe("resetReminder and cancelNotifications result", () => {
+    const cancelAllMock = Notifications.cancelAllScheduledNotificationsAsync as jest.Mock;
+    beforeEach(() => cancelAllMock.mockReset().mockResolvedValue(undefined));
+
+    it("cancels the OS reminder and forgets the stored id and settings", async () => {
+      await resetReminder();
+      expect(cancelAllMock).toHaveBeenCalledTimes(1);
+      expect(AsyncStorage.removeItem).toHaveBeenCalledWith("worldexplorer_notification_id");
+      expect(AsyncStorage.removeItem).toHaveBeenCalledWith("worldexplorer_notifications_enabled");
+    });
+
+    it("rejects and keeps the stored settings when the cancel fails", async () => {
+      cancelAllMock.mockRejectedValue(new Error("native"));
+      await expect(resetReminder()).rejects.toThrow("native");
+      expect(AsyncStorage.removeItem).not.toHaveBeenCalled();
+    });
+
+    it("a failed reset does not block later changes", async () => {
+      cancelAllMock.mockRejectedValueOnce(new Error("native"));
+      await expect(resetReminder()).rejects.toThrow();
+      await expect(resetReminder()).resolves.toBeUndefined();
+    });
+
+    it("runs after a refresh already in flight and cannot be overtaken by it", async () => {
+      const order: string[] = [];
+      (AsyncStorage.getItem as jest.Mock).mockImplementation(async () => {
+        order.push("refresh-read");
+        return JSON.stringify({ enabled: true, time: "09:00" });
+      });
+      (Notifications.scheduleNotificationAsync as jest.Mock).mockImplementation(async () => {
+        order.push("schedule");
+        return "id";
+      });
+      cancelAllMock.mockImplementation(async () => {
+        order.push("cancel");
+      });
+      const refresh = refreshDailyReminder();
+      const reset = resetReminder();
+      await Promise.all([refresh, reset]);
+      expect(order.lastIndexOf("cancel")).toBeGreaterThan(order.indexOf("schedule"));
+      expect(order[order.length - 1]).toBe("cancel");
+    });
+
+    it("cancelNotifications reports success and failure", async () => {
+      await expect(cancelNotifications()).resolves.toBe(true);
+      cancelAllMock.mockRejectedValue(new Error("native"));
+      await expect(cancelNotifications()).resolves.toBe(false);
     });
   });
 

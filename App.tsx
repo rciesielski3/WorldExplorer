@@ -39,6 +39,8 @@ import type { RootStackParamList } from "./types/navigation";
 import { spacing } from "./theme/tokens";
 import { SplashScreen } from "./components/SplashScreen";
 import { useNavBarInset } from "./hooks/useNavBarInset";
+import { restoreLanguageWithTimeout } from "./utils/language";
+import { initializeNotifications } from "./src/components/NotificationService";
 import { useDailyReminderRefresh } from "./hooks/useDailyReminderRefresh";
 import { SkeletonList } from "./src/components/ui/SkeletonList";
 import { ScreenBackground } from "./src/components/ScreenBackground";
@@ -89,6 +91,9 @@ function RootNavigation() {
     setRouteName(navigationRef.getCurrentRoute()?.name);
   }, [navigationRef]);
   useDailyReminderRefresh();
+  React.useEffect(() => {
+    void initializeNotifications();
+  }, []);
 
   return (
     <NavigationContainer ref={navigationRef} onReady={syncRoute} onStateChange={syncRoute}>
@@ -152,7 +157,15 @@ export default function App() {
     }
   }, [fontError]);
 
-  if (!fontsLoaded && !fontError) {
+  const [languageReady, setLanguageReady] = React.useState(false);
+  React.useEffect(() => {
+    // Never rejects in practice; the flag is set either way so the app cannot hang on the splash.
+    void restoreLanguageWithTimeout()
+      .catch(() => undefined)
+      .then(() => setLanguageReady(true));
+  }, []);
+
+  if ((!fontsLoaded && !fontError) || !languageReady) {
     return <SplashScreen />;
   }
 

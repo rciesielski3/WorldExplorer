@@ -6,6 +6,7 @@ import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityI
 import { AppearanceSection } from "../AppearanceSection";
 import { useTheme } from "../../../context/ThemeContext";
 import { renderSection } from "./helpers";
+import i18n from "../../../i18n";
 import en from "../../../locales/en.json";
 
 jest.mock("@react-native-picker/picker", () => {
@@ -75,5 +76,40 @@ describe("AppearanceSection", () => {
   it("labels the language picker", async () => {
     const view = await renderSection(<AppearanceSection />);
     expect(view.getByLabelText(en.language, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("saves the chosen language and applies it", async () => {
+    const view = await renderSection(<AppearanceSection />);
+    const picker = view.getByLabelText(en.language, { includeHiddenElements: true });
+    await act(async () => {
+      picker.props.onValueChange("pl");
+    });
+    expect(await AsyncStorage.getItem("worldexplorer_language")).toBe("pl");
+    expect(i18n.language).toBe("pl");
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+  });
+
+  it("ignores an unsupported language value", async () => {
+    const view = await renderSection(<AppearanceSection />);
+    const picker = view.getByLabelText(en.language, { includeHiddenElements: true });
+    await act(async () => {
+      picker.props.onValueChange("xx");
+    });
+    expect(await AsyncStorage.getItem("worldexplorer_language")).toBeNull();
+    expect(i18n.language).toBe("en");
+  });
+
+  it("reverts the picker and does not save when switching the language fails", async () => {
+    const spy = jest.spyOn(i18n, "changeLanguage").mockRejectedValueOnce(new Error("boom"));
+    const view = await renderSection(<AppearanceSection />);
+    const picker = () => view.getByLabelText(en.language, { includeHiddenElements: true });
+    await act(async () => {
+      picker().props.onValueChange("pl");
+    });
+    expect(picker().props.selectedValue).toBe("en");
+    expect(await AsyncStorage.getItem("worldexplorer_language")).toBeNull();
+    spy.mockRestore();
   });
 });
