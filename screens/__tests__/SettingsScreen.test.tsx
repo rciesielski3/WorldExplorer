@@ -62,9 +62,12 @@ jest.mock("../../context/PremiumContext", () => ({
 // file from ever touching the real expo-notifications import chain.
 const mockLoadNotificationSettings = jest.fn().mockResolvedValue({ enabled: false, time: "09:00" });
 const mockUpdateNotificationSettings = jest.fn().mockResolvedValue(undefined);
+const mockEnsureNotificationPermission = jest.fn().mockResolvedValue(true);
 jest.mock("../../src/components/NotificationService", () => ({
   loadNotificationSettings: (...args: unknown[]) => mockLoadNotificationSettings(...args),
   updateNotificationSettings: (...args: unknown[]) => mockUpdateNotificationSettings(...args),
+  ensureNotificationPermission: (...args: unknown[]) => mockEnsureNotificationPermission(...args),
+  cancelNotifications: jest.fn().mockResolvedValue(undefined),
 }));
 
 const mockUseAdsConsent = jest.fn(() => ({
@@ -295,6 +298,7 @@ describe("SettingsScreen - Notifications", () => {
     await AsyncStorage.clear();
     mockLoadNotificationSettings.mockClear();
     mockUpdateNotificationSettings.mockClear();
+    mockEnsureNotificationPermission.mockReset().mockResolvedValue(true);
     // Default: reminders off, matching NotificationService's real default
     // when nothing has been persisted yet.
     mockLoadNotificationSettings.mockResolvedValue({ enabled: false, time: "09:00" });

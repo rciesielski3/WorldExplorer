@@ -7,6 +7,7 @@ import { useQuizHistory } from "../../context/QuizHistoryContext";
 import {
   loadNotificationSettings,
   updateNotificationSettings,
+  ensureNotificationPermission,
   NotificationSettings,
 } from "../../src/components/NotificationService";
 import { commonTokens } from "../../theme/tokens";
@@ -70,9 +71,19 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
   };
 
   const handleNotificationToggle = async () => {
+    void triggerLightHaptic();
+    if (!notificationSettings.enabled) {
+      const allowed = await ensureNotificationPermission();
+      if (!allowed) {
+        setNotice({
+          title: t("notificationPermissionDeniedTitle"),
+          message: t("notificationPermissionDenied"),
+        });
+        return;
+      }
+    }
     const newSettings = { ...notificationSettings, enabled: !notificationSettings.enabled };
     setNotificationSettings(newSettings);
-    void triggerLightHaptic();
     await persistNotificationSettings(newSettings);
   };
 
