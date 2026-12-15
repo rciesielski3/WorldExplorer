@@ -104,6 +104,49 @@ describe("QuizSection", () => {
     expect(mockUpdate).toHaveBeenCalledWith(false, "09:00");
   });
 
+  it("ignores taps while a permission request is in flight", async () => {
+    let allow!: (value: boolean) => void;
+    mockEnsure.mockReturnValue(new Promise<boolean>((resolve) => (allow = resolve)));
+    const view = await renderSection(<QuizSection onOpenQuizStats={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(view.getByTestId("notification-toggle"));
+      fireEvent.press(view.getByTestId("notification-toggle"));
+    });
+    expect(mockEnsure).toHaveBeenCalledTimes(1);
+    await act(async () => allow(true));
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts a new tap after a denied request", async () => {
+    mockEnsure.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const view = await renderSection(<QuizSection onOpenQuizStats={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(view.getByTestId("notification-toggle"));
+    });
+    await act(async () => {
+      fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
+    });
+    await act(async () => {
+      fireEvent.press(view.getByTestId("notification-toggle"));
+    });
+    expect(mockEnsure).toHaveBeenCalledTimes(2);
+    expect(mockUpdate).toHaveBeenCalledWith(true, "09:00");
+  });
+
+  it("builds the settings from the latest state after the permission prompt", async () => {
+    let loaded!: (value: { enabled: boolean; time: string }) => void;
+    mockLoad.mockReturnValue(new Promise((resolve) => (loaded = resolve)));
+    let allow!: (value: boolean) => void;
+    mockEnsure.mockReturnValue(new Promise<boolean>((resolve) => (allow = resolve)));
+    const view = await renderSection(<QuizSection onOpenQuizStats={jest.fn()} />);
+    await act(async () => {
+      fireEvent.press(view.getByTestId("notification-toggle"));
+    });
+    await act(async () => loaded({ enabled: false, time: "10:30" }));
+    await act(async () => allow(true));
+    expect(mockUpdate).toHaveBeenCalledWith(true, "10:30");
+  });
+
   it("shows each piece of copy once, whatever the toggle state", async () => {
     mockLoad.mockResolvedValue({ enabled: true, time: "09:00" });
     const view = await renderSection(<QuizSection onOpenQuizStats={jest.fn()} />);

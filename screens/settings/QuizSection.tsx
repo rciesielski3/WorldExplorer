@@ -36,10 +36,19 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
   const { getStats } = useQuizHistory();
   const stats = getStats();
   const [notice, setNotice] = React.useState<Notice | null>(null);
-  const [notificationSettings, setNotificationSettings] = React.useState<NotificationSettings>({
-    enabled: false,
-    time: "09:00",
-  });
+  const [notificationSettings, setNotificationSettingsState] = React.useState<NotificationSettings>(
+    {
+      enabled: false,
+      time: "09:00",
+    },
+  );
+  // Mirrors the state so work that resumes after an await sees the latest settings.
+  const settingsRef = React.useRef(notificationSettings);
+  const setNotificationSettings = (next: NotificationSettings) => {
+    settingsRef.current = next;
+    setNotificationSettingsState(next);
+  };
+  const permissionPending = React.useRef(false);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -71,9 +80,18 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
   };
 
   const handleNotificationToggle = async () => {
+    // The permission prompt is async; a second tap meanwhile must not start another request.
+    if (permissionPending.current) return;
     void triggerLightHaptic();
-    if (!notificationSettings.enabled) {
-      const allowed = await ensureNotificationPermission();
+    const turningOn = !settingsRef.current.enabled;
+    if (turningOn) {
+      permissionPending.current = true;
+      let allowed = false;
+      try {
+        allowed = await ensureNotificationPermission();
+      } finally {
+        permissionPending.current = false;
+      }
       if (!allowed) {
         setNotice({
           title: t("notificationPermissionDeniedTitle"),
@@ -82,15 +100,16 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
         return;
       }
     }
-    const newSettings = { ...notificationSettings, enabled: !notificationSettings.enabled };
+    // Built from the latest settings, so a change made during the prompt is kept.
+    const newSettings = { ...settingsRef.current, enabled: turningOn };
     setNotificationSettings(newSettings);
     await persistNotificationSettings(newSettings);
   };
 
   const handleReminderTimePress = async () => {
     const newSettings = {
-      ...notificationSettings,
-      time: advanceReminderTime(notificationSettings.time),
+      ...settingsRef.current,
+      time: advanceReminderTime(settingsRef.current.time),
     };
     setNotificationSettings(newSettings);
     void triggerLightHaptic();
