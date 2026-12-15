@@ -102,6 +102,8 @@
   "resetDataSuccess": "Toutes les données de l'application ont été effacées. Veuillez redémarrer l'application.",
   "resetDataFailed": "Impossible de réinitialiser les données de l'application. Veuillez réessayer.",
   "notificationSettingsFailed": "Impossible de mettre à jour les paramètres de notification. Veuillez réessayer.",
+  "notificationPermissionDeniedTitle": "Notifications désactivées",
+  "notificationPermissionDenied": "Autorise les notifications de World Explorer dans les réglages de l'appareil pour recevoir le rappel quotidien.",
   "themeLabel": "Thème",
   "themeSystem": "Système",
   "themeLight": "Clair",

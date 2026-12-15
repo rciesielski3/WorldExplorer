@@ -102,6 +102,8 @@
   "resetDataSuccess": "Wszystkie dane aplikacji zostały usunięte. Uruchom aplikację ponownie.",
   "resetDataFailed": "Nie udało się zresetować danych aplikacji. Spróbuj ponownie.",
   "notificationSettingsFailed": "Nie udało się zaktualizować ustawień powiadomień. Spróbuj ponownie.",
+  "notificationPermissionDeniedTitle": "Powiadomienia są wyłączone",
+  "notificationPermissionDenied": "Zezwól na powiadomienia World Explorer w ustawieniach urządzenia, aby otrzymywać codzienne przypomnienie.",
   "themeLabel": "Motyw",
   "themeSystem": "Systemowy",
   "themeLight": "Jasny",

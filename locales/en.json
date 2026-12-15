@@ -102,6 +102,8 @@
   "resetDataSuccess": "All app data has been cleared. Please restart the app.",
   "resetDataFailed": "Failed to reset app data. Please try again.",
   "notificationSettingsFailed": "Failed to update notification settings. Please try again.",
+  "notificationPermissionDeniedTitle": "Notifications are off",
+  "notificationPermissionDenied": "Allow notifications for World Explorer in your device settings to get the daily reminder.",
   "themeLabel": "Theme",
   "themeSystem": "System",
   "themeLight": "Light",

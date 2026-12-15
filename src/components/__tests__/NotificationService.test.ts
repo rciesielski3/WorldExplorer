@@ -8,6 +8,7 @@ import {
   cancelNotifications,
   loadNotificationSettings,
   saveNotificationSettings,
+  ensureNotificationPermission,
 } from "../NotificationService";
 import { Platform } from "react-native";
 import i18n from "../../../i18n";
@@ -23,6 +24,8 @@ jest.mock("expo-notifications", () => ({
   cancelAllScheduledNotificationsAsync: jest.fn(),
   setNotificationHandler: jest.fn(),
   setNotificationChannelAsync: jest.fn(),
+  getPermissionsAsync: jest.fn(),
+  requestPermissionsAsync: jest.fn(),
   AndroidImportance: { DEFAULT: 5 },
   SchedulableTriggerInputTypes: {
     DAILY: "daily",
@@ -214,6 +217,64 @@ describe("NotificationService", () => {
 
       // Should not throw
       await expect(cancelNotifications()).resolves.not.toThrow();
+    });
+  });
+
+  describe("ensureNotificationPermission", () => {
+    const getPerms = Notifications.getPermissionsAsync as jest.Mock;
+    const requestPerms = Notifications.requestPermissionsAsync as jest.Mock;
+    afterEach(() => jest.restoreAllMocks());
+
+    it("does not prompt when permission is already granted", async () => {
+      getPerms.mockResolvedValue({ granted: true, canAskAgain: true });
+
+      await expect(ensureNotificationPermission()).resolves.toBe(true);
+      expect(requestPerms).not.toHaveBeenCalled();
+    });
+
+    it("asks when not granted and returns true if the user accepts", async () => {
+      getPerms.mockResolvedValue({ granted: false, canAskAgain: true });
+      requestPerms.mockResolvedValue({ granted: true });
+
+      await expect(ensureNotificationPermission()).resolves.toBe(true);
+      expect(requestPerms).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns false when the user declines", async () => {
+      getPerms.mockResolvedValue({ granted: false, canAskAgain: true });
+      requestPerms.mockResolvedValue({ granted: false });
+
+      await expect(ensureNotificationPermission()).resolves.toBe(false);
+    });
+
+    it("returns false without prompting when the system will not ask again", async () => {
+      getPerms.mockResolvedValue({ granted: false, canAskAgain: false });
+
+      await expect(ensureNotificationPermission()).resolves.toBe(false);
+      expect(requestPerms).not.toHaveBeenCalled();
+    });
+
+    it("returns false when the permission check throws", async () => {
+      getPerms.mockRejectedValue(new Error("native"));
+
+      await expect(ensureNotificationPermission()).resolves.toBe(false);
+    });
+
+    it("creates the Android channel before asking", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const order: string[] = [];
+      (Notifications.setNotificationChannelAsync as jest.Mock).mockImplementation(async () => {
+        order.push("channel");
+      });
+      getPerms.mockResolvedValue({ granted: false, canAskAgain: true });
+      requestPerms.mockImplementation(async () => {
+        order.push("request");
+        return { granted: true };
+      });
+
+      await ensureNotificationPermission();
+
+      expect(order).toEqual(["channel", "request"]);
     });
   });
 

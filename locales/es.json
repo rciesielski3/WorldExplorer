@@ -102,6 +102,8 @@
   "resetDataSuccess": "Todos los datos de la app se han borrado. Reinicia la aplicación.",
   "resetDataFailed": "No se pudieron restablecer los datos de la app. Inténtalo de nuevo.",
   "notificationSettingsFailed": "No se pudo actualizar la configuración de notificaciones. Inténtalo de nuevo.",
+  "notificationPermissionDeniedTitle": "Notificaciones desactivadas",
+  "notificationPermissionDenied": "Permite las notificaciones de World Explorer en los ajustes del dispositivo para recibir el recordatorio diario.",
   "themeLabel": "Tema",
   "themeSystem": "Sistema",
   "themeLight": "Claro",

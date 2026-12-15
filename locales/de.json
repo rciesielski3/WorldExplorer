@@ -102,6 +102,8 @@
   "resetDataSuccess": "Alle App-Daten wurden gelöscht. Bitte starte die App neu.",
   "resetDataFailed": "App-Daten konnten nicht zurückgesetzt werden. Bitte versuche es erneut.",
   "notificationSettingsFailed": "Benachrichtigungseinstellungen konnten nicht aktualisiert werden. Bitte versuche es erneut.",
+  "notificationPermissionDeniedTitle": "Benachrichtigungen sind aus",
+  "notificationPermissionDenied": "Erlaube Benachrichtigungen für World Explorer in den Geräteeinstellungen, um die tägliche Erinnerung zu erhalten.",
   "themeLabel": "Design",
   "themeSystem": "System",
   "themeLight": "Hell",
