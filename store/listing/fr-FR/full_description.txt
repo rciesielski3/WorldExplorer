@@ -18,4 +18,4 @@ PENSÉ POUR LE CONFORT
 - Disponible en français, anglais, polonais, espagnol et allemand.
 - Les données des pays et les drapeaux sont intégrés à l'application : vous pouvez les consulter sans connexion. La carte et certaines infos supplémentaires nécessitent internet.
 
-Que vous révisiez la géographie, prépariez un voyage, un jeu-questionnaire ou soyez simplement curieux, World Explorer rend la découverte du monde rapide et agréable.
+Que vous révisiez la géographie, prépariez un voyage ou un quiz entre amis, ou soyez simplement curieux, World Explorer rend la découverte du monde rapide et agréable.
