@@ -1,0 +1,21 @@
+Découvrez le monde, pays après pays.
+
+World Explorer est un guide simple de 250 pays et territoires. Consultez la capitale, le drapeau, la monnaie, les langues et la population, et voyez quelle heure il est en ce moment dans une capitale.
+
+CE QUE VOUS POUVEZ FAIRE
+
+- Explorer : recherchez un pays ou parcourez les continents, avec des fiches claires et des infos rapides.
+- Carte : ouvrez un pays sur la carte du monde et voyez où il se trouve.
+- Quiz : testez-vous sur les capitales, les drapeaux, les monnaies et les langues. Choisissez la difficulté facile, moyenne ou difficile, gardez votre série quotidienne et suivez vos progrès.
+- Favoris : enregistrez les pays qui vous intéressent et retrouvez-les d'un geste.
+- Comparer : placez deux pays côte à côte et voyez ce qui les distingue.
+- Rappel quotidien : une notification facultative, une fois par jour, pour découvrir un nouveau pays.
+
+PENSÉ POUR LE CONFORT
+
+- Un nouveau design avec thèmes clair et sombre, agréable de jour comme de nuit.
+- Prise en charge des textes agrandis, des lecteurs d'écran et d'un bon contraste.
+- Disponible en français, anglais, polonais, espagnol et allemand.
+- Les données des pays et les drapeaux sont intégrés à l'application : vous pouvez les consulter sans connexion. La carte et certaines infos supplémentaires nécessitent internet.
+
+Que vous révisiez la géographie, prépariez un voyage, un jeu-questionnaire ou soyez simplement curieux, World Explorer rend la découverte du monde rapide et agréable.

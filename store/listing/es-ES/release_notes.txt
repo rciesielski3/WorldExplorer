@@ -1,0 +1,9 @@
+World Explorer 3.0 estrena nuevo diseño.
+
+- Barra de navegación flotante: Inicio, Explorar, Mapa, Cuestionario y Favoritos
+- Temas claro y oscuro renovados, con fondo animado
+- Inicio muestra «¿A dónde vamos hoy?», la hora local de la capital, tu racha y accesos a los cinco continentes
+- Fichas de datos y pestañas más grandes en cada país
+- Compara dos países lado a lado
+- El recordatorio diario ahora se repite una vez al día
+- Mejor compatibilidad con texto grande y lectores de pantalla

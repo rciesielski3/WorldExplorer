@@ -1,0 +1,9 @@
+World Explorer 3.0 brings a new look.
+
+- Floating navigation bar: Home, Explore, Map, Quiz and Favorites
+- Refreshed light and dark themes with an animated backdrop
+- Home shows "Where to today?", the capital's local time, your streak and shortcuts to the five continents
+- Larger fact tiles and tabs on country pages
+- Compare two countries side by side
+- Daily reminder now repeats once a day
+- Better support for large text and screen readers
