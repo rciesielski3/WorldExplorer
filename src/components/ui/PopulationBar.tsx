@@ -72,7 +72,7 @@ export function PopulationBar({ population, worldPopulation }: PopulationBarProp
   if (share === null) return null;
 
   const { colors, tileGradient } = theme;
-  const value = formatPopulation(population) ?? String(population);
+  const value = formatPopulation(population, i18n.language) ?? String(population);
   const shareLabel =
     share < MIN_SHOWN_SHARE_PERCENT
       ? t("populationWorldShareTiny", {
