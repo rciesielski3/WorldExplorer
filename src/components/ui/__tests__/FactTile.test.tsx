@@ -1,9 +1,38 @@
 import React from "react";
-import { StyleSheet, type ViewStyle } from "react-native";
+import { StyleSheet, useWindowDimensions, type ViewStyle } from "react-native";
 import { FACT_TILE_MIN_WIDTH, FactTile } from "../FactTile";
 import { MODES, renderWithTheme, themeFor } from "./renderWithTheme";
 
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: jest.fn(),
+}));
+
+const setFontScale = (fontScale: number) =>
+  (useWindowDimensions as jest.Mock).mockReturnValue({
+    width: 320,
+    height: 800,
+    scale: 2,
+    fontScale,
+  });
+
 describe("FactTile", () => {
+  beforeEach(() => setFontScale(1));
+
+  it.each([
+    [1.3, FACT_TILE_MIN_WIDTH * 1.3],
+    [2, FACT_TILE_MIN_WIDTH * 2],
+    [3, FACT_TILE_MIN_WIDTH * 2],
+  ])("widens the minimum with large text (font scale %s)", async (fontScale, minWidth) => {
+    setFontScale(fontScale);
+    const { toJSON } = await renderWithTheme(
+      <FactTile icon="bank" label="Capital" value="Berlin" />,
+    );
+    const root = toJSON() as { props: { style: unknown } };
+    expect(StyleSheet.flatten(root.props.style as ViewStyle).minWidth).toBe(minWidth);
+    expect(minWidth).toBeLessThanOrEqual(320 - 32);
+  });
+
   it.each(MODES)("fills the tile with the theme's tile gradient (%s)", async (mode) => {
     const { findByTestId } = await renderWithTheme(
       <FactTile icon="bank" label="Capital" value="Berlin" />,

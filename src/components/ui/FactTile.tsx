@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 
 import { useTheme } from "../../../context/ThemeContext";
@@ -8,6 +8,8 @@ import { Card } from "./Card";
 
 /** Below this width a tile moves to its own row (320 dp phones, large fonts). */
 export const FACT_TILE_MIN_WIDTH = 132;
+/** Keeps the scaled minimum inside a 320 dp screen. */
+const MAX_WIDTH_SCALE = 2;
 
 const ICON_SIZE = 22;
 /** Keeps short tiles roomy; content still grows past it at large font scales. */
@@ -28,9 +30,12 @@ export interface FactTileProps {
 function FactTileBase({ icon, label, value }: FactTileProps) {
   const { theme } = useTheme();
   const { colors, tileGradient } = theme;
+  const { fontScale } = useWindowDimensions();
+  // Large text needs a wider tile, or short labels break in the middle of a word.
+  const minWidth = FACT_TILE_MIN_WIDTH * Math.min(Math.max(fontScale, 1), MAX_WIDTH_SCALE);
 
   return (
-    <View style={styles.cell}>
+    <View style={[styles.cell, { minWidth }]}>
       <Card
         variant="glass"
         gradient={tileGradient}
@@ -53,7 +58,7 @@ export const FactTile = memo(FactTileBase);
 
 const styles = StyleSheet.create({
   // Two per row on a phone; wraps to one per row when the text needs the width.
-  cell: { flexGrow: 1, flexBasis: "45%", minWidth: FACT_TILE_MIN_WIDTH },
+  cell: { flexGrow: 1, flexBasis: "45%" },
   pressable: { flexGrow: 1 },
   tile: {
     flexGrow: 1,

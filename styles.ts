@@ -390,8 +390,6 @@ export const getStyles = (theme: Theme) =>
     },
     countryTab: {
       flexGrow: 1,
-      // Four fit on one row at 320 dp; longer labels and large fonts still wrap.
-      flexBasis: 60,
       minHeight: commonTokens.touchTarget.minimum,
       borderRadius: commonTokens.borderRadius.full,
       alignItems: "center",
