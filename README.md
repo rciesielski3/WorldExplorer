@@ -17,13 +17,19 @@ An Android app for exploring countries, capitals, flags and geography, built wit
 
 ## Features
 
-- **Explore**: searchable country list with locally bundled flags, capitals and country details; filtering and sorting.
+- **Home**: a "Where to today?" hero with the country of the day and the local time in its capital, a streak card with milestones, and shortcuts to the five continents.
+- **Navigation**: a floating bar with Home, Explore, Map, Quiz and Favorites; Settings opens from the gear on Home.
+- **Explore**: searchable country list with locally bundled flags, capitals and country details; filtering by continent.
+- **Country page**: tinted fact tiles (capital, currency, languages, area, population), tabs for info, statistics, map and facts, and shortcuts to the quiz and the map.
 - **Map**: interactive world map (`react-native-maps`).
-- **Quiz**: quiz sessions with difficulty levels, results and quiz statistics history.
-- **Country of the day**: a daily country with its capital's local time and a short quiz.
+- **Quiz**: quiz sessions with difficulty levels, results and a statistics history (reached from the difficulty screen and Settings).
 - **Favorites and comparison**: save countries and compare two of them side by side.
-- **Settings**: light/dark theme, language (English, German, Spanish, French, Polish), notification settings.
+- **Settings**: light/dark theme, language (English, German, Spanish, French, Polish; the choice is remembered), an optional daily reminder that asks for notification permission.
 - **Monetization**: AdMob banner ads and an optional premium entitlement via RevenueCat.
+
+## Store listing
+
+Google Play texts (title, descriptions, release notes) for five languages live in `store/listing/`; `npm run store:check` verifies the length limits. Release notes are in `RELEASE_NOTES.md`.
 
 ## Tech stack
 
