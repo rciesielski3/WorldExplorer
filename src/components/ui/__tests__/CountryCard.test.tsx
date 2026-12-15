@@ -8,11 +8,12 @@ import { CountryCard } from "../CountryCard";
 import { setHapticsEnabledFlag } from "../../../../utils/haptics";
 import * as countriesUtils from "../../../../utils/countries";
 import { getCountryByCode, type Country } from "../../../../utils/countries";
+import * as formatters from "../../../../utils/formatters";
 import { formatPopulation } from "../../../../utils/formatters";
 import { commonTokens, motion } from "../../../../theme/tokens";
 import { MODES, renderWithTheme, themeFor } from "./renderWithTheme";
 import { over, parse, ratio } from "../../../../tests/contrast";
-import "../../../../i18n";
+import i18n from "../../../../i18n";
 
 const poland = getCountryByCode("PL")!;
 const LONG_NAME = "The Democratic Republic of Somewhere Far"; // 40 chars
@@ -54,6 +55,19 @@ describe("CountryCard", () => {
     expect(
       getByText(`${poland.capital} · ${poland.region} · ${formatPopulation(poland.population)}`),
     ).toBeTruthy();
+  });
+
+  it("formats the population in the app language", async () => {
+    const spy = jest.spyOn(formatters, "formatPopulation");
+    await i18n.changeLanguage("de");
+    try {
+      await renderCard();
+      expect(spy).toHaveBeenCalledWith(poland.population, "de");
+      expect(spy).not.toHaveBeenCalledWith(poland.population, "en");
+    } finally {
+      await i18n.changeLanguage("en");
+      spy.mockRestore();
+    }
   });
 
   it("opens the country when the card body is pressed", async () => {

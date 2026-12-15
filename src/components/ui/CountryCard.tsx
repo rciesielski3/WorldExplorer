@@ -53,9 +53,11 @@ function CountryCardBase({
   const { colors, hero } = theme;
   const gradient = getRegionGradient(theme, country.region);
   const name = getLocalizedCountryName(country, i18n.language);
-  const facts = [country.capital, country.region, formatPopulation(country.population)].filter(
-    Boolean,
-  );
+  const facts = [
+    country.capital,
+    country.region,
+    formatPopulation(country.population, i18n.language),
+  ].filter(Boolean);
 
   const heartStyle = useAnimatedStyle(() => ({ transform: [{ scale: heartScale.value }] }));
 

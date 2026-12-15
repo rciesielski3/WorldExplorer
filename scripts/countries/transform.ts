@@ -1,4 +1,5 @@
 import { Country } from "./types";
+import { stripFootnoteMarkers } from "../../utils/formatters";
 
 type ExistingCountryMap = Map<string, Partial<Country>>;
 
@@ -53,11 +54,7 @@ export const transformCountries = (
 
         currencies:
           country.currencies
-            ?.map((currency: any) =>
-              String(currency.code)
-                .replace(/\s*\[[A-Za-z0-9]+\]/g, "")
-                .trim(),
-            )
+            ?.map((currency: any) => stripFootnoteMarkers(String(currency.code)))
             .filter(Boolean) ?? [],
 
         languages: country.languages?.map((language: any) => language.name) ?? [],
