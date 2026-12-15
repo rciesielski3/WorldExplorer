@@ -53,10 +53,49 @@ export async function resolveInitialLanguage(): Promise<AppLanguage> {
 /** Applies the saved or device language to i18n. Call before the first text renders. */
 export async function restoreLanguage(): Promise<AppLanguage> {
   const language = await resolveInitialLanguage();
-  if (i18n.language !== language) {
-    await i18n.changeLanguage(language);
+  try {
+    if (i18n.language !== language) {
+      await i18n.changeLanguage(language);
+    }
+  } catch (error) {
+    logger.warn("Failed to apply language", {
+      context: "language",
+      timestamp: new Date().toISOString(),
+      metadata: { error: error instanceof Error ? error.message : String(error) },
+    });
+    return toSupportedLanguage(i18n.language) ?? DEFAULT_LANGUAGE;
   }
   return language;
+}
+
+export const RESTORE_LANGUAGE_TIMEOUT_MS = 2000;
+
+/**
+ * restoreLanguage, but gives up after `timeoutMs` when storage hangs and uses the
+ * device language, so the app never waits on the splash for it.
+ */
+export async function restoreLanguageWithTimeout(
+  timeoutMs: number = RESTORE_LANGUAGE_TIMEOUT_MS,
+): Promise<AppLanguage> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), timeoutMs);
+  });
+  try {
+    const result = await Promise.race([restoreLanguage(), timedOut]);
+    if (result !== "timeout") {
+      return result;
+    }
+    const fallback = getDeviceLanguage();
+    try {
+      await i18n.changeLanguage(fallback);
+    } catch {
+      // Keep whatever language is active.
+    }
+    return fallback;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Switches the UI language and remembers the choice for the next start. */

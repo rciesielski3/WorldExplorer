@@ -100,4 +100,16 @@ describe("AppearanceSection", () => {
     expect(await AsyncStorage.getItem("worldexplorer_language")).toBeNull();
     expect(i18n.language).toBe("en");
   });
+
+  it("reverts the picker and does not save when switching the language fails", async () => {
+    const spy = jest.spyOn(i18n, "changeLanguage").mockRejectedValueOnce(new Error("boom"));
+    const view = await renderSection(<AppearanceSection />);
+    const picker = () => view.getByLabelText(en.language, { includeHiddenElements: true });
+    await act(async () => {
+      picker().props.onValueChange("pl");
+    });
+    expect(picker().props.selectedValue).toBe("en");
+    expect(await AsyncStorage.getItem("worldexplorer_language")).toBeNull();
+    spy.mockRestore();
+  });
 });

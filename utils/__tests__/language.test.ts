@@ -6,6 +6,8 @@ import {
   getDeviceLanguage,
   resolveInitialLanguage,
   restoreLanguage,
+  restoreLanguageWithTimeout,
+  RESTORE_LANGUAGE_TIMEOUT_MS,
   setAppLanguage,
   toSupportedLanguage,
 } from "../language";
@@ -81,5 +83,34 @@ describe("language persistence", () => {
     (AsyncStorage.setItem as jest.Mock).mockRejectedValueOnce(new Error("disk"));
     await expect(setAppLanguage("fr")).resolves.toBeUndefined();
     expect(i18n.language).toBe("fr");
+  });
+
+  it("restoreLanguage does not reject when changeLanguage fails and keeps the active language", async () => {
+    await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, "pl");
+    jest.spyOn(i18n, "changeLanguage").mockRejectedValueOnce(new Error("boom"));
+    await expect(restoreLanguage()).resolves.toBe("en");
+    expect(i18n.language).toBe("en");
+  });
+
+  describe("restoreLanguageWithTimeout", () => {
+    afterEach(() => jest.useRealTimers());
+
+    it("returns the saved language when storage answers in time", async () => {
+      await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, "de");
+      await expect(restoreLanguageWithTimeout()).resolves.toBe("de");
+      expect(i18n.language).toBe("de");
+    });
+
+    it("falls back to the device language when storage hangs", async () => {
+      jest.useFakeTimers();
+      setLocale("pl_PL");
+      (AsyncStorage.getItem as jest.Mock).mockReturnValueOnce(new Promise(() => undefined));
+      const result = restoreLanguageWithTimeout();
+      await jest.advanceTimersByTimeAsync(RESTORE_LANGUAGE_TIMEOUT_MS - 1);
+      expect(i18n.language).toBe("en");
+      await jest.advanceTimersByTimeAsync(1);
+      await expect(result).resolves.toBe("pl");
+      expect(i18n.language).toBe("pl");
+    });
   });
 });
