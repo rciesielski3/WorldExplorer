@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
 import { ConfirmDialog } from "../../src/components/ui/ConfirmDialog";
 import { commonTokens } from "../../theme/tokens";
+import { cancelNotifications } from "../../src/components/NotificationService";
 import { logger } from "../../utils/logger";
 import { triggerMediumHaptic } from "../../utils/haptics";
 import { NoticeDialog, Notice, SectionHeader, SettingsCard } from "./SettingsParts";
@@ -33,6 +34,8 @@ export function DangerZone() {
     void (async () => {
       try {
         await AsyncStorage.clear();
+        // The reminder lives in the OS scheduler, so clearing storage alone leaves it ringing.
+        await cancelNotifications();
         setNotice({ title: t("success"), message: t("resetDataSuccess") });
       } catch (error) {
         logger.error("Failed to reset app data", {

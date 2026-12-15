@@ -11,6 +11,11 @@ jest.mock("../../../utils/logger", () => ({
   logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn(), debug: jest.fn() },
 }));
 
+const mockCancel = jest.fn();
+jest.mock("../../../src/components/NotificationService", () => ({
+  cancelNotifications: (...a: unknown[]) => mockCancel(...a),
+}));
+
 const storage = AsyncStorage as unknown as Record<string, jest.Mock>;
 
 describe("DangerZone (reset data)", () => {
@@ -19,6 +24,7 @@ describe("DangerZone (reset data)", () => {
   beforeEach(() => {
     alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     jest.clearAllMocks();
+    mockCancel.mockResolvedValue(undefined);
   });
   afterEach(() => alertSpy.mockRestore());
 
@@ -62,6 +68,24 @@ describe("DangerZone (reset data)", () => {
     expect(view.getByText(en.resetDataSuccess)).toBeTruthy();
     expect(view.getByText(en.success)).toBeTruthy();
     expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it("also cancels the scheduled reminder, only after confirming", async () => {
+    const view = await open();
+    expect(mockCancel).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
+    });
+    expect(mockCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not cancel the reminder when clearing storage fails", async () => {
+    const view = await open();
+    storage.clear.mockRejectedValueOnce(new Error("disk"));
+    await act(async () => {
+      fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
+    });
+    expect(mockCancel).not.toHaveBeenCalled();
   });
 
   it("a double tap on Confirm clears once", async () => {
