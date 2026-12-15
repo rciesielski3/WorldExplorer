@@ -40,13 +40,15 @@ export const formatPopulation = (
 /** Dataset footnote markers such as "[G]" or "[1]" that trail some currency codes. */
 const FOOTNOTE_MARKER = /\s*\[[A-Za-z0-9]+\]/g;
 
+/** Removes footnote markers from a dataset value ("TVD[G]" becomes "TVD"). */
+export const stripFootnoteMarkers = (value: string): string =>
+  value.replace(FOOTNOTE_MARKER, "").trim();
+
 /**
  * Format currencies array into a comma-separated string, without footnote markers
  */
 export const formatCurrencies = (currencies: string[] | undefined): string | null => {
-  const cleaned = (currencies ?? [])
-    .map((currency) => currency.replace(FOOTNOTE_MARKER, "").trim())
-    .filter(Boolean);
+  const cleaned = (currencies ?? []).map(stripFootnoteMarkers).filter(Boolean);
   if (!cleaned.length) {
     return null;
   }
