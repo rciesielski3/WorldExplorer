@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme, type ThemePreference } from "../../context/ThemeContext";
 import { SegmentedControl } from "../../src/components/ui/SegmentedControl";
 import { commonTokens } from "../../theme/tokens";
+import { toSupportedLanguage, setAppLanguage } from "../../utils/language";
 import { triggerLightHaptic } from "../../utils/haptics";
 import { SectionHeader, SettingsCard } from "./SettingsParts";
 
@@ -28,8 +29,10 @@ export function AppearanceSection() {
   };
 
   const handleLanguageChange = (value: string) => {
-    setLanguage(value);
-    void i18n.changeLanguage(value);
+    const next = toSupportedLanguage(value);
+    if (!next) return;
+    setLanguage(next);
+    void setAppLanguage(next);
     void triggerLightHaptic();
   };
 
