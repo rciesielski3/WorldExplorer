@@ -1,0 +1,9 @@
+World Explorer 3.0 hat ein neues Design.
+
+- Schwebende Navigationsleiste: Start, Erkunden, Karte, Quiz und Favoriten
+- Überarbeitete Themes mit animiertem Hintergrund
+- Start: „Wohin geht’s heute?", die Ortszeit der Hauptstadt, deine Serie und Kürzel zu den fünf Kontinenten
+- Zwei Länder nebeneinander vergleichen
+- Die tägliche Erinnerung wiederholt sich jetzt einmal am Tag
+- Bessere Unterstützung für große Schrift und Screenreader
+- Die App merkt sich die gewählte Sprache

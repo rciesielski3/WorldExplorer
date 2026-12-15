@@ -33,7 +33,7 @@ module.exports = {
         },
       },
       package: "com.adateo.WorldExplorer",
-      versionCode: 158, // keep in sync with android/app/build.gradle (enforced by test)
+      versionCode: 159, // keep in sync with android/app/build.gradle (enforced by test)
       permissions: ["com.google.android.gms.permission.AD_ID", "com.android.vending.BILLING"],
       adaptiveIcon: {
         foregroundImage: "./assets/adaptive-icon.png",

@@ -1,0 +1,10 @@
+World Explorer 3.0 w nowym wyglądzie.
+
+- Pływający pasek nawigacji: Start, Odkrywaj, Mapa, Quiz i Ulubione
+- Odświeżone motywy jasny i ciemny z animowanym tłem
+- Ekran główny: „Dokąd dziś?", czas lokalny w stolicy, seria i skróty do pięciu kontynentów
+- Większe kafelki faktów i zakładki na stronach krajów
+- Porównanie dwóch krajów obok siebie
+- Codzienne przypomnienie powtarza się raz dziennie
+- Lepsza obsługa dużego tekstu i czytników ekranu
+- Aplikacja zapamiętuje wybrany język

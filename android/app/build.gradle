@@ -89,8 +89,8 @@ android {
         applicationId 'com.adateo.WorldExplorer'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 158
-        versionName "2.2.0"
+        versionCode 159
+        versionName "3.0.0"
     }
     signingConfigs {
         debug {

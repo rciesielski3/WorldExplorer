@@ -1,7 +1,7 @@
 {
   "name": "worldexplorer",
   "license": "0BSD",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "main": "index.ts",
   "scripts": {
     "countries:generate": "tsx scripts/countries/generate.ts",
@@ -23,6 +23,7 @@
     "lint": "eslint . --max-warnings=98",
     "lint:fix": "eslint . --fix",
     "version:check": "node scripts/version/check.js",
+    "store:check": "node scripts/store/check-listing.mjs",
     "bump": "node scripts/version/bump.js"
   },
   "dependencies": {

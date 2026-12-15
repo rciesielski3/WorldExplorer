@@ -1,6 +1,29 @@
 # WorldExplorer Release Notes
 
-## 🚀 Latest Release: v2.2.0
+## 🚀 Latest Release: v3.0.0
+
+**Release Date:** December 2026
+**Version:** 3.0.0 (versionCode 159)
+**Platform:** Android (Google Play Store)
+
+**What's New:**
+
+- A new look for the whole app, with refreshed light and dark themes and an animated backdrop
+- New floating navigation bar: Home, Explore, Map, Quiz and Favorites; Settings now opens from the gear on Home
+- Home: a "Where to today?" hero showing the capital's local time, your streak card and shortcuts to the five continents
+- The countdown to the next country and the daily challenge card are gone from Home (this replaces the 2.2.0 note about the countdown); quiz statistics moved to the quiz difficulty screen and to Settings
+- Country page: larger tinted fact tiles, pill tabs, and short Test and Map buttons
+- Explore: a clean search field, the same as on Favorites
+- Compare up to two countries side by side
+- The daily reminder now repeats once a day (it could fire at the wrong interval before)
+- The daily reminder now asks for notification permission, and resetting your data cancels it
+- The app remembers the language you choose
+- Numbers follow the app language, and stray footnote marks are gone from currencies
+- Accessibility: better support for large text, screen reader headings and higher contrast
+
+---
+
+## v2.2.0
 
 **Release Date:** December 2026
 **Version:** 2.2.0 (versionCode 158)
