@@ -15,7 +15,7 @@ const { borderRadius } = commonTokens;
 export function AppearanceSection() {
   const { t, i18n } = useTranslation();
   const { theme, themePreference, setThemePreference } = useTheme();
-  const [language, setLanguage] = React.useState(i18n.language);
+  const [language, setLanguage] = React.useState(toSupportedLanguage(i18n.language) ?? "en");
 
   const options: { key: ThemePreference; label: string }[] = [
     { key: "system", label: t("themeSystem") },
@@ -32,7 +32,8 @@ export function AppearanceSection() {
     const next = toSupportedLanguage(value);
     if (!next) return;
     setLanguage(next);
-    void setAppLanguage(next);
+    // A failed switch leaves i18n unchanged, so show the language that is really active.
+    void setAppLanguage(next).catch(() => setLanguage(toSupportedLanguage(i18n.language) ?? "en"));
     void triggerLightHaptic();
   };
 
