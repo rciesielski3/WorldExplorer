@@ -15,6 +15,9 @@ import { StreakCard } from "../src/components/ui/StreakCard";
 import { NoticeDialog, Notice } from "./settings/SettingsParts";
 import { AnimatedNumber } from "../src/components/ui/AnimatedNumber";
 import { ContentContainer } from "../src/components/ContentContainer";
+import { ScreenReaderHeader } from "../src/components/ui/ScreenReaderHeader";
+import { TopBar } from "../src/components/Navigation/TopBar";
+import { goBackOrHome } from "../src/components/ui/BackButton";
 import { ScreenBackground } from "../src/components/ScreenBackground";
 import { logger } from "../utils/logger";
 import { getWeekActivity, nextMilestone } from "../utils/streak";
@@ -24,7 +27,15 @@ const STAT_CARD_MIN_HEIGHT = 90;
 
 const formatPercent = (n: number) => `${Math.round(n)}%`;
 
-export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
+interface QuizStatsScreenProps {
+  navigation: {
+    navigate: (screen: "Home") => void;
+    goBack: () => void;
+    canGoBack?: () => boolean;
+  };
+}
+
+export const QuizStatsScreen = ({ navigation }: QuizStatsScreenProps) => {
   const { getStats, getSessions, clearHistory, isLoading } = useQuizHistory();
   const { theme } = useTheme();
   const { t } = useTranslation();
@@ -64,14 +75,15 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
   return (
     <View style={localStyles.root}>
       <ScreenBackground gradient="explore" />
-      <SafeAreaView style={localStyles.safeArea}>
+      <TopBar showBack onBackPress={() => goBackOrHome(navigation)} />
+      {/* The top bar already covers the top inset. */}
+      <SafeAreaView style={localStyles.safeArea} edges={["left", "right", "bottom"]}>
         <ContentContainer>
           <ScrollView
             contentContainerStyle={localStyles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            <Text style={[styles.title, localStyles.header]}>{t("quizStatistics")}</Text>
-
+            <ScreenReaderHeader label={t("quizStatistics")} />
             {!isLoading && streak > 0 && (
               <View style={localStyles.streakCard}>
                 <StreakCard
@@ -154,7 +166,9 @@ export const QuizStatsScreen = (_props: { navigation?: unknown }) => {
               </View>
             )}
 
-            <Text style={[styles.subtitle, localStyles.sectionTitle]}>{t("achievements")}</Text>
+            <Text style={[styles.subtitle, localStyles.sectionTitle]} accessibilityRole="header">
+              {t("achievements")}
+            </Text>
 
             <View style={localStyles.achievementsGrid}>
               {ACHIEVEMENTS.map((achievement) => (
@@ -222,9 +236,6 @@ const localStyles = StyleSheet.create({
     padding: commonTokens.spacing.md,
     paddingBottom: commonTokens.spacing.xxl,
   },
-  header: {
-    marginBottom: commonTokens.spacing.lg,
-  },
   streakCard: {
     marginBottom: commonTokens.spacing.lg,
   },
@@ -285,8 +296,8 @@ const localStyles = StyleSheet.create({
     paddingVertical: commonTokens.spacing.sm,
   },
   clearButtonText: {
-    fontFamily: commonTokens.typography.displayMd.fontFamily,
-    fontSize: 15,
+    ...commonTokens.typography.button,
+    textAlign: "center",
   },
 });
 

@@ -1,4 +1,5 @@
 import React from "react";
+import { StyleSheet } from "react-native";
 import { act } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 import {
@@ -12,7 +13,8 @@ import { NavigationContext } from "@react-navigation/native";
 import { StreakCard } from "../StreakCard";
 import { setHapticsEnabledFlag } from "../../../../utils/haptics";
 import { motion } from "../../../../theme/tokens";
-import { MODES, renderWithTheme } from "./renderWithTheme";
+import { MODES, renderWithTheme, themeFor } from "./renderWithTheme";
+import { over, parse, ratio } from "../../../../tests/contrast";
 import "../../../../i18n";
 
 const reduced = useReducedMotion as jest.Mock;
@@ -190,5 +192,25 @@ describe.each(MODES)("StreakCard (%s)", (mode) => {
       expect(withSpring).not.toHaveBeenCalled();
       expect(Haptics.notificationAsync).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe.each(MODES)("StreakCard milestone text contrast (%s)", (mode) => {
+  it("keeps 4.5:1 on the glass card over the backdrop", async () => {
+    reduced.mockReturnValue(false);
+    const theme = themeFor(mode);
+    const { findByTestId } = await renderWithTheme(
+      <StreakCard streak={7} week={week} milestone={{ target: 30, progress: 0 }} celebrating={7} />,
+      mode,
+    );
+    const text = await findByTestId("streak-card-celebration");
+    const color = parse(StyleSheet.flatten(text.props.style).color as string);
+
+    const background = parse(theme.colors.background);
+    const { a, b, c } = theme.backdrop;
+    for (const backdrop of [theme.colors.background, a, b, c]) {
+      const card = over(parse(theme.colors.surfaceGlass), over(parse(backdrop), background));
+      expect(ratio(over(color, card), card)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

@@ -1,7 +1,7 @@
 import React from "react";
 import * as Haptics from "expo-haptics";
 import { withSpring } from "react-native-reanimated";
-import { PixelRatio, StyleSheet, Text } from "react-native";
+import { I18nManager, PixelRatio, StyleSheet, Text } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FloatingNavBar } from "../FloatingNavBar";
@@ -856,13 +856,25 @@ describe("FloatingNavBar Component", () => {
       expect(onNavigate).toHaveBeenLastCalledWith("quiz");
     });
 
-    it("renders the pill only when a route is selected", async () => {
-      const { queryByTestId, getByTestId } = renderBar("home");
-      await act(async () => {});
-      // The pill needs a measured width, so lay the row out first.
-      const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
+    const pillStyle = (bar: ReturnType<typeof renderBar>) =>
+      StyleSheet.flatten(
+        bar.getByTestId("nav-bar-pill", { includeHiddenElements: true }).props.style,
+      );
+    const layoutRow = (bar: ReturnType<typeof renderBar>) => {
+      const row = bar.getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
       fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
-      expect(queryByTestId("nav-bar-pill")).toBeTruthy();
+    };
+
+    // The bar remounts after a quiz. A pill mounted only once the row is measured
+    // misses the shared value on a device and stays under the first tab.
+    it("keeps a hidden pill mounted until the row is measured", async () => {
+      const bar = renderBar("quiz");
+      await act(async () => {});
+      expect(pillStyle(bar).opacity).toBe(0);
+
+      layoutRow(bar);
+      expect(pillStyle(bar).opacity).toBe(1);
+      expect(pillStyle(bar).width).toBe(250 / mockNavItems.length);
     });
 
     it("snaps the pill on first layout and slides only on later changes", async () => {
@@ -891,12 +903,53 @@ describe("FloatingNavBar Component", () => {
       expect(withSpring).toHaveBeenCalledTimes(1);
     });
 
-    it("hides the pill when the route is not in the bar", async () => {
-      const { queryByTestId, getByTestId } = renderBar("details");
+    it.each([
+      ["right", false, 1],
+      ["left", true, -1],
+    ])("slides the pill %swards (RTL: %s)", async (_side, isRTL, sign) => {
+      const rtl = jest.replaceProperty(I18nManager, "isRTL", isRTL);
+      try {
+        (withSpring as jest.Mock).mockClear();
+        const tree = (route: string) => (
+          <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
+            <ThemeProvider>
+              <FloatingNavBar
+                currentRoute={route}
+                onNavigate={jest.fn()}
+                items={mockNavItems}
+                testID="nav-bar"
+              />
+            </ThemeProvider>
+          </SafeAreaProvider>
+        );
+        const { getByTestId, rerender } = render(tree("home"));
+        await act(async () => {});
+        const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
+        fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
+        rerender(tree("map"));
+        await act(async () => {});
+
+        const index = mockNavItems.findIndex((item) => item.name === "map");
+        const target = sign * index * (250 / mockNavItems.length);
+        expect(withSpring).toHaveBeenLastCalledWith(target, expect.anything());
+      } finally {
+        rtl.restore();
+      }
+    });
+
+    it("keeps the decorative pill away from screen readers", async () => {
+      const bar = renderBar("home");
       await act(async () => {});
-      const row = getByTestId("nav-bar").findByProps({ accessibilityRole: "tablist" });
-      fireEvent(row, "layout", { nativeEvent: { layout: { width: 250, height: 56 } } });
-      expect(queryByTestId("nav-bar-pill")).toBeNull();
+      const pill = bar.getByTestId("nav-bar-pill", { includeHiddenElements: true });
+      expect(pill.props.accessibilityElementsHidden).toBe(true);
+      expect(pill.props.importantForAccessibility).toBe("no-hide-descendants");
+    });
+
+    it("hides the pill when the route is not in the bar", async () => {
+      const bar = renderBar("details");
+      await act(async () => {});
+      layoutRow(bar);
+      expect(pillStyle(bar).opacity).toBe(0);
     });
 
     it("does not fire a haptic on change when haptics are turned off", async () => {

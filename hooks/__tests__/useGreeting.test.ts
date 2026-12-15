@@ -1,4 +1,5 @@
-import { renderHook } from "@testing-library/react-native";
+import { AppState } from "react-native";
+import { act, renderHook } from "@testing-library/react-native";
 import { useGreeting } from "../useGreeting";
 
 const at = (h: number, m: number) => new Date(2026, 11, 9, h, m, 0);
@@ -63,5 +64,58 @@ describe("useGreeting", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe("useGreeting while the screen stays open", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    [4, "greetingNight", "greetingMorning"],
+    [11, "greetingMorning", "greetingAfternoon"],
+    [17, "greetingAfternoon", "greetingEvening"],
+    [23, "greetingEvening", "greetingNight"],
+  ])("changes when the clock passes the end of hour %i", (hour, before, after) => {
+    jest.useFakeTimers().setSystemTime(at(hour, 59));
+    const { result } = renderHook(() => useGreeting());
+    expect(result.current).toBe(before);
+
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    expect(result.current).toBe(after);
+  });
+
+  it("keeps updating at later boundaries", () => {
+    jest.useFakeTimers().setSystemTime(at(11, 59));
+    const { result } = renderHook(() => useGreeting());
+
+    act(() => {
+      jest.advanceTimersByTime(60_000);
+    });
+    act(() => {
+      jest.advanceTimersByTime(6 * 3_600_000);
+    });
+    expect(result.current).toBe("greetingEvening");
+  });
+
+  it("catches up when the app returns to the foreground", () => {
+    let onChange: (state: string) => void = () => {};
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+      onChange = listener as (state: string) => void;
+      return { remove: jest.fn() } as never;
+    });
+    jest.useFakeTimers().setSystemTime(at(11, 0));
+    const { result } = renderHook(() => useGreeting());
+
+    act(() => onChange("background"));
+    // The clock moves on without any timer firing.
+    jest.setSystemTime(at(13, 0));
+    act(() => onChange("active"));
+
+    expect(result.current).toBe("greetingAfternoon");
   });
 });

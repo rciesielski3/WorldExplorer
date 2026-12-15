@@ -58,7 +58,10 @@ function backdropSurfaces(theme: Theme): { name: string; color: Rgba }[] {
     out.push(base);
     out.push({ name: `blob a over ${base.name}`, color: over(a, base.color, BLOB_PEAK) });
     out.push({ name: `blob b over ${base.name}`, color: over(b, base.color, BLOB_PEAK) });
-    out.push({ name: `blob c over ${base.name}`, color: over(c, base.color, BLOB_PEAK * BLOB_C_EXTRA) });
+    out.push({
+      name: `blob c over ${base.name}`,
+      color: over(c, base.color, BLOB_PEAK * BLOB_C_EXTRA),
+    });
   }
   // Brand tint on top of each of the above.
   const tinted: { name: string; color: Rgba }[] = [];
@@ -129,5 +132,39 @@ describe.each([
     const alpha = parse(theme.colors.modalScrim)[3];
     expect(alpha).toBeGreaterThan(0);
     expect(alpha).toBeLessThan(1);
+  });
+});
+
+const WHITE: Rgba = [255, 255, 255, 1];
+
+describe.each([
+  ["light", lightTheme],
+  ["dark", darkTheme],
+])("hero call to action and region cards (%s)", (_name, theme) => {
+  it("keeps hero.via text on the white button at 4.5:1", () => {
+    expect(ratio(parse(theme.hero.via), WHITE)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // CountryCard and the country header draw white text over a region gradient + hero.scrim.
+  it.each(Object.entries(theme.regionGradients))(
+    "white text over the %s gradient + scrim keeps 4.5:1",
+    (_region, stops) => {
+      for (const stop of stops) {
+        expect(ratio(WHITE, over(theme.hero.scrim, parse(stop)))).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+});
+
+// Dark only: light `textSecondary` is known to sit just under AA, where `textSubtle` is used.
+describe("secondary text on the navy surfaces (dark)", () => {
+  const { colors } = darkTheme;
+
+  it.each([
+    ["surface", colors.surface],
+    ["card", colors.card],
+  ])("textSecondary keeps 4.5:1 on the %s", (_name, fill) => {
+    const surface = over(fill, parse(colors.background));
+    expect(ratio(over(colors.textSecondary, surface), surface)).toBeGreaterThanOrEqual(4.5);
   });
 });

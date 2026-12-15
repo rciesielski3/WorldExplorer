@@ -4,7 +4,6 @@ import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityI
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
 import { useQuizHistory } from "../../context/QuizHistoryContext";
-import { Card } from "../../src/components/ui/Card";
 import {
   loadNotificationSettings,
   updateNotificationSettings,
@@ -12,10 +11,8 @@ import {
 } from "../../src/components/NotificationService";
 import { commonTokens } from "../../theme/tokens";
 import { logger } from "../../utils/logger";
-import { countries } from "../../utils/countries";
-import { getTodayChallenge } from "../../utils/dailyChallenge";
 import { triggerLightHaptic } from "../../utils/haptics";
-import { NoticeDialog, Notice, SectionHeader, ToggleRow } from "./SettingsParts";
+import { NoticeDialog, Notice, SectionHeader, ToggleRow, SettingsCard } from "./SettingsParts";
 
 const { spacing, typography, borderRadius, touchTarget } = commonTokens;
 
@@ -31,7 +28,7 @@ function advanceReminderTime(time: string): string {
   return `${String(nextHours).padStart(2, "0")}:${String(nextMinutes).padStart(2, "0")}`;
 }
 
-/** Daily-challenge reminder and the link to quiz statistics. */
+/** Country-of-the-day reminder and the link to quiz statistics. */
 export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }) {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -55,12 +52,10 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
     };
   }, []);
 
-  // Persists a notification settings change via NotificationService, resolving
-  // today's daily-challenge country so the scheduled reminder can name it.
+  // Persists a notification settings change and reschedules the reminder.
   const persistNotificationSettings = async (settings: NotificationSettings) => {
     try {
-      const challenge = await getTodayChallenge(countries);
-      await updateNotificationSettings(settings.enabled, settings.time, challenge.countryName);
+      await updateNotificationSettings(settings.enabled, settings.time);
     } catch (error) {
       logger.error("Failed to persist notification settings", {
         context: "SettingsScreen",
@@ -93,7 +88,7 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
 
   return (
     <>
-      <Card variant="glass" style={{ marginBottom: spacing.lg }}>
+      <SettingsCard>
         <SectionHeader icon="bell-outline" title={t("notifications")} />
         <ToggleRow
           label={t("dailyChallengeReminder")}
@@ -141,10 +136,8 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
             >
               <Text
                 style={{
-                  fontSize: typography.bodyLg.fontSize,
-                  fontFamily: typography.bodyLg.fontFamily,
+                  ...typography.button,
                   color: theme.colors.buttonStrong,
-                  fontWeight: "600",
                 }}
               >
                 {notificationSettings.time}
@@ -152,10 +145,10 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
             </TouchableOpacity>
           </View>
         )}
-      </Card>
+      </SettingsCard>
 
       {stats.totalQuizzes > 0 && (
-        <Card variant="glass" style={{ marginBottom: spacing.lg }}>
+        <SettingsCard>
           <TouchableOpacity
             onPress={onOpenQuizStats}
             accessibilityRole="button"
@@ -178,8 +171,7 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
             <Text
               style={{
                 flex: 1,
-                fontSize: typography.bodyLg.fontSize,
-                fontFamily: typography.bodyLg.fontFamily,
+                ...typography.button,
                 color: theme.colors.text,
               }}
             >
@@ -187,7 +179,7 @@ export function QuizSection({ onOpenQuizStats }: { onOpenQuizStats: () => void }
             </Text>
             <MaterialCommunityIcons name="arrow-right" size={20} color={theme.colors.primary} />
           </TouchableOpacity>
-        </Card>
+        </SettingsCard>
       )}
       <NoticeDialog notice={notice} onClose={() => setNotice(null)} />
     </>

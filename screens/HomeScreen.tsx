@@ -14,7 +14,6 @@ import { getDailyCountry } from "../utils/dailyCountry";
 import { fetchCountries } from "../utils/countries";
 import { useQuizHistory } from "../context/QuizHistoryContext";
 import { logger } from "../utils/logger";
-import { getTodayChallenge } from "../utils/dailyChallenge";
 import { HeroDailyCountry } from "../src/components/ui/HeroDailyCountry";
 import { Skeleton } from "../src/components/ui/Skeleton";
 import { useScreenActive } from "../hooks/useScreenActive";
@@ -22,26 +21,14 @@ import { useGreeting } from "../hooks/useGreeting";
 import { StreakCard } from "../src/components/ui/StreakCard";
 import { useStreakCelebration } from "../hooks/useStreakCelebration";
 import { getWeekActivity, nextMilestone } from "../utils/streak";
-import { DailyChallengeCard } from "../src/components/ui/DailyChallengeCard";
-import { countries } from "../utils/countries";
+import { ContinentPicker } from "../src/components/ui/ContinentPicker";
 import { commonTokens } from "../theme/tokens";
 import type { Country } from "../utils/countries";
-import type { DailyChallengeData } from "../utils/dailyChallenge";
 import type { RootStackParamList } from "../types/navigation";
 
 const HERO_SKELETON_HEIGHT = 280;
 
 type HomeScreenProps = StackScreenProps<RootStackParamList, "Home">;
-
-type HomeActionScreen = "Explore" | "Map" | "Quiz" | "Favorites" | "Settings";
-
-interface HomeAction {
-  key: string;
-  icon: string;
-  label: string;
-  subtitle: string;
-  screen: HomeActionScreen;
-}
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const { t } = useTranslation();
@@ -61,13 +48,24 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   // The milestone celebration is the single climax on Home while it plays.
   const celebrating = useStreakCelebration(streak);
 
-  const [todayChallenge, setTodayChallenge] = React.useState<DailyChallengeData | null>(null);
-
   const localStyles = React.useMemo(
     () =>
       StyleSheet.create({
-        scrollContent: {
-          flexGrow: 1,
+        // Floats over the content so scrolling is not cut off by a header row.
+        topRow: {
+          position: "absolute",
+          top: 0,
+          right: commonTokens.spacing.sm,
+        },
+        scrollUnderGear: {
+          paddingTop: commonTokens.touchTarget.minimum,
+        },
+        settingsButton: {
+          minWidth: commonTokens.touchTarget.minimum,
+          minHeight: commonTokens.touchTarget.minimum,
+          borderRadius: commonTokens.borderRadius.full,
+          backgroundColor: theme.colors.primaryFill,
+          alignItems: "center",
           justifyContent: "center",
         },
         greetingBlock: {
@@ -87,67 +85,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           color: theme.colors.textSubtle,
           textAlign: "center",
         },
-        statsBtn: {
-          alignItems: "center",
-          justifyContent: "center",
-          marginTop: 16,
-          paddingVertical: 12,
-          paddingHorizontal: 20,
-          borderRadius: 12,
-          backgroundColor: theme.colors.primaryLight,
-        },
-        statsBadge: {
-          fontSize: 24,
-          fontWeight: "700",
-          color: theme.colors.buttonStrong,
-          marginBottom: 4,
-        },
-        statsLabel: {
-          fontSize: 14,
-          fontWeight: "500",
-          color: theme.colors.buttonStrong,
-        },
       }),
     [theme],
   );
-
-  const HOME_ACTIONS: HomeAction[] = [
-    {
-      key: "explore",
-      icon: "earth",
-      label: t("explore"),
-      subtitle: t("homeExploreSubtitle"),
-      screen: "Explore",
-    },
-    {
-      key: "map",
-      icon: "map-outline",
-      label: t("map"),
-      subtitle: t("homeMapSubtitle"),
-      screen: "Map",
-    },
-    {
-      key: "quiz",
-      icon: "puzzle-outline",
-      label: t("quiz"),
-      subtitle: t("homeQuizSubtitle"),
-      screen: "Quiz",
-    },
-    {
-      key: "favorites",
-      icon: "heart-outline",
-      label: t("favorites"),
-      subtitle: t("homeFavoritesSubtitle"),
-      screen: "Favorites",
-    },
-    {
-      key: "settings",
-      icon: "cog-outline",
-      label: t("settings"),
-      subtitle: t("homeSettingsSubtitle"),
-      screen: "Settings",
-    },
-  ];
 
   const countriesRef = React.useRef<Country[]>([]);
   const screenActive = useScreenActive();
@@ -180,34 +120,11 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       .finally(() => setIsDailyCountryLoading(false));
   }, []);
 
-  React.useEffect(() => {
-    const loadChallenge = async () => {
-      try {
-        const challenge = await getTodayChallenge(countries);
-        setTodayChallenge(challenge);
-      } catch (error) {
-        logger.warn("Failed to load daily challenge", {
-          context: "HomeScreen",
-          timestamp: new Date().toISOString(),
-          metadata: {
-            error: error instanceof Error ? error.message : String(error),
-          },
-        });
-      }
-    };
-    loadChallenge();
-  }, []);
-
-  const handleDailyChallengePress = () => {
-    // Open the country-of-the-day details first; the quiz is started from
-    // there. Streak completion is derived from quiz history, so it does not
-    // depend on how the quiz is reached.
-    const country = todayChallenge
-      ? countries.find((c) => c.code === todayChallenge.countryCode)
-      : undefined;
-    if (country) {
-      navigation.navigate("CountryDetails", { country, fromDailyChallenge: true });
-    }
+  // Like the nav bar: return to an Explore already in the stack, do not push a second one.
+  const openContinent = (region: string) => {
+    const inStack = navigation.getState?.().routes.some((route) => route.name === "Explore");
+    if (inStack) navigation.popTo("Explore", { region });
+    else navigation.navigate("Explore", { region });
   };
 
   return (
@@ -217,12 +134,14 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         <ScrollView
           testID="home-scroll"
           style={styles.homeScroll}
-          contentContainerStyle={[styles.homeScrollContent, localStyles.scrollContent]}
+          contentContainerStyle={[styles.homeScrollContent, localStyles.scrollUnderGear]}
           showsVerticalScrollIndicator={false}
         >
           <View style={localStyles.greetingBlock}>
             <Text style={localStyles.greeting}>{t(greeting)}</Text>
-            <Text style={styles.homeTitle}>{t("welcome")} World Explorer</Text>
+            <Text style={styles.homeTitle} accessibilityRole="header">
+              {t("homeHeadline")}
+            </Text>
           </View>
 
           {isDailyCountryLoading ? (
@@ -232,7 +151,13 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               country={dailyCountry}
               paused={celebrating !== null}
               onExpire={refreshDailyCountry}
-              onPress={() => navigation.navigate("CountryDetails", { country: dailyCountry })}
+              // The hero is the daily challenge: its quiz is about this country.
+              onPress={() =>
+                navigation.navigate("CountryDetails", {
+                  country: dailyCountry,
+                  fromDailyChallenge: true,
+                })
+              }
             />
           ) : (
             <Text style={localStyles.unavailable}>{t("dailyCountryUnavailable")}</Text>
@@ -250,52 +175,19 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             </View>
           )}
 
-          {todayChallenge && (
-            <DailyChallengeCard
-              country={countries.find((c) => c.code === todayChallenge.countryCode)!}
-              onPress={handleDailyChallengePress}
-              testID="daily-challenge-card"
-            />
-          )}
-
-          <View style={styles.homeQuickActions}>
-            <View style={styles.homeActionGrid}>
-              {HOME_ACTIONS.map((item) => (
-                <TouchableOpacity
-                  key={item.key}
-                  style={styles.homeActionCard}
-                  onPress={() => navigation.navigate(item.screen)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.label}. ${item.subtitle}`}
-                  activeOpacity={0.78}
-                >
-                  <View style={styles.homeActionIcon}>
-                    <MaterialCommunityIcons
-                      name={item.icon as any}
-                      size={24}
-                      color={theme.colors.onAccent}
-                    />
-                  </View>
-                  <Text style={styles.homeActionTitle}>{item.label}</Text>
-                  <Text style={styles.homeActionSubtitle}>{item.subtitle}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            {stats.totalQuizzes > 0 && (
-              <TouchableOpacity
-                onPress={() => navigation.navigate("QuizStats")}
-                accessibilityRole="button"
-                accessibilityLabel={`${stats.totalQuizzes} ${t("quizzes")}`}
-                accessibilityHint={t("a11yViewQuizStats")}
-                style={localStyles.statsBtn}
-                testID="quiz-stats-btn"
-              >
-                <Text style={localStyles.statsBadge}>{stats.totalQuizzes}</Text>
-                <Text style={localStyles.statsLabel}>{t("quizzes")}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+          <ContinentPicker onSelect={openContinent} />
         </ScrollView>
+        <View style={localStyles.topRow}>
+          <TouchableOpacity
+            testID="home-settings-button"
+            onPress={() => navigation.navigate("Settings")}
+            accessibilityRole="button"
+            accessibilityLabel={t("a11yOpenSettings")}
+            style={localStyles.settingsButton}
+          >
+            <MaterialCommunityIcons name="cog-outline" size={24} color={theme.colors.onFill} />
+          </TouchableOpacity>
+        </View>
       </ContentContainer>
     </View>
   );

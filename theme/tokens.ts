@@ -4,108 +4,118 @@
 
 const palette = {
   // Sky Blue — primary brand colour
-  skyBlue700: '#0D47A1',
-  skyBlue500: '#1E88E5',
-  skyBlue400: '#42A5F5',
-  skyBlue300: '#64B5F6',
-  skyBlueBg: 'rgba(30,136,229,0.12)',
-  skyBlueBorder: 'rgba(30,136,229,0.25)',
+  skyBlue700: "#0D47A1",
+  skyBlue500: "#1E88E5",
+  skyBlue400: "#42A5F5",
+  skyBlue300: "#64B5F6",
+  skyBlueBg: "rgba(30,136,229,0.12)",
+  skyBlueBorder: "rgba(30,136,229,0.25)",
 
   // Earth Green — secondary accent (maps, success)
-  earthGreen500: '#43A047',
-  earthGreen400: '#66BB6A',
-  earthGreen300: '#81C784',
-  earthGreenBg: 'rgba(67,160,71,0.12)',
+  earthGreen500: "#43A047",
+  earthGreen400: "#66BB6A",
+  earthGreen300: "#81C784",
+  earthGreenBg: "rgba(67,160,71,0.12)",
 
   // Ocean Blue — tertiary accent
-  oceanBlue500: '#0277BD',
-  oceanBlue400: '#039BE5',
-  oceanBlue300: '#4FC3F7',
-  oceanBlueBg: 'rgba(2,119,189,0.12)',
+  oceanBlue500: "#0277BD",
+  oceanBlue400: "#039BE5",
+  oceanBlue300: "#4FC3F7",
+  oceanBlueBg: "rgba(2,119,189,0.12)",
 
   // Amber — quiz streaks, warnings
-  amber500: '#F59E0B',
-  amberBg: 'rgba(245,158,11,0.13)',
+  amber500: "#F59E0B",
+  amberBg: "rgba(245,158,11,0.13)",
 
   // Semantic — success
-  successLight: '#43A047',
-  successDark: '#81C784',
-  successBgLight: 'rgba(67,160,71,0.12)',
-  successBgDark: 'rgba(129,199,132,0.12)',
-  successBorderLight: 'rgba(67,160,71,0.25)',
-  successBorderDark: 'rgba(129,199,132,0.25)',
+  successLight: "#43A047",
+  successDark: "#81C784",
+  successBgLight: "rgba(67,160,71,0.12)",
+  successBgDark: "rgba(129,199,132,0.12)",
+  successBorderLight: "rgba(67,160,71,0.25)",
+  successBorderDark: "rgba(129,199,132,0.25)",
 
   // Semantic — error
-  errorLight: '#E53935',
-  errorDark: '#EF9A9A',
-  errorBgLight: 'rgba(229,57,53,0.12)',
-  errorBgDark: 'rgba(239,154,154,0.12)',
-  errorBorderLight: 'rgba(229,57,53,0.25)',
-  errorBorderDark: 'rgba(239,154,154,0.25)',
+  errorLight: "#E53935",
+  errorDark: "#EF9A9A",
+  errorBgLight: "rgba(229,57,53,0.12)",
+  errorBgDark: "rgba(239,154,154,0.12)",
+  errorBorderLight: "rgba(229,57,53,0.25)",
+  errorBorderDark: "rgba(239,154,154,0.25)",
 
   // Semantic — warning (same in both modes)
-  warning: '#F59E0B',
-  warningBg: 'rgba(245,158,11,0.12)',
+  warning: "#F59E0B",
+  warningBg: "rgba(245,158,11,0.12)",
 
   // Dark mode backgrounds
-  dark900: '#0D1117',
-  dark800: '#161B22',
-  dark700: '#1C2128',
-  cardBgDark: 'rgba(30, 30, 35, 0.95)',
-  cardBorderDark: 'rgba(255,255,255,0.08)',
+  dark900: "#0D1117",
+  dark800: "#222E48",
+  dark700: "#1C2128",
+  cardBgDark: "rgba(34, 46, 72, 0.96)",
+  cardBorderDark: "rgba(255,255,255,0.14)",
 
   // Dark mode text
-  textDark: '#F0F6FC',
-  textSecondaryDark: 'rgba(240,246,252,0.55)',
-  textSubtleDark: 'rgba(240,246,252,0.65)',
-  textTertiaryDark: 'rgba(240,246,252,0.28)',
-  textOnCard: '#FFFFFF',
-  textOnCardSecondary: '#E5E5E7',
+  textDark: "#F0F6FC",
+  textSecondaryDark: "rgba(240,246,252,0.55)",
+  textSubtleDark: "rgba(240,246,252,0.65)",
+  textTertiaryDark: "rgba(240,246,252,0.28)",
+  textOnCard: "#FFFFFF",
+  textOnCardSecondary: "#E5E5E7",
 
   // Light mode backgrounds
-  lightBg: '#F5F7FA',
-  lightBg2: '#FFFFFF',
-  lightCard: 'rgba(255, 255, 255, 0.98)',
-  lightBorder: 'rgba(0,0,0,0.08)',
+  lightBg: "#F5F7FA",
+  lightBg2: "#FFFFFF",
+  lightCard: "rgba(255, 255, 255, 0.98)",
+  lightBorder: "rgba(0,0,0,0.08)",
 
   // Light mode text
-  lightText: '#1A1F2E',
-  lightTextSecondary: 'rgba(26,31,46,0.60)',
-  lightTextTertiary: 'rgba(26,31,46,0.35)',
-  lightTextOnCard: '#000000',
-  lightTextOnCardSecondary: '#424245',
+  lightText: "#1A1F2E",
+  lightTextSecondary: "rgba(26,31,46,0.60)",
+  lightTextTertiary: "rgba(26,31,46,0.35)",
+  lightTextOnCard: "#000000",
+  lightTextOnCardSecondary: "#424245",
 
   // Neutral Blue Grey — 'default' gradient for screens with no section branding
-  neutralGrey300: '#90A4AE',
-  neutralGrey400: '#78909C',
-  neutralGrey500: '#607D8B',
-  neutralGrey700: '#455A64',
+  neutralGrey300: "#90A4AE",
+  neutralGrey400: "#78909C",
+  neutralGrey500: "#607D8B",
+  neutralGrey700: "#455A64",
 
   // Animated backdrop (ScreenBackground): three soft blobs + dot/globe grid
-  backdropLightA: '#CFE8FF',
-  backdropLightB: '#D9F5E6',
-  backdropLightC: '#FFE9C7',
-  backdropLightGrid: 'rgba(30,136,229,0.16)',
-  backdropDarkA: '#0F2A50',
-  backdropDarkB: '#0A322C',
-  backdropDarkC: '#3A2A10',
-  backdropDarkGrid: 'rgba(120,180,255,0.14)',
+  backdropLightA: "#CFE8FF",
+  backdropLightB: "#D9F5E6",
+  backdropLightC: "#FFE9C7",
+  backdropLightGrid: "rgba(30,136,229,0.16)",
+  backdropDarkA: "#0F2A50",
+  backdropDarkB: "#0A322C",
+  backdropDarkC: "#3A2A10",
+  backdropDarkGrid: "rgba(120,180,255,0.14)",
 
   // Hero gradients (daily country, details, results) + the scrim kept under their text
-  heroLightFrom: '#6DB8F2',
-  heroLightVia: '#2F6FE4',
-  heroLightTo: '#6D5AE6',
-  heroLightScrim: 'rgba(8,20,40,0.45)',
-  heroDarkFrom: '#1D4ED8',
-  heroDarkVia: '#0E7490',
-  heroDarkTo: '#6D28D9',
-  heroDarkScrim: 'rgba(0,0,0,0.40)',
+  heroLightFrom: "#6DB8F2",
+  heroLightVia: "#2F6FE4",
+  heroLightTo: "#6D5AE6",
+  heroLightScrim: "rgba(8,20,40,0.45)",
+  heroDarkFrom: "#2F80FF",
+  heroDarkVia: "#7C3AED",
+  heroDarkTo: "#DB2777",
+  heroDarkScrim: "rgba(0,0,0,0.15)",
+
+  // Hairline that separates the hero from the backdrop
+  heroLightBorder: "rgba(255,255,255,0.45)",
+  heroDarkBorder: "rgba(255,255,255,0.28)",
 
   // Glass card fill: `surface` at 78 % alpha (no blur dependency) and the dim behind dialogs
-  glassLight: 'rgba(255,255,255,0.78)',
-  glassDark: 'rgba(22,27,34,0.78)',
-  modalScrimLight: 'rgba(8,20,40,0.5)',
-  modalScrimDark: 'rgba(0,0,0,0.6)',
+  glassLight: "rgba(255,255,255,0.78)",
+  glassDark: "rgba(34,46,72,0.78)",
+  modalScrimLight: "rgba(8,20,40,0.5)",
+  modalScrimDark: "rgba(0,0,0,0.6)",
+
+  // Fact tiles: a restrained sky-to-green tint, opaque so text contrast is fixed
+  tileLightFrom: "#E4F0FD",
+  tileLightTo: "#E7F6EC",
+  tileDarkFrom: "#2A3A60",
+  tileDarkTo: "#1F3D47",
 } as const;
 
 // ─── Common tokens (shared between light and dark themes) ──────────────────
@@ -127,43 +137,51 @@ export const commonTokens = {
     full: 999,
   },
   typography: {
-    display:   { fontFamily: 'Inter-Bold',    fontSize: 32, lineHeight: 40 },
-    displayLg: { fontFamily: 'Inter-Bold',    fontSize: 28, lineHeight: 34 },
-    displayMd: { fontFamily: 'Inter-Bold',    fontSize: 22, lineHeight: 28 },
-    displaySm: { fontFamily: 'Inter-Bold',    fontSize: 18, lineHeight: 24 },
-    titleLg:   { fontFamily: 'Inter-Bold',    fontSize: 16, lineHeight: 22 },
-    titleMd:   { fontFamily: 'Inter-Bold',    fontSize: 14, lineHeight: 20 },
-    bodyLg:    { fontFamily: 'Inter-Regular', fontSize: 15, lineHeight: 22 },
-    bodyMd:    { fontFamily: 'Inter-Regular', fontSize: 13, lineHeight: 19 },
-    bodySm:    { fontFamily: 'Inter-Regular', fontSize: 11, lineHeight: 16 },
-    caption:   { fontFamily: 'Inter-Regular', fontSize: 10, lineHeight: 14 },
-    label:     { fontFamily: 'Inter-Bold',    fontSize: 10, lineHeight: 14, letterSpacing: 0.8 },
+    display: { fontFamily: "Inter-Bold", fontSize: 32, lineHeight: 40 },
+    displayLg: { fontFamily: "Inter-Bold", fontSize: 28, lineHeight: 34 },
+    displayMd: { fontFamily: "Inter-Bold", fontSize: 22, lineHeight: 28 },
+    displaySm: { fontFamily: "Inter-Bold", fontSize: 18, lineHeight: 24 },
+    titleLg: { fontFamily: "Inter-Bold", fontSize: 16, lineHeight: 22 },
+    titleMd: { fontFamily: "Inter-Bold", fontSize: 14, lineHeight: 20 },
+    bodyLg: { fontFamily: "Inter-Regular", fontSize: 15, lineHeight: 22 },
+    bodyMd: { fontFamily: "Inter-Regular", fontSize: 13, lineHeight: 19 },
+    bodySm: { fontFamily: "Inter-Regular", fontSize: 11, lineHeight: 16 },
+    caption: { fontFamily: "Inter-Regular", fontSize: 10, lineHeight: 14 },
+    label: { fontFamily: "Inter-Bold", fontSize: 10, lineHeight: 14, letterSpacing: 0.8 },
+    // Action labels. Nothing tappable is set below 14sp; pills and chips use the small one.
+    button: { fontFamily: "Inter-SemiBold", fontSize: 16, lineHeight: 22 },
+    buttonSmall: { fontFamily: "Inter-SemiBold", fontSize: 14, lineHeight: 20 },
   },
   shadows: {
     sm: {
       elevation: 2,
-      shadowColor: '#000000',
+      shadowColor: "#000000",
       shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.10,
+      shadowOpacity: 0.1,
       shadowRadius: 2,
     },
     md: {
       elevation: 4,
-      shadowColor: '#000000',
+      shadowColor: "#000000",
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.15,
       shadowRadius: 4,
     },
     lg: {
       elevation: 8,
-      shadowColor: '#000000',
+      shadowColor: "#000000",
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.20,
+      shadowOpacity: 0.2,
       shadowRadius: 8,
     },
   },
   touchTarget: {
     minimum: 48,
+  },
+  // Grouped cards in Settings: a third less than the default card padding (`spacing.md`).
+  compactCard: {
+    padding: 11,
+    gap: 16,
   },
   /** Width of the border drawn around a focused input. */
   focusRingWidth: 2,
@@ -210,40 +228,40 @@ export const motion = {
 
 export const fixedColors = {
   /** Root/lazy-screen loading spinner */
-  loader: '#6366F1',
+  loader: "#6366F1",
   /** Strip behind a loaded AdMob banner */
-  adBannerBackground: 'rgba(189, 189, 189, 0.43)',
+  adBannerBackground: "rgba(189, 189, 189, 0.43)",
   splash: {
-    background: '#FFFFFF',
-    title: '#1F1F1F',
-    spinner: '#1E88E5',
+    background: "#FFFFFF",
+    title: "#1F1F1F",
+    spinner: "#1E88E5",
   },
   /** Splash in dark mode (same roles as `splash`) */
   splashDark: {
-    background: '#0D1117',
-    title: '#FFFFFF',
-    spinner: '#64B5F6',
+    background: "#0D1117",
+    title: "#FFFFFF",
+    spinner: "#64B5F6",
   },
   errorBoundary: {
-    background: '#0B0B16',
-    icon: '#EF4444',
-    title: '#FFFFFF',
-    body: '#9CA3AF',
-    detailBackground: '#1F2937',
-    detailText: '#F87171',
-    button: '#1E88E5',
-    buttonText: '#FFFFFF',
-    dismissText: '#9CA3AF',
+    background: "#0B0B16",
+    icon: "#EF4444",
+    title: "#FFFFFF",
+    body: "#9CA3AF",
+    detailBackground: "#1F2937",
+    detailText: "#F87171",
+    button: "#0277BD",
+    buttonText: "#FFFFFF",
+    dismissText: "#9CA3AF",
   },
   /** Google Maps night style payload (MapScreen) */
   mapDark: {
-    geometry: '#1D2C4D',
-    labelFill: '#8EC3B9',
-    labelStroke: '#1A3646',
-    water: '#0E1626',
-    road: '#304A7D',
-    administrative: '#17263C',
-    landscape: '#163759',
+    geometry: "#1D2C4D",
+    labelFill: "#8EC3B9",
+    labelStroke: "#1A3646",
+    water: "#0E1626",
+    road: "#304A7D",
+    administrative: "#17263C",
+    landscape: "#163759",
   },
 } as const;
 
@@ -293,7 +311,6 @@ export type ThemeColors = {
   textOnCard: string;
   /** Secondary text color for use on cards (WCAG AA 4.5:1 compliant) */
   textOnCardSecondary: string;
-  button: string;
   /** Content (text/icons) drawn on saturated fills such as badges, FABs and filled buttons */
   onAccent: string;
   /** `surface` at ~78 % alpha for `Card variant="glass"` over the animated backdrop */
@@ -330,17 +347,11 @@ export type ThemeColors = {
   warningStrong: string;
   /** Informational blue for secondary actions and inline links */
   info: string;
-  /** Fill of the call-to-action button on the country details screen */
-  countryAction: string;
-  /**
-   * Higher-contrast variant of `button`, for text/icons drawn directly on
-   * a `primaryLight`-tinted background (e.g. HomeScreen's quiz stats
-   * badge). `button` alone fails WCAG AA (~3:1) against that tint in
-   * light mode; this token is tuned to clear 4.5:1 in both themes.
-   */
+  /** Accent drawn on a `primaryLight` tint; clears 4.5:1 against it in both themes. */
   buttonStrong: string;
-  buttonText: string;
   border: string;
+  /** Outline that marks out a control: 3:1 against cards and the screen backdrop */
+  borderStrong: string;
 };
 
 export type ThemeGradients = {
@@ -367,16 +378,19 @@ export type ThemeOverlay = {
 export type ThemeBackdrop = { a: string; b: string; c: string; grid: string };
 
 /** Hero gradient stops plus the scrim that keeps text on top at AA contrast. */
-export type ThemeHero = { from: string; via: string; to: string; scrim: string };
+export type ThemeHero = {
+  from: string;
+  via: string;
+  to: string;
+  scrim: string;
+  border: string;
+};
 
 export type RegionGradientKey =
-  | 'Europe'
-  | 'Asia'
-  | 'Americas'
-  | 'Africa'
-  | 'Oceania'
-  | 'Antarctic'
-  | 'default';
+  "Europe" | "Asia" | "Americas" | "Africa" | "Oceania" | "Antarctic" | "default";
+
+/** Opaque two-stop background of the country fact tiles. */
+export type TileGradient = readonly [string, string];
 
 /** Two-stop card gradient per region. Always draw text on top over a scrim. */
 export type RegionGradients = Record<RegionGradientKey, [string, string]>;
@@ -385,8 +399,8 @@ export type TypographyStyles = typeof commonTokens.typography;
 
 export type TypographyShortcuts = {
   sizes: {
-    title: (typeof commonTokens.typography)['titleLg'];
-    subtitle: (typeof commonTokens.typography)['titleMd'];
+    title: (typeof commonTokens.typography)["titleLg"];
+    subtitle: (typeof commonTokens.typography)["titleMd"];
   };
   weights: {
     bold: string;
@@ -400,6 +414,7 @@ export type Theme = {
   overlay: ThemeOverlay;
   backdrop: ThemeBackdrop;
   hero: ThemeHero;
+  tileGradient: TileGradient;
   regionGradients: RegionGradients;
   spacing: typeof commonTokens.spacing;
   typography: TypographyStyles & TypographyShortcuts;
@@ -419,8 +434,8 @@ const typographyShortcuts: TypographyShortcuts = {
     subtitle: commonTokens.typography.titleMd,
   },
   weights: {
-    bold: 'Inter-Bold',
-    medium: 'Inter-Medium',
+    bold: "Inter-Bold",
+    medium: "Inter-Medium",
   },
 };
 
@@ -428,58 +443,56 @@ const typographyShortcuts: TypographyShortcuts = {
 
 export const lightTheme = {
   colors: {
-    background:    palette.lightBg,
-    surface:       palette.lightBg2,
-    card:          palette.lightCard,
-    cardBorder:    palette.lightBorder,
-    primary:       palette.skyBlue500,
-    primaryLight:  palette.skyBlueBg,
+    background: palette.lightBg,
+    surface: palette.lightBg2,
+    card: palette.lightCard,
+    cardBorder: palette.lightBorder,
+    primary: palette.skyBlue500,
+    primaryLight: palette.skyBlueBg,
     primaryBorder: palette.skyBlueBorder,
-    secondary:     palette.earthGreen500,
-    secondaryBg:   palette.earthGreenBg,
-    ocean:         palette.oceanBlue500,
-    oceanBg:       palette.oceanBlueBg,
-    teal:          palette.earthGreen500,
-    tealBg:        palette.earthGreenBg,
-    amber:         palette.amber500,
-    amberBg:       palette.amberBg,
-    success:       palette.successLight,
-    successBg:     palette.successBgLight,
+    secondary: palette.earthGreen500,
+    secondaryBg: palette.earthGreenBg,
+    ocean: palette.oceanBlue500,
+    oceanBg: palette.oceanBlueBg,
+    teal: palette.earthGreen500,
+    tealBg: palette.earthGreenBg,
+    amber: palette.amber500,
+    amberBg: palette.amberBg,
+    success: palette.successLight,
+    successBg: palette.successBgLight,
     successBorder: palette.successBorderLight,
-    warning:       palette.warning,
-    warningBg:     palette.warningBg,
-    error:         palette.errorLight,
-    errorBg:       palette.errorBgLight,
-    errorBorder:   palette.errorBorderLight,
-    errorIconBg:   'rgba(229,57,53,0.15)',
-    surfaceSubtle: 'rgba(0,0,0,0.03)',
-    surfaceVariant: 'rgba(0,0,0,0.05)',
-    text:          palette.lightText,
+    warning: palette.warning,
+    warningBg: palette.warningBg,
+    error: palette.errorLight,
+    errorBg: palette.errorBgLight,
+    errorBorder: palette.errorBorderLight,
+    errorIconBg: "rgba(229,57,53,0.15)",
+    surfaceSubtle: "rgba(0,0,0,0.03)",
+    surfaceVariant: "rgba(0,0,0,0.05)",
+    text: palette.lightText,
     textSecondary: palette.lightTextSecondary,
-    textTertiary:  palette.lightTextTertiary,
-    textOnCard:    palette.lightTextOnCard,
+    textTertiary: palette.lightTextTertiary,
+    textOnCard: palette.lightTextOnCard,
     textOnCardSecondary: palette.lightTextOnCardSecondary,
-    button:        palette.skyBlue500,
-    onAccent:      '#FFFFFF',
-    surfaceGlass:  palette.glassLight,
-    modalScrim:    palette.modalScrimLight,
-    shadow:        '#000000',
-    switchThumb:   '#FFFFFF',
-    switchTrackOff: '#6B7280',
-    textMuted:     '#666666',
-    successStrong: '#1B7F4C',
-    errorStrong:   '#B42318',
-    textSubtle:    palette.lightTextOnCardSecondary,
-    warningStrong: '#B45309',
-    primaryFill:   palette.oceanBlue500,
-    successFill:   '#1B7F4C',
-    errorFill:     '#B42318',
-    onFill:        '#FFFFFF',
-    info:          '#3B82F6',
-    countryAction: '#6200EE',
-    buttonStrong:  palette.skyBlue700,
-    buttonText:    '#FFFFFF',
-    border:        palette.lightBorder,
+    onAccent: "#FFFFFF",
+    surfaceGlass: palette.glassLight,
+    modalScrim: palette.modalScrimLight,
+    shadow: "#000000",
+    switchThumb: "#FFFFFF",
+    switchTrackOff: "#6B7280",
+    textMuted: "#666666",
+    successStrong: "#1B7F4C",
+    errorStrong: "#B42318",
+    textSubtle: palette.lightTextOnCardSecondary,
+    warningStrong: "#B45309",
+    primaryFill: palette.oceanBlue500,
+    successFill: "#1B7F4C",
+    errorFill: "#B42318",
+    onFill: "#FFFFFF",
+    info: "#3B82F6",
+    buttonStrong: palette.skyBlue700,
+    border: palette.lightBorder,
+    borderStrong: "#6B7280",
   } satisfies ThemeColors,
   spacing: commonTokens.spacing,
   typography: {
@@ -488,9 +501,9 @@ export const lightTheme = {
   },
   shadows: commonTokens.shadows,
   gradients: {
-    home:    [palette.skyBlue500, palette.oceanBlue500] as const,
+    home: [palette.skyBlue500, palette.oceanBlue500] as const,
     explore: [palette.earthGreen500, palette.skyBlue500] as const,
-    map:     [palette.oceanBlue500, palette.earthGreen500] as const,
+    map: [palette.oceanBlue500, palette.earthGreen500] as const,
     default: [palette.neutralGrey500, palette.neutralGrey700] as const,
   } satisfies ThemeGradients,
   backdrop: {
@@ -504,21 +517,23 @@ export const lightTheme = {
     via: palette.heroLightVia,
     to: palette.heroLightTo,
     scrim: palette.heroLightScrim,
+    border: palette.heroLightBorder,
   } satisfies ThemeHero,
+  tileGradient: [palette.tileLightFrom, palette.tileLightTo] as TileGradient,
   regionGradients: {
-    Europe: ['#5B8DEF', '#2F5FD0'],
-    Asia: ['#F2994A', '#C2561A'],
-    Americas: ['#34B58A', '#0E7F5E'],
-    Africa: ['#E8B04A', '#B7791F'],
-    Oceania: ['#2BB5C9', '#0E7490'],
-    Antarctic: ['#8FB8DE', '#4F7CA8'],
-    default: ['#78909C', '#455A64'],
+    Europe: ["#5B8DEF", "#2F5FD0"],
+    Asia: ["#F2994A", "#C2561A"],
+    Americas: ["#34B58A", "#0E7F5E"],
+    Africa: ["#E8B04A", "#B7791F"],
+    Oceania: ["#2BB5C9", "#0E7490"],
+    Antarctic: ["#8FB8DE", "#4F7CA8"],
+    default: ["#78909C", "#455A64"],
   } satisfies RegionGradients,
   overlay: {
     // Derived from lightBg so the scrim matches the solid background it
     // stands in for; opaque enough to preserve text/card contrast over the
     // world-map photo.
-    scrim: 'rgba(245,247,250,0.85)',
+    scrim: "rgba(245,247,250,0.85)",
     gradientOpacity: 0.16,
   } satisfies ThemeOverlay,
 };
@@ -527,60 +542,57 @@ export const lightTheme = {
 
 export const darkTheme = {
   colors: {
-    background:    palette.dark900,
-    surface:       palette.dark800,
-    card:          palette.cardBgDark,
-    cardBorder:    palette.cardBorderDark,
-    primary:       palette.skyBlue300,
-    primaryLight:  palette.skyBlueBg,
+    background: palette.dark900,
+    surface: palette.dark800,
+    card: palette.cardBgDark,
+    cardBorder: palette.cardBorderDark,
+    primary: palette.skyBlue300,
+    primaryLight: palette.skyBlueBg,
     primaryBorder: palette.skyBlueBorder,
-    secondary:     palette.earthGreen300,
-    secondaryBg:   palette.earthGreenBg,
-    ocean:         palette.oceanBlue300,
-    oceanBg:       palette.oceanBlueBg,
-    teal:          palette.earthGreen300,
-    tealBg:        palette.earthGreenBg,
-    amber:         palette.amber500,
-    amberBg:       palette.amberBg,
-    success:       palette.successDark,
-    successBg:     palette.successBgDark,
+    secondary: palette.earthGreen300,
+    secondaryBg: palette.earthGreenBg,
+    ocean: palette.oceanBlue300,
+    oceanBg: palette.oceanBlueBg,
+    teal: palette.earthGreen300,
+    tealBg: palette.earthGreenBg,
+    amber: palette.amber500,
+    amberBg: palette.amberBg,
+    success: palette.successDark,
+    successBg: palette.successBgDark,
     successBorder: palette.successBorderDark,
-    warning:       palette.warning,
-    warningBg:     palette.warningBg,
-    error:         palette.errorDark,
-    errorBg:       palette.errorBgDark,
-    errorBorder:   palette.errorBorderDark,
-    errorIconBg:   'rgba(239,154,154,0.18)',
-    surfaceSubtle: 'rgba(255,255,255,0.05)',
-    surfaceVariant: 'rgba(255,255,255,0.08)',
-    text:          palette.textDark,
+    warning: palette.warning,
+    warningBg: palette.warningBg,
+    error: palette.errorDark,
+    errorBg: palette.errorBgDark,
+    errorBorder: palette.errorBorderDark,
+    errorIconBg: "rgba(239,154,154,0.18)",
+    surfaceSubtle: "rgba(255,255,255,0.05)",
+    surfaceVariant: "rgba(255,255,255,0.08)",
+    text: palette.textDark,
     textSecondary: palette.textSecondaryDark,
-    textTertiary:  palette.textTertiaryDark,
-    textOnCard:    palette.textOnCard,
+    textTertiary: palette.textTertiaryDark,
+    textOnCard: palette.textOnCard,
     textOnCardSecondary: palette.textOnCardSecondary,
-    button:        palette.skyBlue300,
-    onAccent:      '#FFFFFF',
-    surfaceGlass:  palette.glassDark,
-    modalScrim:    palette.modalScrimDark,
-    shadow:        '#000000',
-    switchThumb:   '#FFFFFF',
-    switchTrackOff: '#6B7280',
-    textMuted:     '#666666',
-    successStrong: '#1B7F4C',
-    errorStrong:   '#B42318',
-    textSubtle:    palette.textSubtleDark,
-    warningStrong: '#B45309',
-    primaryFill:   palette.skyBlue300,
-    successFill:   palette.successDark,
-    errorFill:     palette.errorDark,
-    onFill:        palette.dark900,
-    info:          '#3B82F6',
-    countryAction: '#6200EE',
-    // Already ~7.5:1 against the tinted background in dark mode, so the
-    // "strong" variant reuses the same colour as `button` here.
-    buttonStrong:  palette.skyBlue300,
-    buttonText:    '#FFFFFF',
-    border:        palette.cardBorderDark,
+    onAccent: "#FFFFFF",
+    surfaceGlass: palette.glassDark,
+    modalScrim: palette.modalScrimDark,
+    shadow: "#000000",
+    switchThumb: "#FFFFFF",
+    switchTrackOff: "#7A8294",
+    textMuted: "#666666",
+    successStrong: "#1B7F4C",
+    errorStrong: "#B42318",
+    textSubtle: palette.textSubtleDark,
+    warningStrong: "#B45309",
+    primaryFill: palette.skyBlue300,
+    successFill: palette.successDark,
+    errorFill: palette.errorDark,
+    onFill: palette.dark900,
+    info: "#3B82F6",
+    // ~7.5:1 against the tinted background in dark mode.
+    buttonStrong: palette.skyBlue300,
+    border: palette.cardBorderDark,
+    borderStrong: "#7A8294",
   } satisfies ThemeColors,
   spacing: commonTokens.spacing,
   typography: {
@@ -589,9 +601,9 @@ export const darkTheme = {
   },
   shadows: commonTokens.shadows,
   gradients: {
-    home:    [palette.skyBlue300, palette.oceanBlue300] as const,
+    home: [palette.skyBlue300, palette.oceanBlue300] as const,
     explore: [palette.earthGreen300, palette.skyBlue300] as const,
-    map:     [palette.oceanBlue300, palette.earthGreen300] as const,
+    map: [palette.oceanBlue300, palette.earthGreen300] as const,
     default: [palette.neutralGrey300, palette.neutralGrey400] as const,
   } satisfies ThemeGradients,
   backdrop: {
@@ -605,21 +617,23 @@ export const darkTheme = {
     via: palette.heroDarkVia,
     to: palette.heroDarkTo,
     scrim: palette.heroDarkScrim,
+    border: palette.heroDarkBorder,
   } satisfies ThemeHero,
+  tileGradient: [palette.tileDarkFrom, palette.tileDarkTo] as TileGradient,
   regionGradients: {
-    Europe: ['#1D4ED8', '#1E3A8A'],
-    Asia: ['#B45309', '#7C2D12'],
-    Americas: ['#047857', '#064E3B'],
-    Africa: ['#A16207', '#713F12'],
-    Oceania: ['#0E7490', '#164E63'],
-    Antarctic: ['#3B6A99', '#1E3A5F'],
-    default: ['#455A64', '#263238'],
+    Europe: ["#1D4ED8", "#1E3A8A"],
+    Asia: ["#B45309", "#7C2D12"],
+    Americas: ["#047857", "#064E3B"],
+    Africa: ["#A16207", "#713F12"],
+    Oceania: ["#0E7490", "#164E63"],
+    Antarctic: ["#3B6A99", "#1E3A5F"],
+    default: ["#455A64", "#263238"],
   } satisfies RegionGradients,
   overlay: {
     // Derived from dark900 so the scrim matches the solid background it
     // stands in for; opaque enough to preserve text/card contrast over the
     // world-map photo.
-    scrim: 'rgba(13,17,23,0.82)',
-    gradientOpacity: 0.20,
+    scrim: "rgba(13,17,23,0.82)",
+    gradientOpacity: 0.2,
   } satisfies ThemeOverlay,
 };

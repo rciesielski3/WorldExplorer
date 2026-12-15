@@ -143,7 +143,7 @@ const QuizScreen = ({ route, navigation }: any) => {
 
   return (
     <View style={{ flex: 1 }}>
-      <TopBar title={t("quiz")} />
+      <TopBar />
 
       {questionsError && (
         <ErrorCard error={classifyError(questionsError)} onRetry={retryQuestions} />

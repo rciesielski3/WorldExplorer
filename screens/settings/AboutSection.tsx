@@ -4,9 +4,8 @@ import { useTranslation } from "react-i18next";
 import packageJson from "../../package.json";
 import { useTheme } from "../../context/ThemeContext";
 import { useAdsConsent } from "../../context/AdsConsentContext";
-import { Card } from "../../src/components/ui/Card";
 import { commonTokens } from "../../theme/tokens";
-import { SectionHeader } from "./SettingsParts";
+import { SectionHeader, SettingsCard } from "./SettingsParts";
 
 const { spacing, typography, borderRadius, touchTarget } = commonTokens;
 
@@ -18,7 +17,7 @@ export function AboutSection() {
 
   return (
     <>
-      <Card variant="glass" style={{ marginBottom: spacing.lg }}>
+      <SettingsCard>
         <SectionHeader icon="information-outline" title={t("aboutApp")} />
         <Text
           style={{
@@ -41,7 +40,8 @@ export function AboutSection() {
               justifyContent: "center",
               paddingVertical: spacing.md,
               paddingHorizontal: spacing.md,
-              backgroundColor: theme.colors.surface,
+              // Tinted: the plain surface colour is nearly the card's own.
+              backgroundColor: theme.colors.primaryLight,
               borderRadius: borderRadius.md,
               borderLeftWidth: 3,
               borderLeftColor: theme.colors.primary,
@@ -49,19 +49,17 @@ export function AboutSection() {
           >
             <Text
               style={{
-                fontSize: typography.bodyLg.fontSize,
-                fontFamily: typography.bodyLg.fontFamily,
+                ...typography.button,
                 color: theme.colors.text,
-                fontWeight: "600",
               }}
             >
               {t("privacyOptions")}
             </Text>
           </TouchableOpacity>
         )}
-      </Card>
+      </SettingsCard>
 
-      <Card variant="glass" style={{ marginBottom: spacing.lg, alignItems: "center" }}>
+      <SettingsCard style={{ alignItems: "center" }}>
         <Text
           style={{
             fontSize: typography.bodyMd.fontSize,
@@ -94,7 +92,7 @@ export function AboutSection() {
         >
           © {new Date().getFullYear()} Adateo Rafał Ciesielski
         </Text>
-      </Card>
+      </SettingsCard>
     </>
   );
 }

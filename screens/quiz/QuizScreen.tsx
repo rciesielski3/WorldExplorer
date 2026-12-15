@@ -310,7 +310,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
       <ScreenBackground gradient="map" />
       <View testID="quiz-layout" style={{ flex: 1, paddingBottom: navBarInset }}>
         {/* Top Bar */}
-        <TopBar title={t("quiz")} showBack onBackPress={() => goBackOrHome(navigation)} />
+        <TopBar showBack onBackPress={() => goBackOrHome(navigation)} />
 
         <ContentContainer>
           {/* Progress Bar */}
@@ -375,7 +375,9 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
               scrollEventThrottle={16}
             >
               <View style={localStyles.difficultySelector}>
-                <Text style={localStyles.difficultyTitle}>{t("selectDifficulty")}</Text>
+                <Text style={localStyles.selectorTitle} accessibilityRole="header">
+                  {t("selectDifficulty")}
+                </Text>
                 {(["easy", "medium", "hard"] as Difficulty[]).map((diff) => {
                   const isActive = selectedDifficulty === diff;
                   return (
@@ -401,6 +403,15 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
                     </TouchableOpacity>
                   );
                 })}
+                {getStats().totalQuizzes > 0 && (
+                  <Button
+                    label={t("quizStatistics")}
+                    accessibilityLabel={t("quizStatistics")}
+                    accessibilityHint={t("a11yViewQuizStats")}
+                    variant="outlined"
+                    onPress={() => navigation.navigate("QuizStats")}
+                  />
+                )}
               </View>
             </ScrollView>
           )}
@@ -512,8 +523,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
                           ) : (
                             <Text
                               style={{
-                                fontSize: commonTokens.typography.bodyMd.fontSize,
-                                fontFamily: commonTokens.typography.bodyMd.fontFamily,
+                                ...commonTokens.typography.button,
                                 color: colors.text,
                               }}
                             >
@@ -625,6 +635,7 @@ const QuizContent = ({ route, navigation }: QuizScreenProps) => {
             >
               <View style={{ alignItems: "center", gap: commonTokens.spacing.lg }}>
                 <Text
+                  accessibilityRole="header"
                   style={{
                     fontSize: commonTokens.typography.displayMd.fontSize,
                     fontFamily: commonTokens.typography.displayMd.fontFamily,
@@ -736,6 +747,12 @@ const createLocalStyles = (theme: any) =>
       justifyContent: "center",
       alignItems: "center",
     },
+    selectorTitle: {
+      ...commonTokens.typography.displayMd,
+      color: theme.colors.text,
+      textAlign: "center",
+      marginBottom: commonTokens.spacing.sm,
+    },
     difficultyTitle: {
       fontSize: commonTokens.typography.titleMd.fontSize,
       fontFamily: commonTokens.typography.titleMd.fontFamily,
@@ -759,13 +776,12 @@ const createLocalStyles = (theme: any) =>
       backgroundColor: theme.colors.surfaceSubtle,
     },
     difficultyButtonText: {
-      fontSize: commonTokens.typography.bodyMd.fontSize,
-      fontFamily: commonTokens.typography.bodyMd.fontFamily,
+      ...commonTokens.typography.button,
+      textAlign: "center",
       color: theme.colors.text,
     },
     difficultyButtonTextActive: {
       color: theme.colors.buttonStrong,
-      fontWeight: "700",
     },
   });
 

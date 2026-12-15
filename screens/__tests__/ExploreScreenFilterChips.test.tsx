@@ -1,5 +1,5 @@
 import React from "react";
-import { FlatList, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { I18nManager, FlatList, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import type { TextStyle, ViewStyle } from "react-native";
 import { render, fireEvent, act } from "@testing-library/react-native";
 import { NavigationContainer } from "@react-navigation/native";
@@ -22,11 +22,11 @@ jest.mock("../../src/components/ui/SearchBar", () => {
   const ReactActual = jest.requireActual("react");
   const actual = jest.requireActual("../../src/components/ui/SearchBar");
   return {
-    SearchBar: (props: object) => {
+    ScreenSearchBar: (props: object) => {
       ReactActual.useEffect(() => {
         mockSearchBarMounted();
       }, []);
-      return ReactActual.createElement(actual.SearchBar, props);
+      return ReactActual.createElement(actual.ScreenSearchBar, props);
     },
   };
 });
@@ -223,9 +223,15 @@ describe("ExploreScreen sliding chip indicator", () => {
     (useReducedMotion as jest.Mock).mockReturnValue(false);
   });
 
-  it("renders no indicator before the chips are measured", async () => {
+  // A view mounted after its shared values were set keeps the initial style
+  // (width 0) on a device, so the indicator has to exist before the first measurement.
+  it("keeps a hidden indicator mounted until the chips are measured", async () => {
     const screen = await renderExploreScreen();
-    expect(screen.queryByTestId("region-indicator", { includeHiddenElements: true })).toBeNull();
+    const indicator = () => screen.getByTestId("region-indicator", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(indicator().props.style).opacity).toBe(0);
+
+    layoutAllChips(screen);
+    expect(StyleSheet.flatten(indicator().props.style).opacity).toBe(1);
   });
 
   it("snaps to the active chip on first layout without sliding in from zero", async () => {
@@ -246,6 +252,28 @@ describe("ExploreScreen sliding chip indicator", () => {
 
     expect(withSpring).toHaveBeenCalledWith(layoutOf(2).x, motion.spring.soft);
     expect(withSpring).toHaveBeenCalledWith(layoutOf(2).width, motion.spring.soft);
+  });
+
+  // onLayout reports `x` from the physical left in both directions, but RN swaps
+  // `left` and `right` in RTL, so the anchor has to be named `right` there.
+  it.each([
+    ["left-to-right", false, 0, undefined],
+    ["right-to-left", true, undefined, 0],
+  ])("anchors the indicator at the physical left in %s", async (_name, isRTL, left, right) => {
+    const rtl = jest.replaceProperty(I18nManager, "isRTL", isRTL);
+    try {
+      const screen = await renderExploreScreen();
+      layoutAllChips(screen);
+      fireEvent.press(screen.getByLabelText("Asia"));
+
+      const style = StyleSheet.flatten(
+        screen.getByTestId("region-indicator", { includeHiddenElements: true }).props.style,
+      );
+      expect([style.left, style.right]).toEqual([left, right]);
+      expect(withSpring).toHaveBeenCalledWith(layoutOf(2).x, motion.spring.soft);
+    } finally {
+      rtl.restore();
+    }
   });
 
   it("jumps without animation under reduced motion", async () => {

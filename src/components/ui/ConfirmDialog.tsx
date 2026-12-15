@@ -11,7 +11,8 @@ export interface ConfirmDialogProps {
   title: string;
   message?: string;
   confirmLabel: string;
-  cancelLabel: string;
+  /** Without it there is no cancel button: a one-button notice. */
+  cancelLabel?: string;
   /** Styles the confirm button with the danger token. */
   destructive?: boolean;
   onConfirm: () => void;
@@ -79,18 +80,20 @@ export function ConfirmDialog({
             <Text style={[styles.message, { color: colors.textSubtle }]}>{message}</Text>
           ) : null}
           <View style={styles.actions}>
-            <Pressable
-              testID="confirm-dialog-cancel"
-              accessibilityRole="button"
-              accessibilityLabel={cancelLabel}
-              onPress={onCancel}
-              style={[
-                styles.button,
-                { backgroundColor: colors.surfaceVariant, borderColor: colors.border },
-              ]}
-            >
-              <Text style={[styles.buttonText, { color: colors.text }]}>{cancelLabel}</Text>
-            </Pressable>
+            {cancelLabel ? (
+              <Pressable
+                testID="confirm-dialog-cancel"
+                accessibilityRole="button"
+                accessibilityLabel={cancelLabel}
+                onPress={onCancel}
+                style={[
+                  styles.button,
+                  { backgroundColor: colors.surfaceVariant, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.buttonText, { color: colors.text }]}>{cancelLabel}</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               testID="confirm-dialog-confirm"
               accessibilityRole="button"
@@ -124,8 +127,17 @@ const styles = StyleSheet.create({
   },
   title: { ...typography.displaySm, marginBottom: spacing.sm },
   message: { ...typography.bodyLg, marginBottom: spacing.md },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, marginTop: spacing.sm },
+  actions: {
+    flexDirection: "row",
+    // Long translations at large font scales wrap instead of leaving the panel.
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
   button: {
+    flexShrink: 1,
+    paddingVertical: spacing.sm,
     minHeight: commonTokens.touchTarget.minimum,
     minWidth: commonTokens.touchTarget.minimum,
     paddingHorizontal: spacing.md,
@@ -134,5 +146,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  buttonText: { ...typography.titleLg },
+  buttonText: { ...typography.button, textAlign: "center" },
 });

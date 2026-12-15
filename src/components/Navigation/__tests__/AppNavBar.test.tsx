@@ -7,7 +7,7 @@ import { useMarkQuizInProgress } from "../../../../hooks/useQuizInProgress";
 import { ThemeProvider } from "../../../../context/ThemeContext";
 import { WithSafeArea } from "../../../../tests/safeAreaTestUtils";
 import { THEMES, parse, over, ratio } from "../../../../tests/contrast";
-import "../../../../i18n";
+import i18n from "../../../../i18n";
 
 const renderBar = (routeName: string | undefined, ref = makeRef()) =>
   render(
@@ -31,13 +31,13 @@ function makeRef(ready = true, routes: string[] = []) {
 }
 
 describe("AppNavBar", () => {
-  it.each(["Home", "Explore", "Map", "Quiz", "Settings"])("is visible on %s", async (name) => {
+  it.each(["Home", "Explore", "Map", "Quiz", "Favorites"])("is visible on %s", async (name) => {
     const { queryByTestId } = renderBar(name);
     await act(async () => {});
     expect(queryByTestId("app-nav-bar")).toBeTruthy();
   });
 
-  it.each(["CountryDetails", "QuizResults", "Comparison", "Favorites", "QuizStats", undefined])(
+  it.each(["CountryDetails", "QuizResults", "Comparison", "Settings", "QuizStats", undefined])(
     "is hidden on %s",
     async (name) => {
       const { queryByTestId } = renderBar(name);
@@ -69,7 +69,7 @@ describe("AppNavBar", () => {
       expect(queryByTestId("app-nav-bar")).toBeTruthy();
     });
 
-    it.each(["Home", "Explore", "Map", "Settings"])("stays visible on %s", async (name) => {
+    it.each(["Home", "Explore", "Map", "Favorites"])("stays visible on %s", async (name) => {
       const { queryByTestId } = render(tree(name, <Run />));
       await act(async () => {});
       expect(queryByTestId("app-nav-bar")).toBeTruthy();
@@ -178,15 +178,33 @@ describe("AppNavBar", () => {
     expect(getByTestId("app-nav-bar-item-Explore").props.accessibilityState).toEqual({
       selected: true,
     });
-    for (const other of ["Home", "Map", "Quiz", "Settings"]) {
+    for (const other of ["Home", "Map", "Quiz", "Favorites"]) {
       expect(getByTestId(`app-nav-bar-item-${other}`).props.accessibilityState).toEqual({
         selected: false,
       });
     }
-    ["Home", "Explore", "Map", "Quiz", "Settings"].forEach((label) =>
+    ["Home", "Explore", "Map", "Quiz", "Favorites"].forEach((label) =>
       expect(getByLabelText(label)).toBeTruthy(),
     );
   });
+});
+
+describe("AppNavBar Favorites label", () => {
+  afterEach(() => i18n.changeLanguage("en"));
+
+  it.each(["en", "de", "es", "fr", "pl"] as const)(
+    "labels the Favorites item with the %s favorites string",
+    async (lng) => {
+      await i18n.changeLanguage(lng);
+      const { getByTestId, queryByTestId } = renderBar("Favorites");
+      await act(async () => {});
+      const copy = jest.requireActual(`../../../../locales/${lng}.json`) as Record<string, string>;
+      expect(getByTestId("app-nav-bar-item-Favorites").props.accessibilityLabel).toBe(
+        copy.favorites,
+      );
+      expect(queryByTestId("app-nav-bar-item-Settings")).toBeNull();
+    },
+  );
 });
 
 describe.each(THEMES)("AppNavBar contrast (%s theme)", (_name, theme) => {

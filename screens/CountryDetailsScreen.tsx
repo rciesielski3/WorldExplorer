@@ -29,6 +29,7 @@ import { useMotion } from "../hooks/useMotion";
 import { useScreenActive } from "../hooks/useScreenActive";
 import { getStyles } from "../styles";
 import { ScreenBackground } from "../src/components/ScreenBackground";
+import { BackButton } from "../src/components/ui/BackButton";
 import { ContentContainer } from "../src/components/ContentContainer";
 import AdBanner from "../src/components/AdBanner";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
@@ -58,6 +59,7 @@ interface Coordinates {
 }
 
 interface Stat {
+  icon: string;
   label: string;
   value: string;
 }
@@ -91,6 +93,7 @@ interface CountryHeaderProps {
   name: string;
   isFavorite: boolean;
   onToggleFavorite: () => void;
+  onCompare: () => void;
 }
 
 /**
@@ -98,7 +101,13 @@ interface CountryHeaderProps {
  * text keeps its contrast. The flag floats while the screen is active and
  * motion is not reduced; nothing else on the screen loops.
  */
-function CountryHeader({ country, name, isFavorite, onToggleFavorite }: CountryHeaderProps) {
+function CountryHeader({
+  country,
+  name,
+  isFavorite,
+  onToggleFavorite,
+  onCompare,
+}: CountryHeaderProps) {
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { reduced, entering } = useMotion();
@@ -151,20 +160,32 @@ function CountryHeader({ country, name, isFavorite, onToggleFavorite }: CountryH
         ) : (
           <View />
         )}
-        <TouchableOpacity
-          onPress={onToggleFavorite}
-          activeOpacity={0.6}
-          style={headerStyles.heart}
-          testID="favorite-btn"
-          accessibilityRole="button"
-          accessibilityLabel={isFavorite ? t("removeFromFavorites") : t("addToFavorites")}
-        >
-          <MaterialCommunityIcons
-            name={isFavorite ? "heart" : "heart-outline"}
-            size={26}
-            color={colors.onAccent}
-          />
-        </TouchableOpacity>
+        <View style={headerStyles.actions}>
+          <TouchableOpacity
+            onPress={onCompare}
+            activeOpacity={0.6}
+            style={headerStyles.action}
+            testID="compare-btn"
+            accessibilityRole="button"
+            accessibilityLabel={t("a11yCompareCountry", { name })}
+          >
+            <MaterialCommunityIcons name="compare-horizontal" size={26} color={colors.onAccent} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={onToggleFavorite}
+            activeOpacity={0.6}
+            style={headerStyles.action}
+            testID="favorite-btn"
+            accessibilityRole="button"
+            accessibilityLabel={isFavorite ? t("removeFromFavorites") : t("addToFavorites")}
+          >
+            <MaterialCommunityIcons
+              name={isFavorite ? "heart" : "heart-outline"}
+              size={26}
+              color={colors.onAccent}
+            />
+          </TouchableOpacity>
+        </View>
       </View>
       <Animated.View testID="country-header-flag" style={[headerStyles.flagWrap, flagStyle]}>
         <Image
@@ -205,7 +226,8 @@ const headerStyles = StyleSheet.create({
     paddingVertical: commonTokens.spacing.xs,
   },
   pillText: { ...commonTokens.typography.titleMd },
-  heart: {
+  actions: { flexDirection: "row" },
+  action: {
     minWidth: commonTokens.touchTarget.minimum,
     minHeight: commonTokens.touchTarget.minimum,
     alignItems: "center",
@@ -224,6 +246,7 @@ const detailStyles = StyleSheet.create({
     gap: commonTokens.spacing.sm,
   },
   hidden: { display: "none" },
+  statsTiles: { marginBottom: commonTokens.spacing.md },
   block: { marginTop: commonTokens.spacing.sm },
   didYouKnowHeader: {
     flexDirection: "row",
@@ -232,8 +255,13 @@ const detailStyles = StyleSheet.create({
   },
   didYouKnowTitle: { ...commonTokens.typography.titleMd },
   didYouKnowText: { ...commonTokens.typography.bodyMd, marginTop: commonTokens.spacing.xs },
-  compareButton: {
-    borderWidth: 1,
+  // Overrides the shared, roomier `button` style; a minimum height so large fonts still fit.
+  ctaButton: {
+    flex: 1,
+    minHeight: commonTokens.touchTarget.minimum,
+    justifyContent: "center",
+    paddingVertical: commonTokens.spacing.sm,
+    paddingHorizontal: commonTokens.spacing.sm,
     marginBottom: 0,
   },
 });
@@ -278,7 +306,6 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   const factsError = React.useMemo(() => createApiError("NETWORK", t("errorGeneric")), [t]);
 
   const countryName = getLocalizedCountryName(country, i18n.language);
-  const capital = country.capital ?? t("noData");
   const currencies = formatCurrencies(country.currencies);
   const languages = formatLanguages(country.languages);
   // The bundled facts are English only: hide them rather than under a localized title.
@@ -287,19 +314,23 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   const favorite = isFavorited(country.code);
 
   const extendedStats: Stat[] = [
-    { label: t("region"), value: country.region ?? t("noData") },
-    { label: t("subregion"), value: country.subregion ?? t("noData") },
+    { icon: "earth", label: t("region"), value: country.region ?? t("noData") },
+    { icon: "map-marker-radius", label: t("subregion"), value: country.subregion ?? t("noData") },
     {
+      icon: "vector-square",
       label: t("area"),
       value: country.area ? `${formatNumber(country.area)} km²` : t("noData"),
     },
     {
+      icon: "clock-outline",
       label: t("timezones"),
       value: country.timezones?.join(", ") ?? t("noData"),
     },
     {
+      icon: "map-outline",
       label: t("borders"),
-      value: country.borders?.join(", ") ?? t("noData"),
+      // An island has an empty list, which would leave the tile blank.
+      value: country.borders?.length ? country.borders.join(", ") : t("noData"),
     },
   ];
 
@@ -313,17 +344,10 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
   };
 
   const renderStatGrid = (items: Stat[]): React.JSX.Element => (
-    <View style={styles.countryStatGridContainer}>
-      <View style={styles.countryStatGrid}>
-        {items.map((item) => (
-          <View key={item.label} style={styles.countryStatCard}>
-            <View style={styles.countryStatCardContent}>
-              <Text style={styles.countryStatLabel}>{item.label}</Text>
-              <Text style={styles.countryStatValue}>{item.value}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
+    <View testID="stats-tab" style={[detailStyles.tiles, detailStyles.statsTiles]}>
+      {items.map((item) => (
+        <FactTile key={item.label} icon={item.icon} label={item.label} value={item.value} />
+      ))}
     </View>
   );
 
@@ -352,16 +376,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
           contentContainerStyle={styles.countryDetailsContent}
         >
           <View style={[styles.countryBackRow, styles.countryTopBar]}>
-            <TouchableOpacity
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel={t("a11yGoBack")}
-              activeOpacity={0.6}
-              style={styles.countryTopBarButton}
-            >
-              <MaterialCommunityIcons name="arrow-left" size={24} color={theme.colors.text} />
-            </TouchableOpacity>
-            <Text style={styles.countryBackText}>{t("back")}</Text>
+            <BackButton onPress={() => navigation.goBack()} />
             <View style={styles.countryTopBarSpacer} />
             <TouchableOpacity
               onPress={handleNavigateToSettings}
@@ -379,6 +394,7 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
             name={countryName}
             isFavorite={favorite}
             onToggleFavorite={handleToggleFavorite}
+            onCompare={handleCompare}
           />
 
           <View style={styles.countryTabRow}>
@@ -505,64 +521,37 @@ const CountryDetailsScreen: React.FC<CountryDetailsScreenProps> = ({ route, navi
             </View>
           )}
 
-          <View style={styles.countryCtaSection}>
+          <View testID="country-actions" style={styles.countryCtaSection}>
             <TouchableOpacity
-              style={[styles.button, styles.countryQuizButton]}
+              style={[styles.button, styles.countryQuizButton, detailStyles.ctaButton]}
               onPress={handleNavigateToQuiz}
               accessibilityRole="button"
               accessibilityLabel={t("testKnowledge")}
               activeOpacity={0.82}
             >
               <View style={styles.countryCtaContent}>
-                <MaterialCommunityIcons name="brain" size={20} color={theme.colors.buttonText} />
-                <Text style={styles.buttonText}>{t("testKnowledge") || "Test Your Knowledge"}</Text>
+                <MaterialCommunityIcons name="brain" size={20} color={theme.colors.onFill} />
+                <Text style={styles.buttonText}>{t("testShort")}</Text>
               </View>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.button, styles.countryMapButton]}
+              style={[styles.button, styles.countryMapButton, detailStyles.ctaButton]}
               onPress={handleShowOnMap}
               accessibilityRole="button"
               accessibilityLabel={t("showOnMap")}
               activeOpacity={0.82}
             >
               <View style={styles.countryCtaContent}>
-                <MaterialCommunityIcons
-                  name="map-marker"
-                  size={20}
-                  color={theme.colors.buttonText}
-                />
-                <Text style={styles.buttonText}>{t("showOnMap")}</Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              testID="compare-btn"
-              style={[
-                styles.button,
-                detailStyles.compareButton,
-                { backgroundColor: "transparent", borderColor: theme.colors.button },
-              ]}
-              onPress={handleCompare}
-              accessibilityRole="button"
-              accessibilityLabel={`${t("compareCountry")} ${countryName}`}
-              activeOpacity={0.82}
-            >
-              <View style={styles.countryCtaContent}>
-                <MaterialCommunityIcons
-                  name="compare-horizontal"
-                  size={20}
-                  color={theme.colors.text}
-                />
-                <Text style={[styles.buttonText, { color: theme.colors.text }]}>
-                  {t("compareCountry")}
-                </Text>
+                <MaterialCommunityIcons name="map-marker" size={20} color={theme.colors.onFill} />
+                <Text style={styles.buttonText}>{t("map")}</Text>
               </View>
             </TouchableOpacity>
           </View>
         </ScrollView>
       </ContentContainer>
-      <AdBanner />
+      {/* No nav bar on this route, so the ad needs no spacer above it. */}
+      <AdBanner bottomSpacing={0} />
     </View>
   );
 };

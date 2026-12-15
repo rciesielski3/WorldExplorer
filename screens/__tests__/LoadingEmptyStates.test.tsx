@@ -9,6 +9,7 @@ import { FavoritesProvider } from "../../context/FavoritesContext";
 import { QuizHistoryProvider } from "../../context/QuizHistoryContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 import "../../i18n";
+import { WithSafeArea } from "../../tests/safeAreaTestUtils";
 
 const HIDDEN = { includeHiddenElements: true };
 
@@ -41,13 +42,15 @@ afterEach(() => {
 });
 
 const wrap = (ui: React.ReactElement) => (
-  <NavigationContainer>
-    <ThemeProvider>
-      <FavoritesProvider>
-        <QuizHistoryProvider>{ui}</QuizHistoryProvider>
-      </FavoritesProvider>
-    </ThemeProvider>
-  </NavigationContainer>
+  <WithSafeArea>
+    <NavigationContainer>
+      <ThemeProvider>
+        <FavoritesProvider>
+          <QuizHistoryProvider>{ui}</QuizHistoryProvider>
+        </FavoritesProvider>
+      </ThemeProvider>
+    </NavigationContainer>
+  </WithSafeArea>
 );
 
 describe("FavoritesScreen states", () => {
@@ -99,7 +102,9 @@ describe("QuizStatsScreen states", () => {
 
   it("shows skeleton tiles (no tiles, no empty card) while history loads", async () => {
     mockForceLoading = true;
-    const { queryAllByTestId, queryByTestId } = render(wrap(<QuizStatsScreen />));
+    const { queryAllByTestId, queryByTestId } = render(
+      wrap(<QuizStatsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />),
+    );
     await act(async () => {});
     expect(queryAllByTestId("skeleton", HIDDEN).length).toBeGreaterThan(0);
     expect(queryByTestId("stat-total-quizzes")).toBeNull();
@@ -107,7 +112,9 @@ describe("QuizStatsScreen states", () => {
   });
 
   it("shows the shared empty card (and no skeletons) with no history", async () => {
-    const { getByTestId, queryAllByTestId, getByText } = render(wrap(<QuizStatsScreen />));
+    const { getByTestId, queryAllByTestId, getByText } = render(
+      wrap(<QuizStatsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />),
+    );
     await act(async () => {});
     expect(queryAllByTestId("skeleton", HIDDEN)).toHaveLength(0);
     expect(getByTestId("empty-state-card")).toBeTruthy();
@@ -121,7 +128,9 @@ describe("QuizStatsScreen states", () => {
         { id: "1", timestamp: Date.now(), difficulty: "easy", score: 6, timeTaken: 30 },
       ]),
     );
-    const { queryByTestId } = render(wrap(<QuizStatsScreen />));
+    const { queryByTestId } = render(
+      wrap(<QuizStatsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />),
+    );
     await act(async () => {});
     expect(queryByTestId("empty-state-card")).toBeNull();
   });
@@ -130,14 +139,16 @@ describe("QuizStatsScreen states", () => {
 describe("ComparisonScreen empty state", () => {
   it("shows the shared empty card; the add button still opens the picker", async () => {
     const { getByTestId, queryByTestId } = render(
-      <NavigationContainer>
-        <ThemeProvider>
-          <ComparisonScreen
-            route={{ params: {} } as never}
-            navigation={{ setOptions: jest.fn() } as never}
-          />
-        </ThemeProvider>
-      </NavigationContainer>,
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>
+            <ComparisonScreen
+              route={{ params: {} } as never}
+              navigation={{ setOptions: jest.fn() } as never}
+            />
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
     );
     await act(async () => {});
     expect(getByTestId("empty-state-card")).toBeTruthy();
@@ -146,24 +157,27 @@ describe("ComparisonScreen empty state", () => {
     expect(getByTestId("picker-search")).toBeTruthy();
   });
 
-  it("has no empty card once a country is selected", async () => {
+  it("has no empty card once two countries are selected", async () => {
     const { queryByTestId } = render(
-      <NavigationContainer>
-        <ThemeProvider>
-          <ComparisonScreen
-            route={
-              {
-                params: {
-                  initialCountries: [
-                    { code: "US", translations: { en: { name: "United States" } } },
-                  ],
-                },
-              } as never
-            }
-            navigation={{ setOptions: jest.fn() } as never}
-          />
-        </ThemeProvider>
-      </NavigationContainer>,
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>
+            <ComparisonScreen
+              route={
+                {
+                  params: {
+                    initialCountries: [
+                      { code: "US", translations: { en: { name: "United States" } } },
+                      { code: "FR", translations: { en: { name: "France" } } },
+                    ],
+                  },
+                } as never
+              }
+              navigation={{ setOptions: jest.fn() } as never}
+            />
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
     );
     await act(async () => {});
     expect(queryByTestId("empty-state-card")).toBeNull();

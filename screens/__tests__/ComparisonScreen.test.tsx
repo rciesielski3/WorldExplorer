@@ -11,6 +11,7 @@ import { triggerMediumHaptic } from "../../utils/haptics";
 // "en" language) so `useTranslation()` inside ComparisonScreen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
 import "../../i18n";
+import { WithSafeArea } from "../../tests/safeAreaTestUtils";
 
 jest.mock("../../utils/haptics", () => ({
   triggerLightHaptic: jest.fn(),
@@ -24,14 +25,16 @@ const TWO = [
 
 const renderComparison = async (initialCountries: unknown[] = TWO) => {
   const utils = render(
-    <NavigationContainer>
-      <ThemeProvider>
-        <ComparisonScreen
-          route={{ params: { initialCountries } } as never}
-          navigation={{ setOptions: jest.fn() } as never}
-        />
-      </ThemeProvider>
-    </NavigationContainer>,
+    <WithSafeArea>
+      <NavigationContainer>
+        <ThemeProvider>
+          <ComparisonScreen
+            route={{ params: { initialCountries } } as never}
+            navigation={{ setOptions: jest.fn() } as never}
+          />
+        </ThemeProvider>
+      </NavigationContainer>
+    </WithSafeArea>,
   );
   await act(async () => {});
   return utils;
@@ -40,14 +43,16 @@ const renderComparison = async (initialCountries: unknown[] = TWO) => {
 describe("ComparisonScreen", () => {
   it("should allow selecting countries", async () => {
     const { getByTestId } = render(
-      <NavigationContainer>
-        <ThemeProvider>
-          <ComparisonScreen
-            route={{ params: {} } as never}
-            navigation={{ setOptions: jest.fn() } as never}
-          />
-        </ThemeProvider>
-      </NavigationContainer>,
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>
+            <ComparisonScreen
+              route={{ params: {} } as never}
+              navigation={{ setOptions: jest.fn() } as never}
+            />
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
     );
 
     // ThemeProvider reads the persisted preference from AsyncStorage on
@@ -66,14 +71,16 @@ describe("ComparisonScreen", () => {
     ] as never;
 
     const { getByText } = render(
-      <NavigationContainer>
-        <ThemeProvider>
-          <ComparisonScreen
-            route={{ params: { initialCountries: mockCountries } } as never}
-            navigation={{ setOptions: jest.fn() } as never}
-          />
-        </ThemeProvider>
-      </NavigationContainer>,
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>
+            <ComparisonScreen
+              route={{ params: { initialCountries: mockCountries } } as never}
+              navigation={{ setOptions: jest.fn() } as never}
+            />
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
     );
 
     await act(async () => {});
@@ -149,7 +156,6 @@ describe("ComparisonScreen", () => {
       fireEvent.press(getByTestId("add-country-btn"));
       fireEvent.changeText(getByTestId("picker-search"), "France");
       fireEvent.press(getByTestId("picker-item-FR"));
-      fireEvent.press(getByTestId("picker-close-btn"));
       fireEvent.press(getByTestId("clear-comparison-btn"));
       fireEvent.press(getByText("Clear"));
 
@@ -177,19 +183,39 @@ describe("ComparisonScreen", () => {
       expect(queryByText("Capital")).toBeNull();
     });
 
-    it("hides the add control at three countries and brings it back after a removal", async () => {
-      const { getByTestId, queryByTestId } = await renderComparison(THREE);
+    it("offers no third country and brings the add control back after a removal", async () => {
+      const { getByTestId, queryByTestId } = await renderComparison();
       expect(queryByTestId("add-country-btn")).toBeNull();
-      fireEvent.press(getByTestId("remove-country-DE"));
+      fireEvent.press(getByTestId("remove-country-FR"));
       expect(getByTestId("add-country-btn")).toBeTruthy();
     });
 
+    it("keeps only the first two of three preselected countries", async () => {
+      const { queryByTestId } = await renderComparison(THREE);
+      expect(queryByTestId("remove-country-DE")).toBeNull();
+      expect(queryByTestId("add-country-btn")).toBeNull();
+    });
+
+    it("fits two columns with no horizontal scrolling", async () => {
+      const { getByTestId } = await renderComparison();
+      const table = getByTestId("comparison-table");
+      const horizontal = [table, ...table.findAll(() => true)].filter((n) => n.props.horizontal);
+      expect(horizontal).toHaveLength(0);
+      const columns = ["comparison-column-US", "comparison-column-FR"].map((id) =>
+        StyleSheet.flatten(getByTestId(id).props.style),
+      );
+      for (const column of columns) {
+        expect(column.flex).toBe(1);
+        expect(column.width).toBeUndefined();
+        expect(column.minWidth).toBeUndefined();
+      }
+    });
+
     it("removes exactly the pressed chip", async () => {
-      const { getByTestId, queryByTestId } = await renderComparison(THREE);
+      const { getByTestId, queryByTestId } = await renderComparison();
       fireEvent.press(getByTestId("remove-country-FR"));
       expect(queryByTestId("remove-country-FR")).toBeNull();
       expect(getByTestId("remove-country-US")).toBeTruthy();
-      expect(getByTestId("remove-country-DE")).toBeTruthy();
     });
 
     it("the picker does not offer a country that is already selected", async () => {
@@ -203,12 +229,12 @@ describe("ComparisonScreen", () => {
     });
 
     it("every chip remove label names its own country", async () => {
-      const { getByTestId } = await renderComparison(THREE);
+      const { getByTestId } = await renderComparison();
       expect(getByTestId("remove-country-US").props.accessibilityLabel).toBe(
         "Remove United States from comparison",
       );
-      expect(getByTestId("remove-country-DE").props.accessibilityLabel).toBe(
-        "Remove Germany from comparison",
+      expect(getByTestId("remove-country-FR").props.accessibilityLabel).toBe(
+        "Remove France from comparison",
       );
     });
 
@@ -234,8 +260,48 @@ describe("ComparisonScreen", () => {
     });
   });
 
+  describe("arriving from a country with one preselected", () => {
+    const ONE = TWO.slice(0, 1);
+    const HINT = "Add one more country";
+
+    it("has a back button and says to add one more country", async () => {
+      const goBack = jest.fn();
+      const view = render(
+        <WithSafeArea>
+          <NavigationContainer>
+            <ThemeProvider>
+              <ComparisonScreen
+                route={{ params: { initialCountries: ONE } } as never}
+                navigation={{ goBack, navigate: jest.fn() } as never}
+              />
+            </ThemeProvider>
+          </NavigationContainer>
+        </WithSafeArea>,
+      );
+      await act(async () => {});
+
+      expect(view.queryByText("Compare countries")).toBeNull();
+      expect(view.getByText(HINT)).toBeTruthy();
+      fireEvent.press(view.getByLabelText("Go back"));
+      expect(goBack).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes the picker on pick and replaces the hint with the table", async () => {
+      const view = await renderComparison(ONE);
+      fireEvent.press(view.getByTestId("add-country-btn"));
+      expect(view.getByText("Select a country")).toBeTruthy();
+      fireEvent.changeText(view.getByTestId("picker-search"), "France");
+      fireEvent.press(view.getByTestId("picker-item-FR"));
+
+      expect(view.queryByTestId("picker-search")).toBeNull();
+      expect(view.queryByText(HINT)).toBeNull();
+      expect(view.getByTestId("comparison-table")).toBeTruthy();
+    });
+  });
+
   it("keeps every control at least 48dp", async () => {
-    const { getByTestId } = await renderComparison();
+    // One country: the only state that shows chip, add and clear controls at once.
+    const { getByTestId } = await renderComparison(TWO.slice(0, 1));
     const size = (id: string) => {
       const style = StyleSheet.flatten(getByTestId(id).props.style) ?? {};
       return [style.minWidth, style.minHeight];
@@ -249,13 +315,15 @@ describe("ComparisonScreen", () => {
 describe.each(THEMES)("ComparisonScreen contrast (%s theme)", (_name, tokens) => {
   it("chip, add and clear labels meet 4.5:1 on their fills", () => {
     const { getByText } = render(
-      withTheme(
-        tokens,
-        <ComparisonScreen
-          route={{ params: { initialCountries: TWO.slice(0, 1) } } as never}
-          navigation={{ setOptions: jest.fn() } as never}
-        />,
-      ),
+      <WithSafeArea>
+        {withTheme(
+          tokens,
+          <ComparisonScreen
+            route={{ params: { initialCountries: TWO.slice(0, 1) } } as never}
+            navigation={{ setOptions: jest.fn() } as never}
+          />,
+        )}
+      </WithSafeArea>,
     );
     for (const label of ["United States", "Add Country", "Clear all"]) {
       const node = getByText(label);

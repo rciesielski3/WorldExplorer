@@ -1,4 +1,5 @@
 import { lightTheme, darkTheme, fixedColors } from "../../theme/tokens";
+import { parse, ratio } from "../../tests/contrast";
 
 // Values that were previously hardcoded as hex literals in the UI. They must
 // resolve to the original colour in BOTH themes so the visuals stay unchanged.
@@ -10,7 +11,6 @@ const LEGACY_THEME_COLORS = {
   successStrong: "#1B7F4C",
   errorStrong: "#B42318",
   info: "#3B82F6",
-  countryAction: "#6200EE",
 } as const;
 
 describe("theme tokens replacing hardcoded hex colours", () => {
@@ -63,5 +63,12 @@ describe("secondary text that meets AA (textSubtle)", () => {
 
   it("stays muted in dark mode, keeping the hierarchy under the primary text", () => {
     expect(darkTheme.colors.textSubtle).toBe("rgba(240,246,252,0.65)");
+  });
+});
+
+describe("error boundary button", () => {
+  it("keeps its white label at 4.5:1", () => {
+    const { button, buttonText } = fixedColors.errorBoundary;
+    expect(ratio(parse(buttonText), parse(button))).toBeGreaterThanOrEqual(4.5);
   });
 });

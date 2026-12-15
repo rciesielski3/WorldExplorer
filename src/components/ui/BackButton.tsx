@@ -44,12 +44,7 @@ export function BackButton({ onPress, testID = "back-button" }: BackButtonProps)
       style={styles.button}
     >
       <MaterialCommunityIcons name="arrow-left" size={24} color={theme.colors.text} />
-      <Text
-        style={[
-          styles.label,
-          { color: theme.colors.text, fontFamily: commonTokens.typography.displayMd.fontFamily },
-        ]}
-      >
+      <Text style={[commonTokens.typography.button, { color: theme.colors.text }]}>
         {t("back")}
       </Text>
     </TouchableOpacity>
@@ -66,8 +61,5 @@ const styles = StyleSheet.create({
     minHeight: commonTokens.touchTarget.minimum,
     paddingHorizontal: commonTokens.spacing.sm,
     borderRadius: commonTokens.borderRadius.md,
-  },
-  label: {
-    fontSize: 15,
   },
 });

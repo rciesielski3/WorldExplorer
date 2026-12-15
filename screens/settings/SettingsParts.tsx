@@ -1,40 +1,74 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { Text, View, type ViewStyle } from "react-native";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
+import { Card } from "../../src/components/ui/Card";
 import { ConfirmDialog } from "../../src/components/ui/ConfirmDialog";
 import { ToggleSwitch } from "../../src/components/ui/ToggleSwitch";
 import { commonTokens } from "../../theme/tokens";
 
-const { spacing, typography, touchTarget } = commonTokens;
+const { spacing, typography, touchTarget, borderRadius, compactCard } = commonTokens;
 
-/** Card heading: icon and title. The title wraps at large font scales. */
+const SECTION_ICON_CIRCLE = 36;
+
+/** The glass card every settings section sits in. */
+export function SettingsCard({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+}) {
+  return (
+    <Card
+      variant="glass"
+      style={{ padding: compactCard.padding, marginBottom: compactCard.gap, ...style }}
+    >
+      {children}
+    </Card>
+  );
+}
+
+/** Card heading: icon in a tinted circle and title. The title wraps at large font scales. */
 export function SectionHeader({
   icon,
   title,
   iconColor,
+  iconBackground,
 }: {
   icon: string;
   title: string;
   iconColor?: string;
+  iconBackground?: string;
 }) {
   const { theme } = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.md }}>
-      <MaterialCommunityIcons
-        name={icon}
-        size={24}
-        color={iconColor ?? theme.colors.primary}
-        style={{ marginRight: spacing.md }}
-      />
+    <View style={{ flexDirection: "row", alignItems: "center", marginBottom: spacing.sm }}>
+      <View
+        testID="section-icon"
+        style={{
+          width: SECTION_ICON_CIRCLE,
+          height: SECTION_ICON_CIRCLE,
+          borderRadius: borderRadius.full,
+          alignItems: "center",
+          justifyContent: "center",
+          marginRight: spacing.sm,
+          backgroundColor: iconBackground ?? theme.colors.primaryLight,
+        }}
+      >
+        <MaterialCommunityIcons
+          name={icon}
+          size={20}
+          color={iconColor ?? theme.colors.buttonStrong}
+        />
+      </View>
       <Text
         accessibilityRole="header"
         style={{
           flex: 1,
-          fontSize: typography.titleLg.fontSize,
-          fontFamily: typography.titleLg.fontFamily,
-          fontWeight: "600",
+          fontSize: typography.displaySm.fontSize,
+          fontFamily: typography.displaySm.fontFamily,
           color: theme.colors.text,
         }}
       >
@@ -123,7 +157,6 @@ export function NoticeDialog({ notice, onClose }: { notice: Notice | null; onClo
       title={shown?.title ?? ""}
       message={shown?.message}
       confirmLabel={t("ok")}
-      cancelLabel={t("close")}
       onConfirm={onClose}
       onCancel={onClose}
     />

@@ -101,6 +101,28 @@ describe("PremiumCard", () => {
     expect(view.queryByText(copy[key])).toBeNull();
   });
 
+  it("starts one restore when the button is pressed twice before the busy state renders", async () => {
+    let finish: (result: string) => void = () => {};
+    mockRestore.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const view = await renderSection(<PremiumCard />);
+    const restore = view.getByLabelText(en.restorePurchases);
+
+    fireEvent.press(restore);
+    fireEvent.press(restore);
+    expect(mockRestore).toHaveBeenCalledTimes(1);
+
+    // Once it has finished, restoring again is possible.
+    await act(async () => finish("nothing"));
+    fireEvent.press(view.getByLabelText(en.restorePurchases));
+    expect(mockRestore).toHaveBeenCalledTimes(2);
+    await act(async () => finish("nothing"));
+  });
+
   it.each([["isRestoring"], ["isPurchasing"], ["isLoading"]])(
     "while %s both actions are disabled and presses do nothing",
     async (flag) => {

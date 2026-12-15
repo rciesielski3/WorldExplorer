@@ -1,6 +1,7 @@
 import React from "react";
 import {
   FlatList,
+  I18nManager,
   Text,
   View,
   TouchableOpacity,
@@ -21,10 +22,11 @@ import { useFavorites } from "../context/FavoritesContext";
 import { useMotion } from "../hooks/useMotion";
 import { useNavBarInset } from "../hooks/useNavBarInset";
 import AdBanner from "../src/components/AdBanner";
-import { SearchBar } from "../src/components/ui/SearchBar";
+import { ScreenSearchBar } from "../src/components/ui/SearchBar";
 import { CountryCard, COUNTRY_CARD_MIN_HEIGHT } from "../src/components/ui/CountryCard";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { Skeleton } from "../src/components/ui/Skeleton";
+import { ScreenReaderHeader } from "../src/components/ui/ScreenReaderHeader";
 import { BackButton, goBackOrHome } from "../src/components/ui/BackButton";
 import { fetchCountries, getSearchableCountryText, type Country } from "../utils/countries";
 import { normalizeSearchText } from "../utils/normalize";
@@ -85,6 +87,8 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
   const placedFor = React.useRef<string | null>(null);
   const [placed, setPlaced] = React.useState(false);
 
+  const scrollRef = React.useRef<ScrollView>(null);
+
   const activeKey = (REGION_FILTERS.find((f) => f.value === selectedRegion) ?? REGION_FILTERS[0])
     .key;
   const target = layouts[activeKey];
@@ -102,6 +106,10 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
     }
     placedFor.current = activeKey;
     setPlaced(true);
+    scrollRef.current?.scrollTo?.({
+      x: Math.max(target.x - commonTokens.spacing.xl, 0),
+      animated: !reduced,
+    });
   }, [activeKey, target, reduced, indicatorX, indicatorWidth]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
@@ -122,6 +130,7 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
 
   return (
     <ScrollView
+      ref={scrollRef}
       testID="region-filter-row"
       horizontal
       showsHorizontalScrollIndicator={false}
@@ -129,19 +138,22 @@ const RegionChips: React.FC<RegionChipsProps> = ({ selectedRegion, onSelect, sty
       style={styles.regionFilterRow}
       contentContainerStyle={styles.regionFilterContent}
     >
-      {target && placed && (
-        <Animated.View
-          testID="region-indicator"
-          pointerEvents="none"
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-          style={[
-            styles.regionFilterIndicator,
-            { top: target.y, height: target.height },
-            indicatorStyle,
-          ]}
-        />
-      )}
+      {/* Always mounted, hidden until measured: a view mounted after the shared
+          values were set would keep the initial animated width of 0. */}
+      <Animated.View
+        testID="region-indicator"
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        style={[
+          styles.regionFilterIndicator,
+          { top: target?.y ?? 0, height: target?.height ?? 0, opacity: target && placed ? 1 : 0 },
+          // `target.x` is measured from the physical left, while RN swaps
+          // `left` and `right` in RTL: there the left edge is named `right`.
+          I18nManager.isRTL && { left: undefined, right: 0 },
+          indicatorStyle,
+        ]}
+      />
       {REGION_FILTERS.map((filter) => {
         const isActive = activeKey === filter.key;
 
@@ -187,10 +199,12 @@ const SkeletonGrid: React.FC = () => (
   </View>
 );
 
-const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
+const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation, route }) => {
   const [countries, setCountries] = React.useState<Country[]>([]);
   const [searchQuery, setSearchQuery] = React.useState<string>("");
-  const [selectedRegion, setSelectedRegion] = React.useState<string | null>(null);
+  const [selectedRegion, setSelectedRegion] = React.useState<string | null>(
+    route.params?.region ?? null,
+  );
   const [loading, setLoading] = React.useState<boolean>(true);
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -218,6 +232,14 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  // Every request from Home brings a new params object, so the same continent
+  // applies again after the chips were changed. A visit without one keeps the filter.
+  React.useEffect(() => {
+    if (!route.params?.region) return;
+    setSelectedRegion(route.params.region);
+    setSearchQuery("");
+  }, [route.params]);
 
   const filteredCountries = React.useMemo(() => {
     const normalizedQuery = normalizeSearchText(searchQuery.trim());
@@ -269,17 +291,13 @@ const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
   // across re-renders, both pinned and as the list header.
   const header = (
     <>
-      <View style={styles.exploreHeaderCard}>
-        <Text style={styles.title}>{t("exploreCountries")}</Text>
-        <Text style={styles.subtitle2}>{t("homeHeroSubtitle")}</Text>
-        <SearchBar
-          onSearch={setSearchQuery}
-          initialValue={searchQuery}
-          value={searchQuery}
-          placeholder={t("searchCountryCapital")}
-          style={styles.searchInputWrap}
-        />
-      </View>
+      <ScreenReaderHeader label={t("exploreCountries")} />
+      <ScreenSearchBar
+        onSearch={setSearchQuery}
+        initialValue={searchQuery}
+        value={searchQuery}
+        placeholder={t("searchCountryCapital")}
+      />
 
       <RegionChips selectedRegion={selectedRegion} onSelect={setSelectedRegion} styles={styles} />
 

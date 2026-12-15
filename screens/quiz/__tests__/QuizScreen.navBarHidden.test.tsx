@@ -55,7 +55,7 @@ const renderApp = async () => {
           <Stack.Screen name="Home" component={Stub} />
           <Stack.Screen name="Quiz" component={QuizScreen} />
           <Stack.Screen name="QuizResults" component={QuizResultsScreen} />
-          <Stack.Screen name="Settings" component={Stub} />
+          <Stack.Screen name="Favorites" component={Stub} />
         </Stack.Navigator>
         <AppNavBar navigationRef={ref} routeName={routeName} />
         <Flag />
@@ -177,7 +177,7 @@ describe("QuizScreen nav bar while answering", () => {
     await app.openQuiz({ practiceQuestions });
     expect(app.inProgress()).toBe(true);
 
-    await app.go(() => app.ref.navigate("Settings"));
+    await app.go(() => app.ref.navigate("Favorites"));
     expect(app.inProgress()).toBe(false);
     expect(app.barShown()).toBe(true);
 

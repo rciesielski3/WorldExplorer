@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../../context/ThemeContext";
 import { Country, getLocalizedCountryName } from "../../../utils/countries";
@@ -43,58 +43,51 @@ export const ComparisonTable: React.FC<ComparisonTableProps> = ({ countries }) =
     },
   ];
 
-  const colWidth = 100 / (countries.length + 1);
-
+  // One column per country; each statistic's label spans the row above its values,
+  // so nothing needs horizontal scrolling at 320dp or with large text.
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID="comparison-table">
-      <View
-        style={[
-          localStyles.table,
-          { borderColor: colors.cardBorder, backgroundColor: colors.card },
-        ]}
-      >
-        {/* Header row */}
-        <View style={[localStyles.row, { borderBottomColor: colors.cardBorder }]}>
-          <View style={[localStyles.cell, { width: `${colWidth}%` }]}>
+    <View
+      testID="comparison-table"
+      style={[localStyles.table, { borderColor: colors.cardBorder, backgroundColor: colors.card }]}
+    >
+      <View style={[localStyles.row, localStyles.divider, { borderColor: colors.cardBorder }]}>
+        {countries.map((country) => (
+          <View
+            key={country.code}
+            testID={`comparison-column-${country.code}`}
+            style={localStyles.cell}
+          >
             <Text style={[localStyles.headerText, { color: colors.text }]}>
-              {t("comparisonStat")}
+              {getLocalizedCountryName(country, i18n.language)}
             </Text>
           </View>
-          {countries.map((country) => (
-            <View key={country.code} style={[localStyles.cell, { width: `${colWidth}%` }]}>
-              <Text style={[localStyles.headerText, { color: colors.text }]}>
-                {getLocalizedCountryName(country, i18n.language)}
-              </Text>
-            </View>
-          ))}
-        </View>
+        ))}
+      </View>
 
-        {/* Data rows */}
-        {stats.map((stat, idx) => (
-          <View
-            key={stat.labelKey}
-            style={[
-              localStyles.row,
-              {
-                borderBottomColor: colors.cardBorder,
-                backgroundColor: idx % 2 === 0 ? colors.surfaceSubtle : "transparent",
-              },
-            ]}
-          >
-            <View style={[localStyles.cell, { width: `${colWidth}%` }]}>
-              <Text style={[localStyles.cellText, { color: colors.textSecondary }]}>
-                {t(stat.labelKey)}
-              </Text>
-            </View>
+      {stats.map((stat, idx) => (
+        <View
+          key={stat.labelKey}
+          style={[
+            localStyles.divider,
+            {
+              borderColor: colors.cardBorder,
+              backgroundColor: idx % 2 === 0 ? colors.surfaceSubtle : "transparent",
+            },
+          ]}
+        >
+          <Text style={[localStyles.labelText, { color: colors.textSubtle }]}>
+            {t(stat.labelKey)}
+          </Text>
+          <View style={localStyles.row}>
             {stat.values.map((value, valueIdx) => (
-              <View key={valueIdx} style={[localStyles.cell, { width: `${colWidth}%` }]}>
+              <View key={countries[valueIdx].code} style={localStyles.cell}>
                 <Text style={[localStyles.cellText, { color: colors.text }]}>{value}</Text>
               </View>
             ))}
           </View>
-        ))}
-      </View>
-    </ScrollView>
+        </View>
+      ))}
+    </View>
   );
 };
 
@@ -106,18 +99,25 @@ const localStyles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
+  },
+  divider: {
     borderBottomWidth: 1,
   },
   cell: {
-    padding: commonTokens.spacing.md,
-    justifyContent: "center",
-    minWidth: 96,
+    flex: 1,
+    padding: commonTokens.spacing.sm,
   },
   headerText: {
-    fontWeight: "bold",
-    fontSize: 12,
+    ...commonTokens.typography.titleMd,
+    textAlign: "center",
+  },
+  labelText: {
+    ...commonTokens.typography.bodySm,
+    paddingTop: commonTokens.spacing.sm,
+    textAlign: "center",
   },
   cellText: {
-    fontSize: 12,
+    ...commonTokens.typography.bodyMd,
+    textAlign: "center",
   },
 });

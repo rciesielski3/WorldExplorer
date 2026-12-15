@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Image, LayoutChangeEvent, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Animated, {
   Easing,
@@ -16,11 +16,13 @@ import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityI
 import { useTranslation } from "react-i18next";
 
 import { useTheme } from "../../../context/ThemeContext";
-import { useCountdown } from "../../../hooks/useCountdown";
+import { useMinuteClock } from "../../../hooks/useMinuteClock";
 import { useMotion } from "../../../hooks/useMotion";
 import { useScreenActive } from "../../../hooks/useScreenActive";
 import { getLocalizedCountryName, type Country } from "../../../utils/countries";
 import { FLAG_ASSETS } from "../../../utils/flagAssets";
+import { formatCapitalTime } from "../../../utils/capitalTime";
+import { getDayIndex } from "../../../utils/dailyCountry";
 import { commonTokens } from "../../../theme/tokens";
 import { FlightPath } from "./FlightPath";
 import { REGION_KEYS } from "./region";
@@ -46,10 +48,6 @@ const FLAG_HEIGHT = 54;
 const FLIGHT_SCALE = 1 / 3;
 
 const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse);
-
-// getDayIndex() in utils/dailyCountry.ts switches country at UTC midnight.
-const nextUtcMidnight = (now: Date): Date =>
-  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
 
 function Meridian({
   phase,
@@ -130,23 +128,37 @@ function HeroGlobe({ animate }: { animate: boolean }) {
   );
 }
 
-/** Own component so the per-second tick re-renders only the pill, not the hero. */
-function CountdownPill({ target, onExpire }: { target: Date; onExpire: () => void }) {
-  const { t } = useTranslation();
+/**
+ * Current time in the country's capital. Own component so the minute tick
+ * re-renders only the pill, which also notices the UTC day rolling over.
+ */
+function LocalTimePill({ country, onExpire }: { country: Country; onExpire?: () => void }) {
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
-  const { hh, mm, ss } = useCountdown(target, onExpire);
+  const now = useMinuteClock();
+
+  // getDailyCountry() switches country when the UTC day changes.
+  const day = getDayIndex(new Date(now));
+  const seenDay = useRef(day);
+  useEffect(() => {
+    if (day === seenDay.current) return;
+    seenDay.current = day;
+    onExpire?.();
+  }, [day, onExpire]);
+
+  const time = formatCapitalTime(country, new Date(now), i18n.language);
+  if (!time) return null;
+  const label = t("heroLocalTime", { time });
   return (
     <View
       accessible
-      accessibilityLabel={t("dailyCountry")}
+      accessibilityLabel={`${t("dailyCountry")}. ${label}`}
       style={[
         styles.pill,
         { backgroundColor: theme.hero.scrim, borderColor: theme.colors.onAccent },
       ]}
     >
-      <Text style={[styles.pillText, { color: theme.colors.onAccent }]}>
-        {t("heroNextCountryIn")} {hh}:{mm}:{ss}
-      </Text>
+      <Text style={[styles.pillText, { color: theme.colors.onAccent }]}>{label}</Text>
     </View>
   );
 }
@@ -208,12 +220,7 @@ export function HeroDailyCountry({
   const animate = !reduced && active && !paused;
   const [size, setSize] = useState({ width: 0, height: 0 });
 
-  const [target, setTarget] = useState(() => nextUtcMidnight(new Date()));
   const [ctaWidth, setCtaWidth] = useState(0);
-  const handleExpire = useCallback(() => {
-    setTarget(nextUtcMidnight(new Date()));
-    onExpire?.();
-  }, [onExpire]);
 
   const { hero, colors } = theme;
   const name = getLocalizedCountryName(country, i18n.language);
@@ -244,7 +251,20 @@ export function HeroDailyCountry({
 
   return (
     <Animated.View entering={entering(0)} style={styles.entering}>
-      <View testID="hero-daily-country" onLayout={onLayout} style={styles.container}>
+      <View
+        testID="hero-daily-country"
+        onLayout={onLayout}
+        style={[
+          styles.container,
+          theme.shadows.lg,
+          {
+            borderColor: hero.border,
+            // Android draws elevation only for a view with a background.
+            backgroundColor: hero.via,
+            shadowColor: colors.shadow,
+          },
+        ]}
+      >
         <LinearGradient
           colors={[hero.from, hero.via, hero.to]}
           start={{ x: 0, y: 0 }}
@@ -265,7 +285,7 @@ export function HeroDailyCountry({
           />
         )}
 
-        <CountdownPill target={target} onExpire={handleExpire} />
+        <LocalTimePill country={country} onExpire={onExpire} />
 
         <Image
           source={FLAG_ASSETS[country.flagPath]}
@@ -301,6 +321,7 @@ const styles = StyleSheet.create({
   container: {
     borderRadius: commonTokens.borderRadius.xl,
     padding: commonTokens.spacing.md,
+    borderWidth: 1,
     overflow: "hidden",
     width: "100%",
   },
@@ -326,7 +347,12 @@ const styles = StyleSheet.create({
     marginTop: commonTokens.spacing.sm,
     borderRadius: commonTokens.borderRadius.sm,
   },
-  name: { ...commonTokens.typography.displayLg, marginTop: commonTokens.spacing.xs },
+  // No lineHeight: the font's own metrics scale with the text and keep descenders whole.
+  name: {
+    fontFamily: commonTokens.typography.displayLg.fontFamily,
+    fontSize: commonTokens.typography.displayLg.fontSize,
+    marginTop: commonTokens.spacing.xs,
+  },
   meta: { ...commonTokens.typography.bodyMd },
   cta: {
     flexDirection: "row",
@@ -338,6 +364,6 @@ const styles = StyleSheet.create({
     borderRadius: commonTokens.borderRadius.full,
     overflow: "hidden",
   },
-  ctaText: { ...commonTokens.typography.titleLg },
+  ctaText: { ...commonTokens.typography.button, flexShrink: 1 },
   shimmer: { position: "absolute", left: 0, top: 0, bottom: 0, width: SHIMMER_WIDTH, opacity: 0.3 },
 });

@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { I18nManager, StyleSheet } from "react-native";
 import { withSpring } from "react-native-reanimated";
 import { SegmentedControl } from "../SegmentedControl";
 import { MODES, renderWithTheme } from "./renderWithTheme";
@@ -77,6 +77,27 @@ describe.each(MODES)("SegmentedControl (%s)", (mode) => {
     expect(spring.mock.calls[0][0]).toBe(200);
   });
 
+  it("springs the indicator leftwards in a right-to-left layout", async () => {
+    const rtl = jest.replaceProperty(I18nManager, "isRTL", true);
+    try {
+      const { findByLabelText, rerenderUi } = await setup("light");
+      fireEvent(await findByLabelText("Theme"), "layout", {
+        nativeEvent: { layout: { width: 306, height: 54, x: 0, y: 0 } },
+      });
+      rerenderUi(
+        <SegmentedControl<Key>
+          options={options}
+          value="dark"
+          onChange={jest.fn()}
+          accessibilityLabel="Theme"
+        />,
+      );
+      expect(spring).toHaveBeenLastCalledWith(-200, expect.anything());
+    } finally {
+      rtl.restore();
+    }
+  });
+
   it("hides the indicator and selects nothing when value is not among the options", async () => {
     const { findByTestId, findAllByRole } = await renderWithTheme(
       <SegmentedControl<string>
@@ -87,7 +108,9 @@ describe.each(MODES)("SegmentedControl (%s)", (mode) => {
       />,
       mode,
     );
-    expect(StyleSheet.flatten((await findByTestId("segmented-indicator")).props.style).opacity).toBe(0);
+    expect(
+      StyleSheet.flatten((await findByTestId("segmented-indicator")).props.style).opacity,
+    ).toBe(0);
     const radios = await findAllByRole("radio");
     expect(radios.every((r) => !r.props.accessibilityState?.checked)).toBe(true);
   });

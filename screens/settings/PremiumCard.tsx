@@ -3,9 +3,8 @@ import { AccessibilityInfo, ActivityIndicator, Text, TouchableOpacity, View } fr
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContext";
 import { usePremium } from "../../context/PremiumContext";
-import { Card } from "../../src/components/ui/Card";
 import { commonTokens } from "../../theme/tokens";
-import { NoticeDialog, Notice, SectionHeader } from "./SettingsParts";
+import { NoticeDialog, Notice, SectionHeader, SettingsCard } from "./SettingsParts";
 
 const { spacing, typography, borderRadius, touchTarget } = commonTokens;
 
@@ -14,6 +13,8 @@ export function PremiumCard() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const [notice, setNotice] = React.useState<Notice | null>(null);
+  // A second press can land before `isRestoring` disables the button.
+  const restoring = React.useRef(false);
   const {
     error,
     isConfigured,
@@ -36,7 +37,11 @@ export function PremiumCard() {
   const restoreLabel = isRestoring ? t("loading") : t("restorePurchases");
 
   const handleRestore = async () => {
-    const result = await restorePurchases();
+    if (restoring.current) return;
+    restoring.current = true;
+    const result = await restorePurchases().finally(() => {
+      restoring.current = false;
+    });
     const messageKey =
       result === "restored"
         ? "restorePurchasesSuccess"
@@ -49,15 +54,18 @@ export function PremiumCard() {
   };
 
   const buttonText = {
-    fontSize: typography.bodyLg.fontSize,
-    fontFamily: typography.bodyLg.fontFamily,
-    fontWeight: "600" as const,
+    ...typography.button,
     textAlign: "center" as const,
   };
 
   return (
-    <Card variant="glass" style={{ marginBottom: spacing.lg }}>
-      <SectionHeader icon="star" title={t("premium")} iconColor={theme.colors.amber} />
+    <SettingsCard>
+      <SectionHeader
+        icon="star"
+        title={t("premium")}
+        iconColor={theme.colors.amber}
+        iconBackground={theme.colors.amberBg}
+      />
       <Text
         style={{
           fontSize: typography.bodyMd.fontSize,
@@ -138,6 +146,6 @@ export function PremiumCard() {
         </View>
       ) : null}
       <NoticeDialog notice={notice} onClose={() => setNotice(null)} />
-    </Card>
+    </SettingsCard>
   );
 }

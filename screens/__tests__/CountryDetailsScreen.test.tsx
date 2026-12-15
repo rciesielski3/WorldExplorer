@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, type ViewStyle } from "react-native";
-import { render, fireEvent, act, cleanup } from "@testing-library/react-native";
+import { render, fireEvent, act, cleanup, within } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -139,12 +139,16 @@ describe("CountryDetailsScreen", () => {
     expect(getByRole("tab", { name: "Facts", selected: true })).toBeTruthy();
   });
 
-  it("should display the testKnowledge translation key", async () => {
-    const { getByText } = renderScreen();
+  it("shows short action labels and keeps the full phrases for screen readers", async () => {
+    const { getByText, queryByText, getByRole } = renderScreen();
 
     await act(async () => {});
 
-    expect(getByText("Test Your Knowledge")).toBeTruthy();
+    expect(getByText("Test")).toBeTruthy();
+    expect(queryByText("Test Your Knowledge")).toBeNull();
+    expect(queryByText("Show on map")).toBeNull();
+    expect(getByRole("button", { name: "Test Your Knowledge" })).toBeTruthy();
+    expect(getByRole("button", { name: "Show on map" })).toBeTruthy();
   });
 
   it("keeps the usual quiz button behaviour outside the daily challenge", async () => {
@@ -201,7 +205,7 @@ describe("CountryDetailsScreen country name localization", () => {
     await act(async () => {
       await i18n.changeLanguage(language);
     });
-    const { getAllByText, getByText, queryByText } = renderScreen(germany);
+    const { getAllByText, getByRole, queryByText } = renderScreen(germany);
     await act(async () => {});
 
     // Header name.
@@ -209,7 +213,8 @@ describe("CountryDetailsScreen country name localization", () => {
     // The bundled facts are English only: the card shows in English and nowhere else.
     expect(queryByText(i18n.t("didYouKnow")) !== null).toBe(language === "en");
 
-    fireEvent.press(getByText(i18n.t("showOnMap")));
+    // The short visible label matches the Map tab too, so press by the full phrase.
+    fireEvent.press(getByRole("button", { name: i18n.t("showOnMap") }));
 
     expect(mockNavigate).toHaveBeenCalledWith(
       "Map",
@@ -469,6 +474,26 @@ describe("CountryDetailsScreen info tab", () => {
     expect(queryByText(/undefined|null|NaN/)).toBeNull();
   });
 
+  it("shows the statistics as the same tiles as the info tab", async () => {
+    const { getByRole, getByLabelText } = renderScreen(germanyFixture);
+    await act(async () => {});
+
+    fireEvent.press(getByRole("tab", { name: "Stats" }));
+
+    expect(getByLabelText(`Region: ${germanyFixture.region}`)).toBeTruthy();
+    expect(getByLabelText(/^Time ?zones: /i)).toBeTruthy();
+  });
+
+  it("says there is no data instead of a blank borders tile for an island", async () => {
+    const island = { ...germanyFixture, borders: [] } as unknown as Country;
+    const { getByRole, getByLabelText } = renderScreen(island);
+    await act(async () => {});
+
+    fireEvent.press(getByRole("tab", { name: "Stats" }));
+
+    expect(getByLabelText("Borders: No data")).toBeTruthy();
+  });
+
   it.each([0, undefined])("hides the population bar when population is %s", async (population) => {
     const country = { ...germanyFixture, population } as unknown as Country;
     const { queryByTestId } = renderScreen(country);
@@ -510,9 +535,14 @@ describe("CountryDetailsScreen info tab", () => {
 
     const compare = getByLabelText("Compare Germany");
     expect(compare.props.accessibilityRole).toBe("button");
-    // WCAG 2.5.3: the visible text is part of the accessible name.
-    expect(compare.props.accessibilityLabel).toContain("Compare");
-    fireEvent.press(getByTestId("compare-btn"));
+    // An icon button next to the favourite heart, not a call-to-action.
+    const header = within(getByTestId("country-header"));
+    expect(header.getByTestId("favorite-btn")).toBeTruthy();
+    const button = header.getByTestId("compare-btn");
+    const size = StyleSheet.flatten(button.props.style);
+    expect(size.minWidth).toBeGreaterThanOrEqual(48);
+    expect(size.minHeight).toBeGreaterThanOrEqual(48);
+    fireEvent.press(button);
 
     expect(mockNavigate).toHaveBeenCalledWith("Comparison", { initialCountries: [germanyFixture] });
   });
@@ -926,6 +956,52 @@ describe("CountryDetailsScreen interaction gaps", () => {
     expect(text(reduced)).toBe(withMotion);
   });
 
+  describe("filled button contrast", () => {
+    afterEach(() => AsyncStorage.removeItem("app_theme_preference"));
+
+    it.each([
+      ["light", lightTheme],
+      ["dark", darkTheme],
+    ])("keeps filled button labels at 4.5:1 (%s)", async (mode, theme) => {
+      await AsyncStorage.setItem("app_theme_preference", mode);
+      const { getByRole, getAllByRole } = renderScreen(germanyFixture);
+      await act(async () => {});
+      const colorOf = (node: { props: { style?: unknown } }) =>
+        StyleSheet.flatten(node.props.style as never) as {
+          color?: string;
+          backgroundColor?: string;
+          opacity?: number;
+        };
+
+      const selectedTab = getAllByRole("tab").find(
+        (tab) => tab.props.accessibilityState?.selected,
+      )!;
+      for (const [element, label] of [
+        [getByRole("button", { name: i18n.t("testKnowledge") }), i18n.t("testShort")],
+        [getByRole("button", { name: i18n.t("showOnMap") }), i18n.t("map")],
+        [selectedTab, selectedTab.props.accessibilityLabel as string],
+      ] as const) {
+        const button = colorOf(element);
+        const text = colorOf(within(element).getByText(label));
+        // A translucent fill would wash the label out against the page.
+        expect(button.opacity ?? 1).toBe(1);
+        expect(ratio(parse(text.color!), parse(button.backgroundColor!))).toBeGreaterThanOrEqual(
+          4.5,
+        );
+        expect(button.backgroundColor).toBe(theme.colors.primaryFill);
+      }
+    });
+  });
+
+  it("goes back when the Back word itself is pressed, not only the arrow", async () => {
+    const { getByText } = renderScreen(germanyFixture);
+    await act(async () => {});
+    mockGoBack.mockClear();
+
+    fireEvent.press(getByText("Back"));
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
+  });
+
   it("gives the call-to-action buttons no fixed height so they grow with the font", () => {
     const styles = getStyles(lightTheme as unknown as Parameters<typeof getStyles>[0]);
     for (const key of ["button", "countryQuizButton", "countryMapButton"] as const) {
@@ -959,5 +1035,89 @@ describe("CountryDetailsScreen interaction gaps", () => {
       const value = getByText(long.join(", "));
       expect(value.props.numberOfLines).toBeUndefined();
     });
+  });
+});
+
+describe("CountryDetailsScreen ad banner", () => {
+  // The nav bar is not shown on this route, so there is nothing to stay clear of.
+  it("leaves no nav bar spacer below the ad", async () => {
+    const { UNSAFE_getByType } = renderScreen();
+    await act(async () => {});
+
+    expect(UNSAFE_getByType("AdBanner" as never).props.bottomSpacing).toBe(0);
+  });
+});
+
+describe("CountryDetailsScreen compare button label", () => {
+  const germany = countries.find((country) => country.code === "DE")!;
+
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+  });
+
+  it.each([
+    ["de", "Deutschland vergleichen"],
+    ["pl", "Porównaj: Niemcy"],
+  ])("reads in natural word order in %s", async (language, label) => {
+    await act(async () => {
+      await i18n.changeLanguage(language);
+    });
+    const { getByTestId } = renderScreen(germany);
+    await act(async () => {});
+
+    expect(getByTestId("compare-btn").props.accessibilityLabel).toBe(label);
+  });
+});
+
+describe("CountryDetailsScreen action buttons", () => {
+  it.each(["en", "es", "fr", "de", "pl"])(
+    "sit side by side with an icon and a short label that may wrap (%s)",
+    async (language) => {
+      await act(async () => {
+        await i18n.changeLanguage(language);
+      });
+      const { getByTestId, getByRole } = renderScreen();
+      await act(async () => {});
+
+      const section = StyleSheet.flatten(getByTestId("country-actions").props.style);
+      expect(section.flexDirection).toBe("row");
+      for (const [phrase, short] of [
+        ["testKnowledge", "testShort"],
+        ["showOnMap", "map"],
+      ]) {
+        const button = getByRole("button", { name: i18n.t(phrase) });
+        expect(StyleSheet.flatten(button.props.style).flex).toBe(1);
+        const label = within(button).getByText(i18n.t(short));
+        expect(label.props.numberOfLines).toBeUndefined();
+        // Icon above the label when both do not fit on one line (320 dp, large fonts).
+        let content = label.parent;
+        while (content && !StyleSheet.flatten(content.props.style)?.flexDirection) {
+          content = content.parent;
+        }
+        expect(StyleSheet.flatten(content?.props.style).flexWrap).toBe("wrap");
+      }
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
+    },
+  );
+
+  it("are compact: 48dp minimum, small padding and gaps", async () => {
+    const { getByLabelText, getByTestId, queryByText } = renderScreen();
+    await act(async () => {});
+
+    for (const label of ["Test Your Knowledge", "Show on map"]) {
+      const style = StyleSheet.flatten(getByLabelText(label).props.style);
+      expect(style.minHeight).toBe(48);
+      expect(style.paddingVertical).toBeLessThanOrEqual(8);
+      expect(style.marginBottom).toBe(0);
+      expect(style.height).toBeUndefined();
+    }
+    const section = StyleSheet.flatten(getByTestId("country-actions").props.style);
+    expect(section.gap).toBeLessThanOrEqual(8);
+    // Compare moved to the header.
+    expect(queryByText("Compare")).toBeNull();
   });
 });

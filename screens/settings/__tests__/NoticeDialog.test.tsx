@@ -1,5 +1,5 @@
 import React from "react";
-import { Text } from "react-native";
+import { Modal, Text } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import { ConfirmDialog } from "../../../src/components/ui/ConfirmDialog";
 import { NoticeDialog } from "../SettingsParts";
@@ -32,6 +32,19 @@ describe("NoticeDialog", () => {
     expect(dialog.props.visible).toBe(false);
     expect(dialog.props.title).toBe("Done");
     expect(dialog.props.message).toBe("All cleared");
+  });
+
+  it("has a single button, and back or backdrop still close it", async () => {
+    const onClose = jest.fn();
+    const view = await renderSection(
+      <NoticeDialog notice={{ title: "Done", message: "All cleared" }} onClose={onClose} />,
+    );
+
+    expect(view.queryByTestId("confirm-dialog-cancel")).toBeNull();
+    fireEvent.press(view.getByTestId("confirm-dialog-confirm"));
+    fireEvent.press(view.getByTestId("confirm-dialog-backdrop", { includeHiddenElements: true }));
+    act(() => view.UNSAFE_getByType(Modal).props.onRequestClose());
+    expect(onClose).toHaveBeenCalledTimes(3);
   });
 
   it("is not visible before any notice", async () => {

@@ -67,18 +67,6 @@ jest.mock("../../src/components/NotificationService", () => ({
   updateNotificationSettings: (...args: unknown[]) => mockUpdateNotificationSettings(...args),
 }));
 
-// getTodayChallenge reads/writes AsyncStorage and picks a random country;
-// SettingsScreen only needs the resolved country name to build the
-// notification message, so a fixed resolved value keeps notification tests
-// deterministic without depending on the full countries dataset.
-jest.mock("../../utils/dailyChallenge", () => ({
-  getTodayChallenge: jest.fn().mockResolvedValue({
-    countryCode: "JP",
-    dateKey: "2026-07-14",
-    countryName: "Japan",
-  }),
-}));
-
 const mockUseAdsConsent = jest.fn(() => ({
   canRequestAds: false,
   privacyOptionsRequired: false,
@@ -88,12 +76,18 @@ jest.mock("../../context/AdsConsentContext", () => ({
   useAdsConsent: () => mockUseAdsConsent(),
 }));
 
-const renderSettingsScreen = () =>
+const makeNavigation = (canGoBack = true) => ({
+  navigate: jest.fn(),
+  goBack: jest.fn(),
+  canGoBack: jest.fn(() => canGoBack),
+});
+
+const renderSettingsScreen = (navigation = makeNavigation()) =>
   render(
     <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
       <ThemeProvider>
         <PreferencesProvider>
-          <SettingsScreen navigation={{ navigate: jest.fn() }} />
+          <SettingsScreen navigation={navigation} />
         </PreferencesProvider>
       </ThemeProvider>
     </SafeAreaProvider>,
@@ -311,7 +305,7 @@ describe("SettingsScreen - Notifications", () => {
     await act(async () => {});
 
     expect(getByText("Notifications")).toBeTruthy();
-    expect(getByText("Daily Challenge Reminder")).toBeTruthy();
+    expect(getByText("Country of the day reminder")).toBeTruthy();
     expect(getByTestId("notification-toggle")).toBeTruthy();
   });
 
@@ -354,8 +348,8 @@ describe("SettingsScreen - Notifications", () => {
 
     // Toggling on reveals the time picker immediately (optimistic local state)...
     expect(getByTestId("reminder-time-picker")).toBeTruthy();
-    // ...and persists via NotificationService with today's challenge country.
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:00", "Japan");
+    // ...and persists via NotificationService with the settings only.
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:00");
   });
 
   it("turns reminders off when the toggle is pressed while enabled", async () => {
@@ -371,7 +365,7 @@ describe("SettingsScreen - Notifications", () => {
     });
 
     expect(queryByTestId("reminder-time-picker")).toBeNull();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(false, "09:00", "Japan");
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(false, "09:00");
   });
 
   it("advances the reminder time when the time picker is pressed", async () => {
@@ -387,7 +381,7 @@ describe("SettingsScreen - Notifications", () => {
     });
 
     expect(getByText("09:30")).toBeTruthy();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:30", "Japan");
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:30");
   });
 
   it("wraps the reminder time back to 00:00 after 23:30", async () => {
@@ -408,7 +402,7 @@ describe("SettingsScreen - Notifications", () => {
     await act(async () => {});
 
     expect(getByTestId("notification-toggle").props.accessibilityLabel).toBe(
-      "Daily Challenge Reminder",
+      "Country of the day reminder",
     );
   });
 
@@ -443,7 +437,6 @@ describe("SettingsScreen - Notifications", () => {
     expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(
       expect.any(Boolean),
       expect.any(String),
-      "Japan",
     );
   });
 
@@ -505,18 +498,6 @@ describe("SettingsScreen - Notifications", () => {
     expect(mockUpdateNotificationSettings).toHaveBeenCalledTimes(2);
   });
 
-  it("includes today's challenge country name in notification message", async () => {
-    const { getByTestId } = renderSettingsScreen();
-    await act(async () => {});
-
-    await act(async () => {
-      fireEvent.press(getByTestId("notification-toggle"));
-    });
-
-    // Should call updateNotificationSettings with Japan (mocked challenge)
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "09:00", "Japan");
-  });
-
   it("toggles through multiple time values with persistence", async () => {
     mockLoadNotificationSettings.mockResolvedValue({ enabled: true, time: "23:00" });
 
@@ -528,14 +509,14 @@ describe("SettingsScreen - Notifications", () => {
       fireEvent.press(getByTestId("reminder-time-picker"));
     });
     expect(getByText("23:30")).toBeTruthy();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "23:30", "Japan");
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "23:30");
 
     // 23:30 -> 00:00 (midnight wrap)
     await act(async () => {
       fireEvent.press(getByTestId("reminder-time-picker"));
     });
     expect(getByText("00:00")).toBeTruthy();
-    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "00:00", "Japan");
+    expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(true, "00:00");
   });
 
   it("unmounts cleanly without memory leaks", async () => {
@@ -627,8 +608,8 @@ describe("SettingsScreen - Restore purchases feedback", () => {
   });
 });
 
-describe("SettingsScreen - nav bar clearance", () => {
-  it("pads the scroll content so the last row clears the floating nav bar", async () => {
+describe("SettingsScreen - bottom clearance", () => {
+  it("clears the gesture bar only: Settings is a pushed screen without the nav bar", async () => {
     const { UNSAFE_getByType } = render(
       <SafeAreaProvider
         initialMetrics={{
@@ -638,15 +619,40 @@ describe("SettingsScreen - nav bar clearance", () => {
       >
         <ThemeProvider>
           <PreferencesProvider>
-            <SettingsScreen navigation={{ navigate: jest.fn() }} />
+            <SettingsScreen navigation={makeNavigation()} />
           </PreferencesProvider>
         </ThemeProvider>
       </SafeAreaProvider>,
     );
     await act(async () => {});
     const content = StyleSheet.flatten(UNSAFE_getByType(ScrollView).props.contentContainerStyle);
-    expect(content.paddingBottom).toBe(
-      commonTokens.spacing.xxl + commonTokens.navBar.height + commonTokens.navBar.gap + 34,
-    );
+    expect(content.paddingBottom).toBe(commonTokens.spacing.xxl + 34);
+  });
+});
+
+describe("SettingsScreen - back button", () => {
+  it("is a labelled 48dp button that goes back", async () => {
+    const navigation = makeNavigation();
+    const { getByLabelText } = renderSettingsScreen(navigation);
+    await act(async () => {});
+
+    const back = getByLabelText("Go back");
+    expect(back.props.accessibilityRole).toBe("button");
+    const style = StyleSheet.flatten(back.props.style);
+    expect(style.minWidth).toBeGreaterThanOrEqual(48);
+    expect(style.minHeight).toBeGreaterThanOrEqual(48);
+    fireEvent.press(back);
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+    expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it("falls back to Home when there is no history", async () => {
+    const navigation = makeNavigation(false);
+    const { getByLabelText } = renderSettingsScreen(navigation);
+    await act(async () => {});
+
+    fireEvent.press(getByLabelText("Go back"));
+    expect(navigation.goBack).not.toHaveBeenCalled();
+    expect(navigation.navigate).toHaveBeenCalledWith("Home");
   });
 });

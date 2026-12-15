@@ -4,7 +4,8 @@ import { render, fireEvent, act, waitFor } from "@testing-library/react-native";
 import { SearchBar } from "../SearchBar";
 import { ThemeProvider } from "../../../../context/ThemeContext";
 import { commonTokens } from "../../../../theme/tokens";
-import { renderWithTheme, themeFor } from "./renderWithTheme";
+import { MODES, renderWithTheme, themeFor } from "./renderWithTheme";
+import { over, parse, ratio } from "../../../../tests/contrast";
 
 describe("SearchBar", () => {
   it("should call onSearch with query", async () => {
@@ -114,5 +115,34 @@ describe("SearchBar focus ring, controlled value and clear target", () => {
     expect(onSearch).toHaveBeenCalledTimes(1);
     expect(onSearch).toHaveBeenCalledWith("");
     expect(queryByTestId("clear-btn")).toBeNull();
+  });
+});
+
+describe.each(MODES)("SearchBar filled variant (%s)", (mode) => {
+  it("has a solid, outlined box with a readable placeholder", async () => {
+    const theme = themeFor(mode);
+    const { getByTestId } = await renderWithTheme(<SearchBar onSearch={jest.fn()} filled />, mode);
+    const box = StyleSheet.flatten(getByTestId("search-container").props.style);
+    expect(box.backgroundColor).toBe(theme.colors.surface);
+    expect(box.borderColor).toBe(theme.colors.borderStrong);
+
+    const input = getByTestId("search-input");
+    expect(StyleSheet.flatten(input.props.style).backgroundColor).toBe("transparent");
+    const placeholder = over(parse(input.props.placeholderTextColor), parse(theme.colors.surface));
+    expect(ratio(placeholder, parse(theme.colors.surface))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("outlines the box at 3:1 against the fill and the backdrop behind it", async () => {
+    const theme = themeFor(mode);
+    const { getByTestId } = await renderWithTheme(<SearchBar onSearch={jest.fn()} filled />, mode);
+    const border = parse(
+      StyleSheet.flatten(getByTestId("search-container").props.style).borderColor as string,
+    );
+    const { background, surface } = theme.colors;
+    const { a, b, c } = theme.backdrop;
+
+    for (const behind of [surface, background, a, b, c]) {
+      expect(ratio(border, parse(behind))).toBeGreaterThanOrEqual(3);
+    }
   });
 });

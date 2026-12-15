@@ -4,6 +4,7 @@ import {
   useFonts,
   Inter_400Regular,
   Inter_500Medium,
+  Inter_600SemiBold,
   Inter_700Bold,
 } from "@expo-google-fonts/inter";
 import { View } from "react-native";
@@ -38,6 +39,7 @@ import type { RootStackParamList } from "./types/navigation";
 import { spacing } from "./theme/tokens";
 import { SplashScreen } from "./components/SplashScreen";
 import { useNavBarInset } from "./hooks/useNavBarInset";
+import { useDailyReminderRefresh } from "./hooks/useDailyReminderRefresh";
 import { SkeletonList } from "./src/components/ui/SkeletonList";
 import { ScreenBackground } from "./src/components/ScreenBackground";
 
@@ -86,6 +88,7 @@ function RootNavigation() {
   const syncRoute = React.useCallback(() => {
     setRouteName(navigationRef.getCurrentRoute()?.name);
   }, [navigationRef]);
+  useDailyReminderRefresh();
 
   return (
     <NavigationContainer ref={navigationRef} onReady={syncRoute} onStateChange={syncRoute}>
@@ -135,6 +138,7 @@ export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     "Inter-Regular": Inter_400Regular,
     "Inter-Medium": Inter_500Medium,
+    "Inter-SemiBold": Inter_600SemiBold,
     "Inter-Bold": Inter_700Bold,
   });
 

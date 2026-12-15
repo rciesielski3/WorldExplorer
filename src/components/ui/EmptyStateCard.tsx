@@ -148,6 +148,7 @@ function createStyles(colors: ThemeColors) {
       justifyContent: "center",
       minHeight: commonTokens.touchTarget.minimum,
       paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.sm,
       borderRadius: radius.lg,
       backgroundColor: colors.primaryFill,
     },
@@ -155,7 +156,9 @@ function createStyles(colors: ThemeColors) {
       marginRight: spacing.xs,
     },
     actionButtonText: {
-      ...typography.titleMd,
+      ...typography.button,
+      textAlign: "center",
+      flexShrink: 1,
       color: colors.onFill,
     },
   });

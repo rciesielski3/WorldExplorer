@@ -9,6 +9,7 @@ import { FavoritesProvider } from "../../context/FavoritesContext";
 import { QuizHistoryProvider } from "../../context/QuizHistoryContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 import i18n from "../../i18n";
+import { WithSafeArea } from "../../tests/safeAreaTestUtils";
 
 const HIDDEN = { includeHiddenElements: true };
 
@@ -43,13 +44,15 @@ afterEach(() => {
 });
 
 const wrap = (ui: React.ReactElement) => (
-  <NavigationContainer>
-    <ThemeProvider>
-      <FavoritesProvider>
-        <QuizHistoryProvider>{ui}</QuizHistoryProvider>
-      </FavoritesProvider>
-    </ThemeProvider>
-  </NavigationContainer>
+  <WithSafeArea>
+    <NavigationContainer>
+      <ThemeProvider>
+        <FavoritesProvider>
+          <QuizHistoryProvider>{ui}</QuizHistoryProvider>
+        </FavoritesProvider>
+      </ThemeProvider>
+    </NavigationContainer>
+  </WithSafeArea>
 );
 
 const favorites = () => (
@@ -88,7 +91,7 @@ describe("Favorites loading transitions", () => {
 });
 
 describe("QuizStats loading transitions", () => {
-  const stats = () => <QuizStatsScreen />;
+  const stats = () => <QuizStatsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />;
 
   it("goes loading -> empty: tiles and empty card replace skeletons", async () => {
     mockForceLoading = true;
@@ -131,14 +134,16 @@ describe("QuizStats loading transitions", () => {
 
 describe("Comparison picker empty results", () => {
   const comparison = () => (
-    <NavigationContainer>
-      <ThemeProvider>
-        <ComparisonScreen
-          route={{ params: {} } as never}
-          navigation={{ setOptions: jest.fn() } as never}
-        />
-      </ThemeProvider>
-    </NavigationContainer>
+    <WithSafeArea>
+      <NavigationContainer>
+        <ThemeProvider>
+          <ComparisonScreen
+            route={{ params: {} } as never}
+            navigation={{ setOptions: jest.fn() } as never}
+          />
+        </ThemeProvider>
+      </NavigationContainer>
+    </WithSafeArea>
   );
 
   it("shows a second empty card with the picker hint for a query with no match, and clears it", async () => {

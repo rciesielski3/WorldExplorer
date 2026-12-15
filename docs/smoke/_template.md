@@ -23,7 +23,7 @@ Never paste keys, tokens, or account credentials here.
 - [ ] Explore: search and filters work; an empty result shows the empty state
 - [ ] Country details open, flag and data render, favorite toggles and persists after restart
 - [ ] Quiz: start, answer, finish, results screen, stats update
-- [ ] Daily challenge and streak behave correctly across a date change (if the build includes them)
+- [ ] Hero country and streak behave correctly across a date change (if the build includes them)
 - [ ] Settings: language switch updates visible strings in every tab
 
 ## Ads (AdMob, `react-native-google-mobile-ads`)

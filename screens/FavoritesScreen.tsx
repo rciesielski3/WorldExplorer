@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { View, FlatList, Text, TouchableOpacity, Image, StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StackScreenProps } from "@react-navigation/stack";
 import { useTranslation } from "react-i18next";
 import MaterialCommunityIcons from "react-native-vector-icons/MaterialCommunityIcons";
 
+import { useNavBarInset } from "../hooks/useNavBarInset";
 import { useFavorites } from "../context/FavoritesContext";
 import { useTheme } from "../context/ThemeContext";
 import {
@@ -14,8 +15,9 @@ import {
   type Country,
 } from "../utils/countries";
 import { FLAG_ASSETS } from "../utils/flagAssets";
+import { normalizeSearchText } from "../utils/normalize";
 import { SkeletonList } from "../src/components/ui/SkeletonList";
-import { SearchBar } from "../src/components/ui/SearchBar";
+import { ScreenSearchBar } from "../src/components/ui/SearchBar";
 import EmptyStateCard from "../src/components/ui/EmptyStateCard";
 import { ContentContainer } from "../src/components/ContentContainer";
 import { ScreenBackground } from "../src/components/ScreenBackground";
@@ -35,6 +37,10 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
   const { t, i18n } = useTranslation();
   const styles = getStyles(theme);
   const [searchQuery, setSearchQuery] = useState("");
+  const insets = useSafeAreaInsets();
+  const navBarInset = useNavBarInset();
+  // Same edges as the other tab screens: status bar above, floating bar below.
+  const rootStyle = [localStyles.root, { paddingTop: insets.top, paddingBottom: navBarInset }];
 
   const favoriteCodes = getFavorites();
 
@@ -45,10 +51,17 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
   }, [favoriteCodes.join(",")]);
 
   const filteredCountries = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const query = normalizeSearchText(searchQuery.trim());
     if (!query) return favoriteCountries;
     return favoriteCountries.filter((c) => getSearchableCountryText(c).includes(query));
   }, [favoriteCountries, searchQuery]);
+
+  // Like the nav bar: return to an Explore already in the stack, do not push a second one.
+  const openExplore = () => {
+    const inStack = navigation.getState?.().routes.some((route) => route.name === "Explore");
+    if (inStack) navigation.popTo("Explore");
+    else navigation.navigate("Explore");
+  };
 
   const renderCountryCard = ({ item }: { item: Country }) => (
     <TouchableOpacity
@@ -90,82 +103,75 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ navigation }) 
 
   if (isLoading) {
     return (
-      <View style={localStyles.root}>
+      <View style={rootStyle}>
         <ScreenBackground gradient="explore" />
-        <SafeAreaView style={localStyles.safeArea}>
-          <ContentContainer>
-            {header}
-            <View style={localStyles.listContainer}>
-              <SkeletonList
-                rows={FAVORITES_SKELETON_ROWS}
-                rowHeight={FAVORITES_SKELETON_ROW_HEIGHT}
-                testID="favorites-skeleton"
-              />
-            </View>
-          </ContentContainer>
-        </SafeAreaView>
+        <ContentContainer>
+          {header}
+          <View style={localStyles.listContainer}>
+            <SkeletonList
+              rows={FAVORITES_SKELETON_ROWS}
+              rowHeight={FAVORITES_SKELETON_ROW_HEIGHT}
+              testID="favorites-skeleton"
+            />
+          </View>
+        </ContentContainer>
       </View>
     );
   }
 
   if (favoriteCountries.length === 0) {
     return (
-      <View style={localStyles.root}>
+      <View style={rootStyle}>
         <ScreenBackground gradient="explore" />
-        <SafeAreaView style={localStyles.safeArea}>
-          <ContentContainer>
-            {header}
-            <View style={localStyles.emptyContainer}>
-              <EmptyStateCard
-                icon="heart-outline"
-                title={t("noFavorites")}
-                subtitle={t("addFavoritesPrompt")}
-                actionLabel={t("favoritesExploreCta")}
-                onAction={() => navigation.navigate("Explore")}
-              />
-            </View>
-          </ContentContainer>
-        </SafeAreaView>
+        <ContentContainer>
+          {header}
+          <View style={localStyles.emptyContainer}>
+            <EmptyStateCard
+              icon="heart-outline"
+              title={t("noFavorites")}
+              subtitle={t("addFavoritesPrompt")}
+              actionLabel={t("favoritesExploreCta")}
+              onAction={openExplore}
+            />
+          </View>
+        </ContentContainer>
       </View>
     );
   }
 
   return (
-    <View style={localStyles.root}>
+    <View style={rootStyle}>
       <ScreenBackground gradient="explore" />
-      <SafeAreaView style={localStyles.safeArea}>
-        <ContentContainer>
-          {header}
-          <SearchBar
-            onSearch={setSearchQuery}
-            placeholder={t("searchCountries")}
-            style={localStyles.searchBar}
-          />
-          <FlatList
-            data={filteredCountries}
-            renderItem={renderCountryCard}
-            keyExtractor={(item) => item.code}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={localStyles.listContainer}
-            ListEmptyComponent={
-              <EmptyStateCard
-                icon="map-search-outline"
-                title={t("exploreEmptyState")}
-                subtitle={t("exploreEmptyHint")}
-              />
-            }
-          />
-        </ContentContainer>
-      </SafeAreaView>
+      <ContentContainer>
+        {header}
+        <ScreenSearchBar
+          onSearch={setSearchQuery}
+          // The bar unmounts with an empty list, while the query keeps filtering.
+          initialValue={searchQuery}
+          placeholder={t("searchCountries")}
+          style={localStyles.searchInset}
+        />
+        <FlatList
+          data={filteredCountries}
+          renderItem={renderCountryCard}
+          keyExtractor={(item) => item.code}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={localStyles.listContainer}
+          ListEmptyComponent={
+            <EmptyStateCard
+              icon="map-search-outline"
+              title={t("exploreEmptyState")}
+              subtitle={t("exploreEmptyHint")}
+            />
+          }
+        />
+      </ContentContainer>
     </View>
   );
 };
 
 const localStyles = StyleSheet.create({
   root: {
-    flex: 1,
-  },
-  safeArea: {
     flex: 1,
   },
   favCard: {
@@ -181,10 +187,8 @@ const localStyles = StyleSheet.create({
   backRow: {
     paddingHorizontal: commonTokens.spacing.sm,
   },
-  searchBar: {
+  searchInset: {
     marginHorizontal: commonTokens.spacing.md,
-    marginTop: commonTokens.spacing.xs,
-    marginBottom: commonTokens.spacing.sm,
   },
   listContainer: {
     paddingHorizontal: commonTokens.spacing.md,

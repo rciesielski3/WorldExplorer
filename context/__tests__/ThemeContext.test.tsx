@@ -154,8 +154,8 @@ describe("ThemeContext", () => {
         "ocean",
         "teal",
         "amber",
-        "button",
-        "buttonText",
+        "primaryFill",
+        "onFill",
       ];
 
       requiredKeys.forEach((key) => {
@@ -178,8 +178,8 @@ describe("ThemeContext", () => {
         "ocean",
         "teal",
         "amber",
-        "button",
-        "buttonText",
+        "primaryFill",
+        "onFill",
       ];
 
       requiredKeys.forEach((key) => {

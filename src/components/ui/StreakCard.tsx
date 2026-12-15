@@ -162,7 +162,11 @@ export function StreakCard({
             <Text
               testID={`${testID}-celebration`}
               accessibilityLiveRegion="polite"
-              style={[styles.celebration, { color: colors.warningStrong }]}
+              style={[
+                styles.celebration,
+                // `warningStrong` is a fill: as text on the dark glass card it is under AA.
+                { color: theme.isDarkMode ? colors.warning : colors.warningStrong },
+              ]}
             >
               {t("streakMilestoneReached", { target: celebrating })}
             </Text>

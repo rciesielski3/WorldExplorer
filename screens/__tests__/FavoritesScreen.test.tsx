@@ -1,14 +1,19 @@
+import "react-native-gesture-handler/jestSetup";
 import React from "react";
 import { render, fireEvent, act } from "@testing-library/react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import { StyleSheet, Text, View } from "react-native";
+import { lightTheme } from "../../theme/tokens";
+import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
+import { createStackNavigator } from "@react-navigation/stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { FavoritesScreen } from "../FavoritesScreen";
-import { FavoritesProvider } from "../../context/FavoritesContext";
+import { FavoritesProvider, useFavorites } from "../../context/FavoritesContext";
 import { ThemeProvider } from "../../context/ThemeContext";
 // Side effect: initializes the shared i18next instance (resources + default
 // "en" language) so `useTranslation()` inside FavoritesScreen resolves real
 // strings instead of returning undefined, matching how App.tsx bootstraps it.
 import "../../i18n";
+import { WithSafeArea } from "../../tests/safeAreaTestUtils";
 
 const FAVORITES_STORAGE_KEY = "worldexplorer_favorites";
 
@@ -16,13 +21,15 @@ const navigate = jest.fn();
 
 const renderFavoritesScreen = () =>
   render(
-    <NavigationContainer>
-      <ThemeProvider>
-        <FavoritesProvider>
-          <FavoritesScreen navigation={{ navigate } as any} route={{} as any} />
-        </FavoritesProvider>
-      </ThemeProvider>
-    </NavigationContainer>,
+    <WithSafeArea>
+      <NavigationContainer>
+        <ThemeProvider>
+          <FavoritesProvider>
+            <FavoritesScreen navigation={{ navigate } as any} route={{} as any} />
+          </FavoritesProvider>
+        </ThemeProvider>
+      </NavigationContainer>
+    </WithSafeArea>,
   );
 
 describe("FavoritesScreen", () => {
@@ -57,6 +64,29 @@ describe("FavoritesScreen", () => {
 
     expect(queryByTestId("favorite-card-US")).toBeNull();
     expect(getByTestId("favorite-card-FR")).toBeTruthy();
+  });
+
+  it("draws the search field as a filled box", async () => {
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(["US"]));
+    const { getByTestId } = renderFavoritesScreen();
+    await act(async () => {});
+
+    const box = StyleSheet.flatten(getByTestId("search-container").props.style);
+    expect(box.backgroundColor).toBe(lightTheme.colors.surface);
+  });
+
+  it.each([
+    ["an accented query", "CI", "Côte"],
+    ["a Polish name with ł", "IT", "Włochy"],
+  ])("finds a favorite by %s", async (_case, code, query) => {
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify([code, "US"]));
+    const { getByTestId, queryByTestId } = renderFavoritesScreen();
+    await act(async () => {});
+
+    fireEvent.changeText(getByTestId("search-input"), query);
+
+    expect(queryByTestId(`favorite-card-${code}`)).toBeTruthy();
+    expect(queryByTestId("favorite-card-US")).toBeNull();
   });
 
   it("draws the screen background in both the empty and the filled state", async () => {
@@ -148,5 +178,88 @@ describe("FavoritesScreen", () => {
     const control = getByTestId("unfavorite-FR");
     expect(control.props.accessibilityRole).toBe("button");
     expect(control.props.accessibilityLabel).toContain("France");
+  });
+});
+
+describe("FavoritesScreen Explore call to action in a real stack", () => {
+  const Stack = createStackNavigator();
+  const Stub = () => <View />;
+
+  beforeEach(() => AsyncStorage.clear());
+
+  it.each([
+    [
+      "pops back to Explore when it is already below",
+      ["Home", "Explore", "Favorites"],
+      ["Home", "Explore"],
+    ],
+    [
+      "pushes Explore when it is not in the stack",
+      ["Home", "Favorites"],
+      ["Home", "Favorites", "Explore"],
+    ],
+  ])("%s", async (_name, start, end) => {
+    const ref = createNavigationContainerRef();
+    const { getByText } = render(
+      <WithSafeArea>
+        <NavigationContainer
+          ref={ref}
+          initialState={{ index: start.length - 1, routes: start.map((name) => ({ name })) }}
+        >
+          <ThemeProvider>
+            <FavoritesProvider>
+              <Stack.Navigator screenOptions={{ headerShown: false, animation: "none" }}>
+                <Stack.Screen name="Home" component={Stub} />
+                <Stack.Screen name="Explore" component={Stub} />
+                <Stack.Screen name="Favorites" component={FavoritesScreen as never} />
+              </Stack.Navigator>
+            </FavoritesProvider>
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
+    );
+    await act(async () => {});
+
+    await act(async () => {
+      fireEvent.press(getByText("Explore countries"));
+    });
+
+    expect(ref.getRootState()?.routes.map((route) => route.name)).toEqual(end);
+  });
+});
+
+describe("FavoritesScreen search text", () => {
+  beforeEach(() => AsyncStorage.clear());
+
+  it("still shows the applied query after the list empties and fills again", async () => {
+    await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(["US"]));
+    const Restore = () => {
+      const { toggleFavorite } = useFavorites();
+      return <Text onPress={() => toggleFavorite("US")}>restore</Text>;
+    };
+    const { getByTestId, getByText, queryByTestId } = render(
+      <WithSafeArea>
+        <NavigationContainer>
+          <ThemeProvider>
+            <FavoritesProvider>
+              <FavoritesScreen navigation={{ navigate } as never} route={{} as never} />
+              <Restore />
+            </FavoritesProvider>
+          </ThemeProvider>
+        </NavigationContainer>
+      </WithSafeArea>,
+    );
+    await act(async () => {});
+    fireEvent.changeText(getByTestId("search-input"), "United");
+
+    await act(async () => {
+      fireEvent.press(getByTestId("unfavorite-US"));
+    });
+    expect(queryByTestId("search-input")).toBeNull();
+
+    await act(async () => {
+      fireEvent.press(getByText("restore"));
+    });
+    expect(getByTestId("search-input").props.value).toBe("United");
   });
 });

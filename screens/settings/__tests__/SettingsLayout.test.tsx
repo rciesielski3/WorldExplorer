@@ -92,7 +92,7 @@ async function renderScreen(mode: "light" | "dark") {
     <SafeAreaProvider initialMetrics={METRICS}>
       <ThemeProvider>
         <PreferencesProvider>
-          <SettingsScreen navigation={{ navigate: jest.fn() }} />
+          <SettingsScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() }} />
         </PreferencesProvider>
       </ThemeProvider>
     </SafeAreaProvider>,
@@ -149,6 +149,38 @@ describe.each(THEMES)("SettingsScreen layout, a11y and contrast (%s theme)", (na
       const visible = textOf(control);
       if (visible) expect(label).toContain(visible);
     }
+  });
+
+  it("cards are compact: a third less padding, and matching gaps", async () => {
+    const view = await renderScreen(mode);
+    const cards = (view.UNSAFE_getByType(ScrollView) as unknown as Node).findAll(
+      (n) =>
+        typeof n.type === "string" && (n.props as { testID?: string }).testID === "card-surface",
+    );
+    expect(cards.length).toBeGreaterThanOrEqual(8);
+    const { md } = commonTokens.spacing;
+    for (const card of cards) {
+      const style = styleOf(card) as { padding?: number; marginBottom?: number };
+      expect(style.padding).toBe(Math.round((md * 2) / 3));
+      expect(style.marginBottom).toBe(md);
+    }
+  });
+
+  it("each section heading has its icon in a tinted circle", async () => {
+    const view = await renderScreen(mode);
+    const circles = view.getAllByTestId("section-icon", { includeHiddenElements: true });
+    expect(circles.length).toBeGreaterThanOrEqual(6);
+    for (const circle of circles) {
+      const style = StyleSheet.flatten(circle.props.style);
+      expect(style.borderRadius).toBeGreaterThanOrEqual((style.width as number) / 2);
+      expect(style.backgroundColor).toBeTruthy();
+    }
+  });
+
+  it("the privacy options row has its own tint, unlike the card around it", async () => {
+    const view = await renderScreen(mode);
+    const row = StyleSheet.flatten(view.getByLabelText("Privacy options").props.style);
+    expect(row.backgroundColor).toBe(theme.colors.primaryLight);
   });
 
   it("each switch label is also visible as text next to it", async () => {

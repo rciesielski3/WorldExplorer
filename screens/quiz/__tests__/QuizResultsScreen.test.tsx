@@ -88,8 +88,12 @@ describe.each(THEMES)("QuizResultsScreen contrast (%s theme)", (_name, theme) =>
     );
     await act(async () => {});
 
-    const { failures, checked, icons } = auditContrast(screen.toJSON(), [
+    // The root paints `background` under the gradient, which would hide the other end
+    // of it from the audit: walk its children over both ends instead.
+    const root = screen.toJSON() as unknown as { children: Parameters<typeof auditContrast>[0] };
+    const { failures, checked, icons } = auditContrast(root.children, [
       parse(theme.colors.background),
+      parse(theme.backdrop.a),
     ]);
     // Close button and the three breakdown cards.
     expect(icons).toBeGreaterThanOrEqual(4);
@@ -171,5 +175,29 @@ describe("QuizResultsScreen layout", () => {
     await act(async () => {});
 
     expect(screen.getByTestId("content-container")).toBeTruthy();
+  });
+});
+
+describe.each(THEMES)("QuizResultsScreen backdrop (%s theme)", (_name, theme) => {
+  it("fades from the backdrop colour into the background behind a see-through screen", async () => {
+    mockRouteParams = { score: 1, questions: [{ answer: "A", selectedAnswer: "A" }] };
+    const screen = render(
+      withTheme(
+        theme,
+        <QuizHistoryProvider>
+          <QuizResultsScreen />
+        </QuizHistoryProvider>,
+      ),
+    );
+    await act(async () => {});
+
+    const backdrop = screen.getByTestId("results-backdrop");
+    expect(backdrop.props.colors).toEqual([theme.backdrop.a, theme.colors.background]);
+    expect(backdrop.props.locations).toEqual([0, 0.6]);
+    // Anything opaque above the gradient would hide it.
+    for (const id of ["results-safe-area", "content-container", "results-scroll"]) {
+      const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      expect(style.backgroundColor).toBeUndefined();
+    }
   });
 });
