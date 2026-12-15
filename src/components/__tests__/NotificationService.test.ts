@@ -9,6 +9,7 @@ import {
   loadNotificationSettings,
   saveNotificationSettings,
   ensureNotificationPermission,
+  resetReminder,
 } from "../NotificationService";
 import { Platform } from "react-native";
 import i18n from "../../../i18n";
@@ -275,6 +276,56 @@ describe("NotificationService", () => {
       await ensureNotificationPermission();
 
       expect(order).toEqual(["channel", "request"]);
+    });
+  });
+
+  describe("resetReminder and cancelNotifications result", () => {
+    const cancelAllMock = Notifications.cancelAllScheduledNotificationsAsync as jest.Mock;
+    beforeEach(() => cancelAllMock.mockReset().mockResolvedValue(undefined));
+
+    it("cancels the OS reminder and forgets the stored id and settings", async () => {
+      await resetReminder();
+      expect(cancelAllMock).toHaveBeenCalledTimes(1);
+      expect(AsyncStorage.removeItem).toHaveBeenCalledWith("worldexplorer_notification_id");
+      expect(AsyncStorage.removeItem).toHaveBeenCalledWith("worldexplorer_notifications_enabled");
+    });
+
+    it("rejects and keeps the stored settings when the cancel fails", async () => {
+      cancelAllMock.mockRejectedValue(new Error("native"));
+      await expect(resetReminder()).rejects.toThrow("native");
+      expect(AsyncStorage.removeItem).not.toHaveBeenCalled();
+    });
+
+    it("a failed reset does not block later changes", async () => {
+      cancelAllMock.mockRejectedValueOnce(new Error("native"));
+      await expect(resetReminder()).rejects.toThrow();
+      await expect(resetReminder()).resolves.toBeUndefined();
+    });
+
+    it("runs after a refresh already in flight and cannot be overtaken by it", async () => {
+      const order: string[] = [];
+      (AsyncStorage.getItem as jest.Mock).mockImplementation(async () => {
+        order.push("refresh-read");
+        return JSON.stringify({ enabled: true, time: "09:00" });
+      });
+      (Notifications.scheduleNotificationAsync as jest.Mock).mockImplementation(async () => {
+        order.push("schedule");
+        return "id";
+      });
+      cancelAllMock.mockImplementation(async () => {
+        order.push("cancel");
+      });
+      const refresh = refreshDailyReminder();
+      const reset = resetReminder();
+      await Promise.all([refresh, reset]);
+      expect(order.lastIndexOf("cancel")).toBeGreaterThan(order.indexOf("schedule"));
+      expect(order[order.length - 1]).toBe("cancel");
+    });
+
+    it("cancelNotifications reports success and failure", async () => {
+      await expect(cancelNotifications()).resolves.toBe(true);
+      cancelAllMock.mockRejectedValue(new Error("native"));
+      await expect(cancelNotifications()).resolves.toBe(false);
     });
   });
 

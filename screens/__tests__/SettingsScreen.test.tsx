@@ -67,7 +67,7 @@ jest.mock("../../src/components/NotificationService", () => ({
   loadNotificationSettings: (...args: unknown[]) => mockLoadNotificationSettings(...args),
   updateNotificationSettings: (...args: unknown[]) => mockUpdateNotificationSettings(...args),
   ensureNotificationPermission: (...args: unknown[]) => mockEnsureNotificationPermission(...args),
-  cancelNotifications: jest.fn().mockResolvedValue(undefined),
+  resetReminder: jest.fn().mockResolvedValue(undefined),
 }));
 
 const mockUseAdsConsent = jest.fn(() => ({
