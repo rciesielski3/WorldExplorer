@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-01T09:53:37.837Z",
-  "lastUpdated": "2026-11-01T09:53:37.837Z",
+  "generatedAt": "2027-01-01T10:28:44.282Z",
+  "lastUpdated": "2027-01-01T10:28:44.282Z",
   "source": "countries.dev + mledoze/countries",
   "version": 2,
   "countries": [
@@ -238,7 +238,7 @@
           "description": ""
         },
         "es": {
-          "name": "Anguilla",
+          "name": "Anguila",
           "officialName": "Anguila",
           "description": ""
         },
@@ -744,7 +744,7 @@
           "description": ""
         },
         "es": {
-          "name": "Alandia",
+          "name": "Islas Åland",
           "officialName": "Islas Åland",
           "description": ""
         },
@@ -1297,7 +1297,7 @@
         },
         "es": {
           "name": "San Bartolomé",
-          "officialName": "Colectividad de San Barthélemy",
+          "officialName": "Colectividad de San Bartolomé",
           "description": ""
         },
         "de": {
@@ -1953,7 +1953,7 @@
         },
         "es": {
           "name": "Islas Cocos o Islas Keeling",
-          "officialName": "Territorio de los (Keeling) Islas Cocos",
+          "officialName": "Territorio de las Islas Cocos",
           "description": ""
         },
         "de": {
@@ -3739,7 +3739,7 @@
           "description": ""
         },
         "es": {
-          "name": "Islas Faroe",
+          "name": "Islas Feroe",
           "officialName": "Islas Feroe",
           "description": ""
         },
@@ -3808,7 +3808,7 @@
         },
         "es": {
           "name": "Francia",
-          "officialName": "República francés",
+          "officialName": "República Francesa",
           "description": ""
         },
         "de": {
@@ -3959,7 +3959,7 @@
           "description": ""
         },
         "es": {
-          "name": "Grenada",
+          "name": "Granada",
           "officialName": "Granada",
           "description": ""
         },
@@ -4796,7 +4796,7 @@
         },
         "es": {
           "name": "Hong Kong",
-          "officialName": "Hong Kong Región Administrativa Especial de la República Popular China",
+          "officialName": "Región Administrativa Especial de Hong Kong de la República Popular China",
           "description": ""
         },
         "de": {
@@ -5457,7 +5457,7 @@
           "description": ""
         },
         "es": {
-          "name": "Iran",
+          "name": "Irán",
           "officialName": "República Islámica de Irán",
           "description": ""
         },
@@ -5852,7 +5852,7 @@
           "description": ""
         },
         "es": {
-          "name": "Kirguizistán",
+          "name": "Kirguistán",
           "officialName": "República Kirguisa",
           "description": ""
         },
@@ -5953,7 +5953,7 @@
         },
         "es": {
           "name": "Kiribati",
-          "officialName": "República Independiente y Soberano de Kiribati",
+          "officialName": "República de Kiribati",
           "description": ""
         },
         "de": {
@@ -7098,8 +7098,8 @@
           "description": ""
         },
         "es": {
-          "name": "Saint Martin",
-          "officialName": "Saint Martin",
+          "name": "San Martín",
+          "officialName": "San Martín",
           "description": ""
         },
         "de": {
@@ -8333,7 +8333,7 @@
         },
         "es": {
           "name": "Países Bajos",
-          "officialName": "Países Bajos",
+          "officialName": "Reino de los Países Bajos",
           "description": ""
         },
         "de": {
@@ -8471,7 +8471,7 @@
       "translations": {
         "en": {
           "name": "Nauru",
-          "officialName": "Republic of Nauru",
+          "officialName": "Republic of Naoero",
           "description": ""
         },
         "pl": {
@@ -8779,7 +8779,7 @@
         },
         "es": {
           "name": "Polinesia Francesa",
-          "officialName": "Polinesia francés",
+          "officialName": "Polinesia Francesa",
           "description": ""
         },
         "de": {
@@ -9119,7 +9119,7 @@
         },
         "es": {
           "name": "Puerto Rico",
-          "officialName": "Asociado de Puerto Rico",
+          "officialName": "Estado Libre Asociado de Puerto Rico",
           "description": ""
         },
         "de": {
@@ -10079,7 +10079,7 @@
         },
         "es": {
           "name": "Islas Svalbard y Jan Mayen",
-          "officialName": "Svalbard og Jan Mayen",
+          "officialName": "Svalbard y Jan Mayen",
           "description": ""
         },
         "de": {
@@ -10179,7 +10179,7 @@
           "description": ""
         },
         "es": {
-          "name": "Sierra Leone",
+          "name": "Sierra Leona",
           "officialName": "República de Sierra Leona",
           "description": ""
         },
@@ -10726,7 +10726,7 @@
           "description": ""
         },
         "es": {
-          "name": "Islas Turks y Caicos",
+          "name": "Islas Turcas y Caicos",
           "officialName": "Islas Turcas y Caicos",
           "description": ""
         },
@@ -10827,7 +10827,7 @@
         },
         "es": {
           "name": "Tierras Australes y Antárticas Francesas",
-          "officialName": "Territorio del Francés Tierras australes y antárticas",
+          "officialName": "Territorios Australes Franceses",
           "description": ""
         },
         "de": {
@@ -11626,7 +11626,7 @@
         },
         "es": {
           "name": "Islas Ultramarinas Menores de Estados Unidos",
-          "officialName": "Estados Unidos Islas menores alejadas de",
+          "officialName": "Islas menores alejadas de los Estados Unidos",
           "description": ""
         },
         "de": {
@@ -11883,7 +11883,7 @@
           "description": ""
         },
         "es": {
-          "name": "San Vicente y Granadinas",
+          "name": "San Vicente y las Granadinas",
           "officialName": "San Vicente y las Granadinas",
           "description": ""
         },
@@ -11979,7 +11979,7 @@
           "description": ""
         },
         "es": {
-          "name": "Islas Vírgenes del Reino Unido",
+          "name": "Islas Vírgenes Británicas",
           "officialName": "Islas Vírgenes",
           "description": ""
         },
